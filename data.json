@@ -1,0 +1,48 @@
+{
+  "site": {
+    "name": "steamjong9",
+    "tagline": "직접 만든 교육용 게임과 수업자료를 한곳에 모았어요.",
+    "about": "수업에서 바로 쓸 수 있는 웹 게임과 자료를 만들고 공유합니다. 자유롭게 사용하세요.",
+    "github": "https://github.com/steamjong9-web",
+    "email": ""
+  },
+  "games": [
+    {
+      "title": "gimhae",
+      "description": "sustainable gimhae",
+      "play": "https://steamjong9-web.github.io/gimhae/",
+      "repo": "https://github.com/steamjong9-web/gimhae"
+    },
+    {
+      "title": "gusan",
+      "description": "",
+      "play": "https://steamjong9-web.github.io/gusan/",
+      "repo": "https://github.com/steamjong9-web/gusan"
+    },
+    {
+      "title": "memory",
+      "description": "",
+      "play": "https://steamjong9-web.github.io/memory/",
+      "repo": "https://github.com/steamjong9-web/memory"
+    },
+    {
+      "title": "tech22",
+      "description": "",
+      "play": "https://steamjong9-web.github.io/tech22/",
+      "repo": "https://github.com/steamjong9-web/tech22"
+    },
+    {
+      "title": "forest",
+      "description": "",
+      "play": "https://steamjong9-web.github.io/forest/",
+      "repo": "https://github.com/steamjong9-web/forest"
+    },
+    {
+      "title": "m1",
+      "description": "",
+      "play": "https://steamjong9-web.github.io/m1/",
+      "repo": "https://github.com/steamjong9-web/m1"
+    }
+  ],
+  "materials": []
+}
