@@ -1,0 +1,76 @@
+{
+  "site": {
+    "name": "기술이좋다",
+    "title": [
+      "기술이좋다",
+      "놀면서 배우는 기술·가정"
+    ],
+    "creator": "신바람이석사",
+    "tagline": "중학교 기술교사가 직접 만든 교육용 게임과 수업자료를 한곳에 모았어요.",
+    "about": "중학교에서 기술·가정을 가르치는 신바람이석사입니다. 재미있는 수업이 꿈이라, 공부인 줄 모르고 배우는 게임을 만들고 있어요. 편하게 놀다 가세요.",
+    "github": "",
+    "email": "gaju@hanmail.net"
+  },
+  "games": [
+    {
+      "title": "gimhae",
+      "emoji": "🌱",
+      "description": "sustainable gimhae",
+      "play": "https://steamjong9-web.github.io/gimhae/",
+      "image": "images/gimhae.png"
+    },
+    {
+      "title": "gusan",
+      "emoji": "🏫",
+      "description": "우리 학교를 배경으로 한 교육 게임",
+      "play": "https://steamjong9-web.github.io/gusan/",
+      "image": "images/gusan.png"
+    },
+    {
+      "title": "memory",
+      "emoji": "🧠",
+      "description": "짝을 맞추며 기억력을 키우는 카드 게임",
+      "play": "https://steamjong9-web.github.io/memory/",
+      "image": "images/memory.png"
+    },
+    {
+      "title": "tech22",
+      "emoji": "🔧",
+      "description": "기술 수업 내용을 게임으로 익혀요",
+      "play": "https://steamjong9-web.github.io/tech22/",
+      "image": "images/tech22.png"
+    },
+    {
+      "title": "forest",
+      "emoji": "🌲",
+      "description": "숲을 가꾸고 탐험하는 게임",
+      "play": "https://steamjong9-web.github.io/forest/",
+      "image": "images/forest.png"
+    },
+    {
+      "title": "m1",
+      "emoji": "🎮",
+      "description": "",
+      "play": "https://steamjong9-web.github.io/m1/",
+      "image": "images/m1.png"
+    }
+  ],
+  "notes": [
+    {
+      "icon": "📱",
+      "title": "아이폰은 이렇게!",
+      "text": "Safari에서 공유(⬆) 버튼 → '홈 화면에 추가'를 누르면 전체화면으로 즐길 수 있어요."
+    },
+    {
+      "icon": "🤖",
+      "title": "안드로이드는 이렇게!",
+      "text": "오른쪽 상단에 전체화면을 누르면 앱처럼 바로 실행할 수 있어요."
+    },
+    {
+      "icon": "🔄",
+      "title": "화면이 이상하다면",
+      "text": "새로고침을 한 번 눌러 보세요. 그래도 안 되면 최신 Chrome이나 Safari로 열어 주세요."
+    }
+  ],
+  "materials": []
+}
