@@ -7,13 +7,13 @@
     ],
     "creator": "신바람이석사",
     "tagline": "중학교 기술교사가 직접 만든 교육용 게임과 수업자료를 한곳에 모았어요.",
-    "about": "중학교에서 기술·가정을 가르치는 신바람이석사입니다. 아이들이 \"한 판만 더요!\"를 외치는 수업이 꿈이라, 공부인 줄 모르고 배우는 게임을 만들고 있어요. 편하게 놀다 가세요.",
+    "about": "중학교에서 기술·가정을 가르치는 신바람이석사입니다. 공부인 줄 모르고 배우는 게임을 만들고 있어요. 편하게 놀다 가세요.",
     "github": "",
     "email": "gaju@hanmail.net"
   },
   "games": [
     {
-      "title": "자리배치",
+      "title": "신바람이석사 자리배치",
       "emoji": "🪑",
       "description": "blackhole table",
       "play": "https://steamjong9-web.github.io/table/",
