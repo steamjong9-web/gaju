@@ -32,9 +32,9 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": false,
-        "salt": "4a517379",
-        "hash": "f69bacc99475ce2b8d56b24d1c193cdd40a2c2e1debf61524128aa007d034f54"
+        "enabled": true,
+        "salt": "c39cabb9",
+        "hash": "a8025b4baa052bb263cd539027bfccdbad16ab97d180d88786f2564dfebb9aa8"
       }
     },
     {
@@ -45,8 +45,8 @@
       "image": "images/minihome.png",
       "lock": {
         "enabled": true,
-        "salt": "1df3bb67",
-        "hash": "286a90af98e8aa464a301ff331486a3b0a01c9606c826f573193d7c6e58abc3f"
+        "salt": "eeb7582c",
+        "hash": "653e7f08644096c19e2411cfd4c5dd7567767e3fbcf7d622a4499b31f676838d"
       }
     },
     {
@@ -57,8 +57,8 @@
       "image": "images/m1.png",
       "lock": {
         "enabled": true,
-        "salt": "e4ca6c5c",
-        "hash": "da77dd6d6b8b61ec98ef55dba29f6370a18b1b84492e57e282da1823f9d00901"
+        "salt": "1e39f97f",
+        "hash": "9f2dbf4c1b1070770ebf2da59b2676c580246a13b3b0254a6fdc1b35426adf60"
       }
     },
     {
@@ -69,8 +69,8 @@
       "image": "images/forest.png",
       "lock": {
         "enabled": true,
-        "salt": "70d1ba64",
-        "hash": "cf52d58572237c0521ea3b7f56cc0bb226758e34656176ca0798579135062724"
+        "salt": "a6833fdc",
+        "hash": "71d65265e9c0313dde417b7a7728b74d9abf8f1c15012963a0696de46bde7549"
       }
     },
     {
@@ -81,8 +81,8 @@
       "image": "images/rpg.png",
       "lock": {
         "enabled": true,
-        "salt": "5c818101",
-        "hash": "0976b34816904259a34f905eb0d53d69e03359f2b5df8753a5f272a7b2a13f2b"
+        "salt": "be70c33e",
+        "hash": "172797cf29cd1a764554035261be643934a91be871ec455b3f7a26df880d03c0"
       }
     },
     {
@@ -93,8 +93,8 @@
       "image": "images/baby.png",
       "lock": {
         "enabled": true,
-        "salt": "da19581f",
-        "hash": "b39f4a641f68855b08a87fbfdcd539aa4921062b2b9f370382d6efe35f70fe09"
+        "salt": "c0634dc8",
+        "hash": "89d467102c0aa91b0c72d66de9f6bc91f152635f73054cc59f59852fa375369a"
       }
     }
   ],
