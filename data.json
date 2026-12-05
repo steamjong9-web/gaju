@@ -35,7 +35,10 @@
         "enabled": true,
         "salt": "4a517379",
         "hash": "f69bacc99475ce2b8d56b24d1c193cdd40a2c2e1debf61524128aa007d034f54"
-      }
+      },
+      "tags": [
+        "2357"
+      ]
     },
     {
       "title": "김해구산 미니홈",
