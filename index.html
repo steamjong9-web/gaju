@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>기술이좋다</title>
+<meta name="description" content="중학교 기술교사가 직접 만든 교육용 게임과 수업자료 모음, 기술이좋다">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#05060a; --ink:#eceef5; --muted:#8a90a6; --line:#1c1f2d; --soft:#0e1018;
+  --accent:#ffb454;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+header.top{position:fixed;inset:0 0 auto 0;z-index:10;transition:background .3s,backdrop-filter .3s}
+header.top.solid{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px)}
+header.top .wrap{display:flex;justify-content:space-between;align-items:center;height:68px;max-width:1240px}
+.logo{font-weight:700;font-size:16px;letter-spacing:-.01em}
+nav{display:flex;gap:28px}
+nav a{font-size:15px;color:var(--muted);font-weight:500;transition:color .15s}
+nav a:hover{color:var(--ink)}
+
+/* hero */
+.hero{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:22%;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
+.hero .copy{position:absolute;left:0;right:0;bottom:8.5%;text-align:center;padding:0 24px;z-index:2}
+.hero h1{margin:0 auto;font-size:clamp(36px,6.4vw,84px);line-height:1.08;letter-spacing:-.05em;font-weight:800;word-break:keep-all;color:#fff;text-shadow:0 0 40px rgba(255,170,90,.26),0 2px 30px rgba(0,0,0,.7)}
+.hero h1 span{display:block;opacity:0;animation:rise 1.4s cubic-bezier(.2,.7,.2,1) forwards}
+.hero h1 span:nth-child(2){animation-delay:.18s;font-size:.34em;font-weight:600;letter-spacing:-.02em;margin-top:.7em;color:#d9dcea}
+.hero .sub{margin:22px auto 0;color:var(--muted);font-size:clamp(14px,1.5vw,18px);letter-spacing:-.01em;opacity:0;animation:rise 1.4s .5s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rise{from{opacity:0;transform:translateY(18px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@media(prefers-reduced-motion:reduce){.hero h1 span,.hero .sub{animation:none;opacity:1}}
+.cue{position:absolute;left:50%;bottom:28px;width:1px;height:44px;background:linear-gradient(to bottom,var(--muted),transparent);z-index:2}
+
+main.rest{padding-top:40px}
+section{padding:0 0 120px}
+.head{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ink);padding-top:20px;margin-bottom:36px;gap:20px;flex-wrap:wrap}
+.head h2{margin:0;font-size:22px;letter-spacing:-.02em;font-weight:700}
+.tabs{display:flex;gap:6px 22px;flex-wrap:wrap}
+.tab{background:none;border:0;padding:2px 0;font:inherit;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;font-weight:500}
+.tab:hover{color:var(--ink)}
+.tab[aria-pressed="true"]{color:var(--ink);border-color:var(--accent);font-weight:600}
+
+/* games */
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:56px 32px}
+.game .tile{display:block;aspect-ratio:16/10;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.game .tile>*{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.game .tile:hover>*{transform:scale(1.03)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.notes{margin-bottom:56px}
+.notes h3{margin:0 0 6px;font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--muted)}
+.note{display:flex;gap:16px;align-items:flex-start;padding:18px 0;border-top:1px solid var(--line)}
+.note:last-child{border-bottom:1px solid var(--line)}
+.note .ni{font-size:26px;line-height:1.2;flex:none;width:34px;text-align:center}
+.note b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em;margin-bottom:3px}
+.note p{margin:0;font-size:15px;line-height:1.65;color:var(--muted);word-break:keep-all}
+.tile .ph{width:100%;height:100%;display:flex;align-items:flex-end;padding:28px;font-size:clamp(26px,3.6vw,44px);font-weight:800;letter-spacing:-.04em;line-height:1.1;word-break:keep-all}
+.tile .ph.has-ic{flex-direction:column;justify-content:space-between;align-items:flex-start}
+.ph .ic{font-size:clamp(56px,8vw,92px);line-height:1;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+.ph .nm{font-size:clamp(20px,2.6vw,32px)}
+.ph.p1{background:var(--accent);color:#1a1205}
+.ph.p2{background:#141828;color:var(--ink)}
+.ph.p3{background:#1d2238;color:var(--ink)}
+.ph.p4{background:var(--soft);color:var(--ink)}
+.game .info{padding-top:18px;display:grid;grid-template-columns:1fr auto;gap:4px 20px}
+.game h3{margin:0;font-size:21px;letter-spacing:-.02em;font-weight:700}
+.game .tags{color:var(--muted);font-size:14px;text-align:right;padding-top:4px}
+.game p{margin:0;color:var(--muted);font-size:15.5px;grid-column:1/-1}
+.game .links{grid-column:1/-1;margin-top:8px;display:flex;gap:20px;font-size:15px;font-weight:600}
+.game .links a{border-bottom:1px solid currentColor}
+.game .links a:first-child{color:var(--accent)}
+.game .links a.sub{color:var(--muted);font-weight:500}
+
+/* materials */
+.search{width:100%;max-width:340px;font:inherit;font-size:15px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:6px 0;margin-bottom:8px;border-radius:0}
+.search::placeholder{color:var(--muted)}
+.search:focus{outline:0;border-color:var(--ink)}
+.cols,.row{display:grid;grid-template-columns:1fr 90px 90px 64px 100px;gap:20px}
+.cols{padding:6px 0 10px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--muted)}
+.row{align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
+.row:hover .t{color:var(--accent)}
+.row .t{font-size:18px;font-weight:600;letter-spacing:-.015em;transition:color .15s}
+.row .d{display:block;color:var(--muted);font-size:14.5px;margin-top:2px}
+.row .c{color:var(--muted);font-size:14.5px}
+.row .c.fmt{font-weight:600;color:var(--ink)}
+.empty{padding:48px 0;color:var(--muted)}
+
+.about p{font-size:clamp(20px,2.6vw,30px);line-height:1.5;letter-spacing:-.02em;font-weight:500;max-width:28em;margin:0;word-break:keep-all}
+
+footer{border-top:1px solid var(--line);padding:36px 0 56px;color:var(--muted);font-size:14.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a:hover{color:var(--ink)}
+.error{position:relative;z-index:3;margin:90px auto 0;max-width:600px;padding:20px;background:var(--soft);border-radius:6px;color:var(--muted)}
+
+@media(max-width:760px){
+  .wrap{padding:0 20px}
+  .hero .copy{bottom:9%}
+  section{padding-bottom:80px}
+  .games{grid-template-columns:1fr;gap:44px}
+  .cols{display:none}
+  .row{grid-template-columns:1fr auto;gap:4px 12px;padding:18px 0}
+  .row .t-wrap{grid-column:1/-1}
+  .row .c{font-size:13.5px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.game .tile{position:relative}
+.tile .lk{position:absolute;top:10px;right:10px;font-size:15px;line-height:1;padding:7px 8px;border-radius:999px;background:rgba(5,6,10,.72);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14)}
+.game .tile>.lk{transform:none!important}
+.lockbg{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,4,8,.78);backdrop-filter:blur(6px)}
+.lockbg[hidden]{display:none}
+.lockbox{width:100%;max-width:340px;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:26px 24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lockbox h4{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.lockbox p.m{margin:0 0 16px;font-size:14px;color:var(--muted)}
+.lockbox input{width:100%;padding:13px 14px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;outline:none}
+.lockbox input:focus{border-color:var(--accent)}
+.lockerr{min-height:20px;margin:8px 0 0;font-size:13px;color:#ff8a80}
+.lockbtns{display:flex;gap:10px;margin-top:10px}
+.lockbtns button{flex:1;padding:12px;font:inherit;font-weight:700;font-size:15px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.lockbtns button[type=submit]{background:var(--accent);border-color:var(--accent);color:#1a1205}
+.admfab{position:fixed;right:16px;bottom:16px;z-index:80;padding:12px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:var(--accent);color:#1a1205;font:inherit;font-weight:800;font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer}
+.admfab[hidden]{display:none}
+.adm{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(540px,100vw);display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--line);box-shadow:-24px 0 60px rgba(0,0,0,.55)}
+.adm[hidden]{display:none}
+.adm button{font:inherit;font-weight:700;font-size:14.5px;padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.adm button.main{background:var(--accent);border-color:var(--accent);color:#1a1205}
+.adm button.danger{color:#ff8a80}
+.adm button.wide{width:100%;margin-top:14px}
+.adm button:disabled{opacity:.5}
+.adm-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.adm-h .sp{flex:1}
+.adm-h .dirty{font-size:12.5px;color:var(--accent)}
+.adm-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.adm .at{flex:none;white-space:nowrap;padding:8px 12px;border-radius:999px;font-size:13.5px}
+.adm .at.on{background:var(--ink);color:#05060a;border-color:var(--ink)}
+.adm-m{min-height:0;padding:0 14px;font-size:13.5px}
+.adm-m:not(:empty){padding:9px 14px;border-bottom:1px solid var(--line)}
+.adm-m.ok{color:#8ee0a0}.adm-m.bad{color:#ff8a80}
+.adm-b{flex:1;overflow-y:auto;padding:14px}
+.adm-f{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+.adm-f button{flex:1}
+.adm .hint{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+.adm .af{margin-bottom:12px}
+.adm .af>label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.adm input[type=text],.adm input[type=password],.adm textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+.adm textarea{resize:vertical;line-height:1.55}
+.adm input:focus,.adm textarea:focus{border-color:var(--accent)}
+.adm .ag{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.adm details.ag>summary{cursor:pointer;font-weight:700;list-style:none}
+.adm details.ag[open]>summary{margin-bottom:12px}
+.adm .ar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.adm .thumb{height:48px;border-radius:6px;border:1px solid var(--line)}
+.adm .lockrow .lr1{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.adm .lkst{font-size:13.5px;color:var(--muted)}
+.adm .sw{position:relative;width:52px;height:30px;flex:none;display:block}
+.adm .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}
+.adm .sw i{position:absolute;inset:0;border-radius:99px;background:#2a2e40;transition:.2s}
+.adm .sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.adm .sw input:checked+i{background:var(--accent)}
+.adm .sw input:checked+i::after{transform:translateX(22px)}
+.adm .chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13.5px;color:var(--muted)}
+.adm .howto{margin-top:16px;font-size:14px;color:var(--muted)}
+.adm .howto summary{cursor:pointer;color:var(--ink);font-weight:700}
+.adm .howto ol{padding-left:20px;margin:8px 0}
+</style>
+</head>
+<body>
+<header class="top" id="hdr">
+  <div class="wrap">
+    <a class="logo" href="#top" id="logo"></a>
+    <nav aria-label="주 메뉴">
+      <a href="#games">게임</a>
+      <a href="#materials">수업자료</a>
+      <a href="#about">소개</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <canvas id="space" aria-hidden="true"></canvas>
+  <div class="copy"><h1 id="heroTitle"></h1><p class="sub" id="heroSub"></p></div>
+  <div class="cue" aria-hidden="true"></div>
+</div>
+
+<main class="rest">
+  <div class="wrap">
+    <section id="games">
+      <div class="head">
+        <h2>게임</h2>
+        <div class="tabs" id="gameTabs" role="group" aria-label="게임 분류"></div>
+      </div>
+      <div class="notes" id="notes" hidden><h3>플레이 전에 읽어 주세요</h3><div id="noteList"></div></div>
+      <div class="games" id="gameGrid"></div>
+    </section>
+
+    <section id="materials">
+      <div class="head">
+        <h2>수업자료</h2>
+        <div class="tabs" id="subjTabs" role="group" aria-label="과목 분류"></div>
+      </div>
+      <input class="search" type="search" id="q" placeholder="제목으로 검색" aria-label="자료 검색">
+      <div class="cols"><span>제목</span><span>과목</span><span>학년</span><span>형식</span><span>날짜</span></div>
+      <div id="matList"></div>
+    </section>
+
+    <section id="about" class="about">
+      <div class="head"><h2>소개</h2></div>
+      <p id="aboutText"></p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="footName"></span>
+    <span style="display:flex;gap:20px"><a id="ghLink" href="#">GitHub</a><a id="mailLink" href="#">이메일</a><a id="admLink" href="#">관리자</a></span>
+  </div>
+</footer>
+
+<div class="lockbg" id="lockBg" hidden>
+  <form class="lockbox" id="lockForm" autocomplete="off">
+    <h4 id="lockTitle">🔒 암호가 필요해요</h4>
+    <p class="m" id="lockMsg">선생님께 암호를 물어보세요.</p>
+    <input id="lockPw" type="password" placeholder="암호 입력" autocomplete="off" autocapitalize="off">
+    <p class="lockerr" id="lockErr" role="alert"></p>
+    <div class="lockbtns"><button type="button" id="lockCancel">취소</button><button type="submit">입장</button></div>
+  </form>
+</div>
+
+<button class="admfab" id="admFab" type="button" hidden>⚙️ 관리자</button>
+<aside class="adm" id="adm" hidden aria-label="관리자 패널">
+  <div class="adm-h"><b>⚙️ 관리자</b><span class="dirty" id="admDirty"></span><span class="sp"></span><button type="button" id="admClose">접기</button></div>
+  <div class="adm-tabs" id="admTabs"></div>
+  <div class="adm-m" id="admMsg" role="status"></div>
+  <div class="adm-b" id="admBody"></div>
+  <div class="adm-f"><button type="button" id="admOut">로그아웃</button><button type="button" class="main" id="admSave">저장하기</button></div>
+</aside>
+
+<script>
+/* ---------- 블랙홀 (슈바르츠실트 광선 추적) ---------- */
+(function(){
+  const cv = document.getElementById('space');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gl = cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});
+
+  const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FS = String.raw`
+precision highp float;
+uniform vec2 uCenter; uniform float uR, uTime, uRoll, uPix; uniform vec2 uCam;
+const float PI=3.14159265;
+const float RIN=3.0, ROUT=8.6;
+
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float hash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float vnoiseP(vec2 p,float K){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  float x0=mod(i.x,K),x1=mod(i.x+1.,K);
+  return mix(mix(hash(vec2(x0,i.y)),hash(vec2(x1,i.y)),f.x),
+             mix(hash(vec2(x0,i.y+1.)),hash(vec2(x1,i.y+1.)),f.x),f.y);
+}
+float diskTex(float r,float phi){
+  float u=phi/(2.*PI);
+  float n=.50*vnoiseP(vec2(u*24.,r*2.0),24.);
+  n+=.30*vnoiseP(vec2(u*60.,r*6.0),60.);
+  n+=.20*vnoiseP(vec2(u*150.,r*16.0),150.);
+  return n;
+}
+vec3 ramp(float t){
+  vec3 c=mix(vec3(.30,.04,.01),vec3(1.,.48,.14),smoothstep(0.,.55,t));
+  c=mix(c,vec3(1.,.88,.68),smoothstep(.5,1.,t));
+  c=mix(c,vec3(.80,.90,1.),smoothstep(1.,1.9,t));
+  return c;
+}
+float dopp(vec3 p,vec3 v,float r){
+  float beta=sqrt(.5/r);
+  vec3 tang=normalize(vec3(-p.z,0.,p.x));
+  float gam=1./sqrt(1.-beta*beta);
+  float d=1./(gam*(1.-beta*dot(tang,-v)));
+  return d*sqrt(max(1.-1./r,.01));
+}
+vec3 starLayer(vec3 d,float N,float prob,float sz){
+  vec3 p=d*N,id=floor(p),f=p-id;
+  if(hash3(id)>prob) return vec3(0.);
+  vec3 c=vec3(hash3(id+7.1),hash3(id+13.7),hash3(id+3.3))*.5+.25;
+  float rad=max(sz*uPix*N,.02);
+  float s=smoothstep(rad,0.,length(f-c));
+  float m=hash3(id+21.3);
+  vec3 tint=mix(vec3(.66,.78,1.),vec3(1.,.84,.64),hash3(id+5.5));
+  return tint*s*s*(.2+1.5*m*m*m);
+}
+void main(){
+  vec2 fr=gl_FragCoord.xy-uCenter;
+  float cr=cos(uRoll),sr=sin(uRoll);
+  fr=vec2(cr*fr.x-sr*fr.y,sr*fr.x+cr*fr.y);
+  vec2 uv=fr/uR;
+  const float D=30.;
+  float yaw=uCam.x,el=uCam.y;
+  vec3 ro=D*vec3(sin(yaw)*cos(el),sin(el),-cos(yaw)*cos(el));
+  vec3 fwd=-normalize(ro),right=normalize(cross(vec3(0,1,0),fwd)),up=cross(fwd,right);
+  vec3 rd=normalize(fwd+(uv.x*right+uv.y*up)*(2.598/D));
+
+  vec3 pos=ro,vel=rd;
+  vec3 hh=cross(pos,vel); float h2=dot(hh,hh);
+  float b=sqrt(h2);
+  vec3 col=vec3(0.); float trans=1.; bool hole=false;
+
+  for(int i=0;i<300;i++){
+    float r2=dot(pos,pos),r=sqrt(r2);
+    if(r<1.){hole=true;break;}
+    if(r>46.&&dot(pos,vel)>0.)break;
+    float dt=.03+.04*r;
+    dt=min(dt,.12+abs(pos.y)*.8);
+    vec3 acc=-1.5*h2*pos/(r2*r2*r);
+    vec3 nv=normalize(vel+acc*dt);
+    vec3 np=pos+nv*dt;
+
+    // 원반 주변의 옅은 가스(부피 발광)
+    float Hs=.10+.035*r;
+    float dens=exp(-pos.y*pos.y/(2.*Hs*Hs))*smoothstep(RIN*.9,RIN*1.25,r)*(1.-smoothstep(ROUT-3.,ROUT,r));
+    if(dens>.003){
+      float g=dopp(pos,vel,r), T0=pow(RIN/r,.75);
+      vec3 c=ramp(T0*g*.85)*(.12+1.1*T0*T0)*pow(g,2.4);
+      col+=trans*c*dens*dt*.16;
+      trans*=exp(-dens*dt*.35);
+    }
+    // 적도면 통과 = 얇고 밝은 원반
+    if(pos.y*np.y<0.){
+      float t=pos.y/(pos.y-np.y);
+      vec3 hp=mix(pos,np,t); float rr=length(hp.xz);
+      if(rr>RIN&&rr<ROUT){
+        float g=dopp(hp,nv,rr), T0=pow(RIN/rr,.75);
+        float om=2.4*pow(rr,-1.5);
+        float phi=atan(hp.z,hp.x)-uTime*om;
+        float n=diskTex(rr,phi);
+        float rad=smoothstep(RIN,RIN+.3,rr)*(1.-smoothstep(ROUT-2.5,ROUT,rr));
+        float I=(.18+1.5*T0*T0)*pow(g,2.6)*(.22+1.35*n);
+        vec3 c=ramp(T0*g*.9)*I;
+        float a=clamp(rad*(.45+.6*n),0.,1.);
+        col+=trans*c*a; trans*=(1.-a*.88);
+      }
+    }
+    pos=np; vel=nv;
+    if(trans<.02)break;
+  }
+
+  vec3 base=vec3(.0196,.0235,.039);
+  vec3 outc;
+  if(hole){ outc=vec3(0.)+col; }
+  else{
+    vec3 d=normalize(vel);
+    vec3 st=starLayer(d,150.,.11,1.1)*1.2+starLayer(d,320.,.09,.9);
+    float halo=exp(-max(b-2.598,0.)*1.0)*.10;
+    col+=vec3(1.,.55,.24)*halo*trans;
+    outc=base+st*trans+col;
+  }
+  outc=1.-exp(-outc*1.25);
+  outc=pow(outc,vec3(.96));
+  outc+=(hash(gl_FragCoord.xy)-.5)/255.;
+  gl_FragColor=vec4(outc,1.);
+}`;
+
+  function fallback(){
+    const c=cv.getContext('2d'); if(!c) return;
+    const draw=()=>{
+      const b=cv.getBoundingClientRect(); cv.width=b.width; cv.height=b.height;
+      c.fillStyle='#05060a'; c.fillRect(0,0,b.width,b.height);
+      const x=b.width/2,y=b.height*.4,r=Math.min(b.width*.12,b.height*.14);
+      const g=c.createRadialGradient(x,y,r*.9,x,y,r*2.6);
+      g.addColorStop(0,'rgba(255,190,110,.9)');g.addColorStop(.25,'rgba(255,120,50,.3)');g.addColorStop(1,'rgba(255,120,50,0)');
+      c.fillStyle=g;c.beginPath();c.arc(x,y,r*2.6,0,7);c.fill();
+      c.fillStyle='#000';c.beginPath();c.arc(x,y,r,0,7);c.fill();
+    };
+    draw(); addEventListener('resize',draw);
+  }
+  if(!gl){ fallback(); return; }
+
+  function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(s));return null;}return s;}
+  const vs=sh(gl.VERTEX_SHADER,VS), fs=sh(gl.FRAGMENT_SHADER,FS);
+  if(!vs||!fs){ const c2=document.createElement('canvas'); cv.replaceWith(c2); c2.id='space'; c2.setAttribute('aria-hidden','true'); return fallbackOn(c2); }
+  function fallbackOn(c){ cv.id=''; Object.assign(cv,{}); const o=document.getElementById('space'); const cx=o.getContext('2d'); 
+    const draw=()=>{const b=o.getBoundingClientRect();o.width=b.width;o.height=b.height;cx.fillStyle='#05060a';cx.fillRect(0,0,b.width,b.height);
+      const x=b.width/2,y=b.height*.4,r=Math.min(b.width*.12,b.height*.14);const g=cx.createRadialGradient(x,y,r*.9,x,y,r*2.6);
+      g.addColorStop(0,'rgba(255,190,110,.9)');g.addColorStop(.25,'rgba(255,120,50,.3)');g.addColorStop(1,'rgba(255,120,50,0)');
+      cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r*2.6,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();};
+    draw(); addEventListener('resize',draw); }
+  const pr=gl.createProgram(); gl.attachShader(pr,vs); gl.attachShader(pr,fs); gl.linkProgram(pr); gl.useProgram(pr);
+  const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const U=n=>gl.getUniformLocation(pr,n);
+  const uCenter=U('uCenter'),uR=U('uR'),uTime=U('uTime'),uRoll=U('uRoll'),uPix=U('uPix'),uCam=U('uCam');
+
+  let scale=Math.min(window.devicePixelRatio||1,1.5)*(innerWidth<760?.8:1);
+  let W=0,H=0,running=false,raf=0,t0=performance.now(),acc=0,frames=0,last=0;
+  let mx=0,my=0,sx=0,sy=0;
+  function size(){
+    const b=cv.getBoundingClientRect(); W=b.width; H=b.height;
+    cv.width=Math.max(2,Math.round(W*scale)); cv.height=Math.max(2,Math.round(H*scale));
+    gl.viewport(0,0,cv.width,cv.height); render(performance.now());
+  }
+  function render(now){
+    const t=reduce?6:(now-t0)/1000;
+    sx+=(mx-sx)*.04; sy+=(my-sy)*.04;
+    const yaw=Math.sin(t*.11)*.025+sx*.10;
+    const el=.125+Math.sin(t*.07)*.015+sy*.05;
+    const Rpx=Math.min(W*.125,H*.135)*scale;
+    gl.uniform2f(uCenter,W/2*scale,(H-H*(W<760?.36:.37))*scale);
+    gl.uniform1f(uR,Rpx);
+    gl.uniform1f(uTime,t);
+    gl.uniform1f(uRoll,-.14);
+    gl.uniform1f(uPix,2.598/30/Rpx);
+    gl.uniform2f(uCam,yaw,el);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  function loop(ts){
+    if(!running) return;
+    if(last){ acc+=ts-last; frames++;
+      if(frames===40){ if(acc/frames>28&&scale>.5){ scale*=.82; size(); } acc=0; frames=0; } }
+    last=ts; render(ts); raf=requestAnimationFrame(loop);
+  }
+  function start(){ if(reduce||running) return; running=true; last=0; raf=requestAnimationFrame(loop); }
+  function stop(){ running=false; cancelAnimationFrame(raf); }
+  new ResizeObserver(size).observe(cv);
+  new IntersectionObserver(e=>e[0].isIntersecting?start():stop()).observe(cv);
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;},{passive:true});
+  window.__bh={render:()=>render(performance.now())};
+})();
+
+/* ---------- 헤더 ---------- */
+const hdr=document.getElementById('hdr');
+const onScroll=()=>hdr.classList.toggle('solid',scrollY>innerHeight*.6);
+addEventListener('scroll',onScroll,{passive:true}); onScroll();
+
+/* ---------- 데이터 ---------- */
+const $ = s => document.querySelector(s);
+function sha256(msg){
+  const b=[...new TextEncoder().encode(msg)];
+  const rr=(v,a)=>(v>>>a)|(v<<(32-a));
+  const K=[],H=[];
+  for(let n=2,c=0;c<64;n++){
+    let p=1; for(let i=2;i*i<=n;i++) if(n%i===0){p=0;break;}
+    if(p){ if(c<8) H[c]=(Math.sqrt(n)%1*4294967296)|0; K[c++]=(Math.cbrt(n)%1*4294967296)|0; }
+  }
+  const l=b.length*8; b.push(0x80); while(b.length%64!==56) b.push(0);
+  for(let i=7;i>=0;i--) b.push(i>3?0:(l>>>(i*8))&255);
+  for(let o=0;o<b.length;o+=64){
+    const w=[];
+    for(let i=0;i<16;i++) w[i]=(b[o+4*i]<<24)|(b[o+4*i+1]<<16)|(b[o+4*i+2]<<8)|b[o+4*i+3];
+    for(let i=16;i<64;i++){
+      const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3), s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    let [a,bb,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){
+      const S1=rr(e,6)^rr(e,11)^rr(e,25), ch=(e&f)^(~e&g), t1=(h+S1+ch+K[i]+w[i])|0;
+      const S0=rr(a,2)^rr(a,13)^rr(a,22), mj=(a&bb)^(a&c)^(bb&c), t2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
+
+function el(tag, attrs={}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)){
+    if (k==='class') e.className=v; else if (k==='text') e.textContent=v; else e.setAttribute(k,v);
+  }
+  kids.flat().forEach(k => e.append(k));
+  return e;
+}
+const byDate = (a,b) => (b.date||'').localeCompare(a.date||'');
+const tileN = s => 1 + ([...s].reduce((a,c)=>a+c.charCodeAt(0),0) % 4);
+
+function tabs(box, values, current, onPick){
+  if(!values.length){ box.replaceChildren(); return; }
+  box.replaceChildren(...['전체',...values].map(v=>{
+    const b = el('button',{class:'tab',type:'button','aria-pressed':String(v===current),text:v});
+    b.onclick = () => onPick(v);
+    return b;
+  }));
+}
+
+/* ===================== 상태 ===================== */
+let D = null, tag = '전체', subj = '전체', query = '';
+const A = { tab:'games', dirty:false, openIdx:-1, admin:false, key:null, tok:'' };
+const prevImg = {};
+const store = {
+  get(){ try{ return JSON.parse(sessionStorage.getItem('gl') || '{}'); }catch(_){ return {}; } },
+  set(o){ try{ sessionStorage.setItem('gl', JSON.stringify(o)); }catch(_){} }
+};
+const isAdmin = () => !!A.admin;
+const gKey = g => g.play || g.title;
+const isLocked = g => !!(g.lock && g.lock.enabled && g.lock.hash);
+const isUnlocked = g => isAdmin() || store.get()[gKey(g)] === (g.lock && g.lock.hash);
+const newSalt = () => { const a = new Uint8Array(4); crypto.getRandomValues(a); return [...a].map(x=>x.toString(16).padStart(2,'0')).join(''); };
+/* 관리자 암호 → (확인값 + 암호화 열쇠). 느린 방식(PBKDF2)이라 무작위 대입이 어렵습니다 */
+const b64 = u => btoa(String.fromCharCode(...u));
+const unb64 = t => Uint8Array.from(atob(t), c=>c.charCodeAt(0));
+async function deriveAdmin(pw, saltB64, iter){
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb64(saltB64),iterations:iter}, km, 512));
+  const check = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', bits.slice(0,32))));
+  const key = await crypto.subtle.importKey('raw', bits.slice(32), 'AES-GCM', false, ['encrypt','decrypt']);
+  return {check, key};
+}
+async function sealToken(key, tok){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, new TextEncoder().encode(tok)));
+  return {iv:b64(iv), ct:b64(ct)};
+}
+async function openToken(key, t){
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(t.iv)}, key, unb64(t.ct)));
+}
+async function newAdmin(pw, tok){
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16))), iter = 310000;
+  const {check, key} = await deriveAdmin(pw, salt, iter);
+  const a = {salt, iter, check}; if (tok) a.tok = await sealToken(key, tok);
+  return {a, key};
+}
+async function adminLogin(v){
+  const adm = (D.lock && D.lock.admin) || {};
+  try{
+    if (adm.check){
+      const {check, key} = await deriveAdmin(v, adm.salt, adm.iter || 310000);
+      if (check !== adm.check) return false;
+      A.key = key; A.tok = '';
+      if (adm.tok){ try{ A.tok = await openToken(key, adm.tok); }catch(_){} }
+    } else if (adm.hash){
+      if (sha256((adm.salt||'') + v) !== adm.hash) return false;   // 예전 형식
+      A.key = null; A.tok = '';
+    } else return false;
+    A.admin = true; return true;
+  }catch(_){ return false; }
+}
+const today = () => { const t = new Date(); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); };
+
+/* ===================== 화면 그리기 ===================== */
+function renderSite(){
+  const s = D.site, lines = [].concat(s.title || s.name).filter(Boolean);
+  document.title = lines.join(' ') || s.name;
+  $('#logo').textContent = s.name || '';
+  const ht = $('#heroTitle'), key = lines.join('|');
+  if (ht.dataset.k !== key){ ht.dataset.k = key; ht.replaceChildren(...lines.map(t=>el('span',{text:t}))); }
+  $('#heroSub').textContent = s.tagline || '';
+  $('#aboutText').textContent = s.about || '';
+  $('#footName').textContent = `© ${new Date().getFullYear()} ${s.name||''}` + (s.creator ? ` · 제작 ${s.creator}` : '');
+  const gh = $('#ghLink'), ml = $('#mailLink');
+  gh.hidden = !s.github; if (s.github) gh.href = s.github;
+  ml.hidden = !s.email; if (s.email) ml.href = `mailto:${s.email}`;
+}
+
+function renderGames(){
+  const tags = [...new Set(D.games.flatMap(g=>g.tags||[]))];
+  if (tag !== '전체' && !tags.includes(tag)) tag = '전체';
+  tabs($('#gameTabs'), tags, tag, v=>{tag=v;renderGames()});
+  const items = D.games.filter(g=>tag==='전체'||(g.tags||[]).includes(tag)).sort(byDate);
+  $('#gameGrid').replaceChildren(...items.map(g=>{
+    const tile = el('a',{class:'tile',href:g.play||'#',target:'_blank',rel:'noopener','aria-label':`${g.title} 열기`});
+    tile.onclick = e => guard(e, g);
+    const ph = () => g.emoji
+      ? el('div',{class:'ph has-ic p'+tileN(g.title||'')},el('span',{class:'ic','aria-hidden':'true',text:g.emoji}),el('span',{class:'nm',text:g.title}))
+      : el('div',{class:'ph p'+tileN(g.title||''),text:g.title});
+    if (g.image){
+      const img = el('img',{src:prevImg[g.image]||g.image,alt:(g.title||'')+' 게임 화면',loading:'lazy'});
+      img.onerror = () => img.replaceWith(ph());
+      tile.append(img);
+    } else tile.append(ph());
+    if (isLocked(g) && (!isUnlocked(g) || isAdmin())) tile.append(el('span',{class:'lk',title:isAdmin()?'잠김 (관리자는 열 수 있어요)':'암호 필요',text:'🔒'}));
+    const links = el('div',{class:'links'});
+    if (g.play){ const pa = el('a',{href:g.play,target:'_blank',rel:'noopener',text:'플레이'}); pa.onclick = e => guard(e, g); links.append(pa); }
+    return el('article',{class:'game'}, tile,
+      el('div',{class:'info'},
+        el('h3',{text:(g.emoji?g.emoji+' ':'')+(g.title||'')}),
+        el('span',{class:'tags',text:(g.tags||[]).join(', ')}),
+        el('p',{text:g.description||''}),
+        links));
+  }));
+}
+
+function renderNotes(){
+  const notes = D.notes || [];
+  $('#notes').hidden = !notes.length;
+  $('#noteList').replaceChildren(...notes.map(n=>el('div',{class:'note'},
+    el('span',{class:'ni','aria-hidden':'true',text:n.icon||'💡'}),
+    el('div',{},el('b',{text:n.title||''}),el('p',{text:n.text||''})))));
+}
+
+function renderMats(){
+  const mats = D.materials;
+  const subjects = [...new Set(mats.map(m=>m.subject).filter(Boolean))];
+  if (subj !== '전체' && !subjects.includes(subj)) subj = '전체';
+  tabs($('#subjTabs'), subjects, subj, v=>{subj=v;renderMats()});
+  document.querySelector('.cols').style.display = mats.length ? '' : 'none';
+  document.querySelector('.search').style.display = mats.length ? '' : 'none';
+  if (!mats.length){ $('#matList').replaceChildren(el('div',{class:'empty',text:'곧 수업자료가 올라와요.'})); return; }
+  const q = query.trim().toLowerCase();
+  const items = mats.filter(m=>subj==='전체'||m.subject===subj)
+    .filter(m=>!q||[m.title,m.description,m.subject,m.grade].join(' ').toLowerCase().includes(q)).sort(byDate);
+  if (!items.length){ $('#matList').replaceChildren(el('div',{class:'empty',text:'조건에 맞는 자료가 없어요.'})); return; }
+  $('#matList').replaceChildren(...items.map(m=>{
+    const fmt = (m.type || (m.file||'').split('.').pop() || '').toUpperCase();
+    return el('a',{class:'row',href:m.file||m.url||'#',target:'_blank',rel:'noopener'},
+      el('span',{class:'t-wrap'},el('span',{class:'t',text:m.title}),el('span',{class:'d',text:m.description||''})),
+      el('span',{class:'c',text:m.subject||''}), el('span',{class:'c',text:m.grade||''}),
+      el('span',{class:'c fmt',text:fmt}), el('span',{class:'c',text:m.date||''}));
+  }));
+}
+
+function render(){
+  renderSite(); renderGames(); renderNotes(); renderMats();
+  const ad = isAdmin();
+  $('#admFab').hidden = !ad || !$('#adm').hidden;
+  if (!ad) $('#adm').hidden = true;
+  $('#admLink').textContent = ad ? '관리자 패널' : '관리자';
+}
+
+/* ===================== 로그인 / 게임 암호 ===================== */
+const bg = $('#lockBg'), pw = $('#lockPw'), err = $('#lockErr');
+let pending = null;
+const closeLock = () => { bg.hidden = true; };
+function openModal(p){
+  pending = p;
+  $('#lockTitle').textContent = p.login ? '🔑 관리자 로그인' : '🔒 암호가 필요해요';
+  $('#lockMsg').textContent = p.login ? '관리자 암호를 입력하세요.' : ((D.lock && D.lock.message) || '선생님께 암호를 물어보세요.');
+  err.textContent = ''; pw.value = ''; bg.hidden = false;
+  setTimeout(()=>pw.focus(), 30);
+}
+function guard(e, g){
+  if (!g.play || !isLocked(g) || isUnlocked(g)) return;
+  e.preventDefault(); openModal({g});
+}
+
+/* ===================== GitHub 저장 ===================== */
+const defRepo = () => { const m = location.hostname.match(/^(.+)\.github\.io$/); return m ? m[1]+'/'+location.hostname : 'steamjong9-web/steamjong9-web.github.io'; };
+const getRepo = () => (D && D.lock && D.lock.repo) || defRepo();
+const getTok = () => A.tok || '';
+const b64enc = s => { const b = new TextEncoder().encode(s); let bin=''; b.forEach(x=>bin+=String.fromCharCode(x)); return btoa(bin); };
+const readB64 = f => new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.onerror=()=>rej(new Error('파일을 읽지 못했어요.')); fr.readAsDataURL(f); });
+const gh = (path, opt={}) => fetch(`https://api.github.com/repos/${getRepo()}/contents/${path.split('/').map(encodeURIComponent).join('/')}`,
+  {...opt, headers:{Accept:'application/vnd.github+json', Authorization:'Bearer '+getTok(), ...(opt.headers||{})}});
+async function getSha(path){
+  const r = await gh(path);
+  if (r.status === 404) return null;
+  if (r.status === 401) throw new Error('토큰이 올바르지 않거나 기간이 끝났어요.');
+  if (!r.ok) throw new Error('GitHub 연결에 실패했어요 ('+r.status+')');
+  return (await r.json()).sha;
+}
+async function putFile(path, b64, sha, message){
+  const body = {message, content:b64}; if (sha) body.sha = sha;
+  const r = await gh(path, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  if (r.status === 401) throw new Error('토큰이 올바르지 않거나 기간이 끝났어요.');
+  if (r.status === 403) throw new Error('토큰 권한이 부족해요. Contents를 Read and write로 해 주세요.');
+  if (r.status === 404) throw new Error('저장소 이름이나 토큰 권한을 확인해 주세요.');
+  if (!r.ok) throw new Error('저장에 실패했어요 ('+r.status+')');
+  return r.json();
+}
+function cleanData(){
+  const o = JSON.parse(JSON.stringify(D));
+  o.games.forEach(g=>{ if (g.lock && !g.lock.hash) delete g.lock; if (g.tags && !g.tags.length) delete g.tags; });
+  return o;
+}
+async function saveAll(){
+  if (!getTok()){ A.tab = 'connect'; panel(); msg('저장하려면 토큰을 한 번 등록해야 해요. (또는 "data.json 복사")','bad'); return; }
+  $('#admSave').disabled = true; msg('저장하는 중…');
+  try{
+    const sha = await getSha('data.json');
+    await putFile('data.json', b64enc(JSON.stringify(cleanData(),null,2)+'\n'), sha, '관리자 설정 변경');
+    A.dirty = false; $('#admDirty').textContent = '';
+    msg('저장했어요! 1~2분 뒤 모든 기기에 반영돼요.','ok');
+  }catch(e){ msg(e.message,'bad'); }
+  $('#admSave').disabled = false;
+}
+const safeName = (name, prefix) => {
+  const ext = (name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,'') || 'bin';
+  const base = name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'');
+  return (base && /[A-Za-z0-9]/.test(base) ? base : prefix + Date.now()) + '.' + ext;
+};
+async function uploadFile(dir, file, prefix){
+  if (!getTok()) throw new Error('올리려면 토큰을 한 번 등록해야 해요. "저장·연결" 탭을 확인해 주세요.');
+  if (file.size > 25*1024*1024) throw new Error('파일이 너무 커요 (25MB 이하).');
+  const path = dir + '/' + safeName(file.name, prefix);
+  const sha = await getSha(path);
+  await putFile(path, await readB64(file), sha, '파일 올리기: '+path);
+  return path;
+}
+
+/* ===================== 관리자 패널 ===================== */
+const msg = (t, c) => { const m = $('#admMsg'); m.textContent = t || ''; m.className = 'adm-m ' + (c||''); };
+function changed(){
+  A.dirty = true; $('#admDirty').textContent = '● 저장 안 됨';
+  clearTimeout(changed.t); changed.t = setTimeout(render, 250);
+}
+function fld(label, get, set, o={}){
+  const inp = o.area ? el('textarea',{rows:String(o.rows||3),placeholder:o.ph||''}) : el('input',{type:o.type||'text',placeholder:o.ph||'',autocomplete:'off'});
+  inp.value = get() || '';
+  inp.oninput = () => { set(inp.value); changed(); };
+  return el('div',{class:'af'}, el('label',{text:label}), inp);
+}
+const btn = (text, fn, cls) => { const b = el('button',{type:'button',class:cls||'',text}); b.onclick = fn; return b; };
+function move(arr, i, d){
+  const j = i + d; if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]]; A.openIdx = j; changed(); panel();
+}
+function pickFile(accept, onFile){
+  const inp = el('input',{type:'file',accept}); inp.onchange = () => { if (inp.files[0]) onFile(inp.files[0]); }; inp.click();
+}
+
+function lockRow(g){
+  const L = () => g.lock || {};
+  const st = el('span',{class:'lkst'});
+  const upd = () => { const l = L(); st.textContent = l.hash ? (l.enabled ? '🔒 잠김' : '🔓 열림 (암호 저장됨)') : '🔓 열림 (암호 없음)'; };
+  const cb = el('input',{type:'checkbox'}); cb.checked = !!(L().enabled && L().hash);
+  cb.onchange = () => {
+    if (cb.checked){
+      if (!L().hash){ cb.checked = false; msg('먼저 오른쪽 칸에 암호를 입력해 주세요 (4자 이상).','bad'); return; }
+      g.lock.enabled = true;
+    } else if (g.lock) g.lock.enabled = false;
+    upd(); changed();
+  };
+  const pwi = el('input',{type:'text',placeholder:L().hash?'새 암호 (바꿀 때만)':'이 게임의 암호 (4자 이상)',autocomplete:'off',autocapitalize:'off'});
+  pwi.oninput = () => {
+    const v = pwi.value.trim(); if (v.length < 4) return;
+    const salt = newSalt(); g.lock = {enabled:cb.checked, salt, hash:sha256(salt+v)}; upd(); changed();
+  };
+  upd();
+  return el('div',{class:'lockrow'}, el('div',{class:'lr1'}, el('label',{class:'sw'},cb,el('i')), st), pwi);
+}
+
+function gameCard(g, i){
+  const label = x => (x.emoji?x.emoji+' ':'') + (x.title||'(이름 없음)');
+  const sum = el('summary',{text:label(g)});
+  const d = el('details',{class:'ag'}, sum);
+  if (A.openIdx === i) d.open = true;
+  const thumb = el('img',{class:'thumb',alt:''}); const setThumb = () => { thumb.hidden = !g.image; if (g.image) thumb.src = prevImg[g.image] || g.image; };
+  thumb.onerror = () => { thumb.hidden = true; }; setThumb();
+  const imgFld = fld('게임 화면 이미지 경로', ()=>g.image, v=>{g.image=v; setThumb();}, {ph:'images/이름.png'});
+  const up = btn('📷 캡처 올리기', async () => pickFile('image/*', async f => {
+    try{ msg('이미지 올리는 중…'); const p = await uploadFile('images', f, 'game'); g.image = p; prevImg[p] = URL.createObjectURL(f); A.openIdx = i; changed(); panel(); msg('올렸어요. 사이트에는 1~2분 뒤 보여요. (미리보기는 바로 보임)','ok'); }
+    catch(e){ msg(e.message,'bad'); }
+  }));
+  d.append(
+    fld('이름', ()=>g.title, v=>{g.title=v; sum.textContent=label(g);}),
+    fld('아이콘 (이모지)', ()=>g.emoji, v=>{g.emoji=v; sum.textContent=label(g);}, {ph:'🎮'}),
+    fld('설명', ()=>g.description, v=>g.description=v),
+    fld('게임 주소', ()=>g.play, v=>g.play=v, {ph:'https://아이디.github.io/게임/'}),
+    imgFld, el('div',{class:'ar'}, up, thumb),
+    fld('분류 (쉼표로 구분, 선택)', ()=>(g.tags||[]).join(', '), v=>{ g.tags = v.split(',').map(x=>x.trim()).filter(Boolean); }),
+    el('div',{class:'af'}, el('label',{text:'암호 잠금'}), lockRow(g)),
+    el('div',{class:'ar'},
+      btn('▲ 위로', ()=>move(D.games,i,-1)), btn('▼ 아래로', ()=>move(D.games,i,1)),
+      btn('🗑 삭제', ()=>{ if (confirm('"'+(g.title||'이 게임')+'"을(를) 지울까요?')){ D.games.splice(i,1); A.openIdx=-1; changed(); panel(); } }, 'danger')));
+  return d;
+}
+
+function tabGames(b){
+  b.append(el('p',{class:'hint',text:'카드를 눌러 펼치세요. 스위치로 게임별 암호를 켜고 끌 수 있어요. 순서는 위/아래로 바꿔요.'}));
+  D.games.forEach((g,i)=>b.append(gameCard(g,i)));
+  b.append(btn('＋ 게임 추가', ()=>{ D.games.push({title:'새 게임',emoji:'🎮',description:'',play:''}); A.openIdx = D.games.length-1; changed(); panel(); }, 'main wide'));
+}
+
+function tabNotes(b){
+  b.append(el('p',{class:'hint',text:'게임 위에 나오는 안내사항이에요.'}));
+  D.notes.forEach((n,i)=>b.append(el('div',{class:'ag open'},
+    fld('아이콘', ()=>n.icon, v=>n.icon=v, {ph:'📱'}), fld('제목', ()=>n.title, v=>n.title=v),
+    fld('내용', ()=>n.text, v=>n.text=v, {area:true}),
+    el('div',{class:'ar'}, btn('▲', ()=>move(D.notes,i,-1)), btn('▼', ()=>move(D.notes,i,1)),
+      btn('🗑 삭제', ()=>{ D.notes.splice(i,1); changed(); panel(); }, 'danger')))));
+  b.append(btn('＋ 안내 추가', ()=>{ D.notes.push({icon:'💡',title:'',text:''}); changed(); panel(); }, 'main wide'));
+}
+
+function tabMats(b){
+  b.append(el('p',{class:'hint',text:'수업자료 목록이에요. "파일 올리기"로 PDF·PPT 등을 바로 올릴 수 있어요.'}));
+  D.materials.forEach((m,i)=>{
+    const up = btn('📎 파일 올리기', () => pickFile('*/*', async f => {
+      try{ msg('파일 올리는 중…'); const p = await uploadFile('materials', f, 'file'); m.file = p; m.type = p.split('.').pop().toUpperCase(); if(!m.title) m.title = f.name.replace(/\.[^.]+$/,''); changed(); panel(); msg('올렸어요. 사이트에는 1~2분 뒤 열려요.','ok'); }
+      catch(e){ msg(e.message,'bad'); }
+    }));
+    b.append(el('div',{class:'ag open'},
+      fld('제목', ()=>m.title, v=>m.title=v), fld('한 줄 설명', ()=>m.description, v=>m.description=v),
+      fld('과목', ()=>m.subject, v=>m.subject=v, {ph:'기술'}), fld('학년', ()=>m.grade, v=>m.grade=v, {ph:'중 1'}),
+      fld('형식', ()=>m.type, v=>m.type=v, {ph:'PDF'}), fld('파일 경로', ()=>m.file, v=>m.file=v, {ph:'materials/파일.pdf'}),
+      fld('날짜', ()=>m.date, v=>m.date=v, {ph:'2026-12-05'}),
+      el('div',{class:'ar'}, up, btn('🗑 삭제', ()=>{ if (confirm('이 자료를 지울까요? (올린 파일은 GitHub에 남아요)')){ D.materials.splice(i,1); changed(); panel(); } }, 'danger'))));
+  });
+  b.append(btn('＋ 자료 추가', ()=>{ D.materials.unshift({title:'',description:'',subject:'',grade:'',type:'',file:'',date:today()}); changed(); panel(); }, 'main wide'));
+}
+
+function tabSite(b){
+  const s = D.site; s.title = [].concat(s.title || s.name);
+  b.append(
+    fld('사이트 이름 (왼쪽 위)', ()=>s.name, v=>s.name=v),
+    fld('첫 화면 큰 제목 (윗줄)', ()=>s.title[0], v=>s.title[0]=v),
+    fld('첫 화면 작은 글 (아랫줄)', ()=>s.title[1], v=>s.title[1]=v),
+    fld('한 줄 소개', ()=>s.tagline, v=>s.tagline=v, {area:true,rows:2}),
+    fld('소개 글', ()=>s.about, v=>s.about=v, {area:true,rows:5}),
+    fld('제작자', ()=>s.creator, v=>s.creator=v), fld('이메일', ()=>s.email, v=>s.email=v),
+    fld('GitHub 주소 (비우면 숨김)', ()=>s.github, v=>s.github=v));
+}
+
+function tabSecurity(b){
+  const a = el('input',{type:'password',placeholder:'새 관리자 암호 (8자 이상)',autocomplete:'new-password'});
+  const bulk = el('input',{type:'text',placeholder:'모든 게임에 쓸 암호 (4자 이상)',autocomplete:'off',autocapitalize:'off'});
+  b.append(
+    el('div',{class:'af'}, el('label',{text:'관리자 암호 바꾸기'}), a,
+      el('p',{class:'hint',text:'이 암호가 저장 권한을 지켜요. 8자 이상, 길고 남이 모르는 문장이 좋아요. (생일·전화번호는 피하세요)'}),
+      el('div',{class:'ar'}, btn('변경', async ()=>{
+        const v = a.value.trim(); if (v.length < 8){ msg('관리자 암호는 8자 이상으로 해 주세요.','bad'); return; }
+        msg('바꾸는 중…');
+        const r = await newAdmin(v, A.tok); D.lock.admin = r.a; A.key = r.key; a.value = '';
+        changed(); msg('바꿨어요. "저장하기"를 눌러야 적용돼요.','ok');
+      }))),
+    fld('암호창 안내 문구', ()=>D.lock.message, v=>D.lock.message=v, {ph:'선생님께 암호를 물어보세요.'}),
+    el('div',{class:'af'}, el('label',{text:'모든 게임 한꺼번에'}), bulk,
+      el('div',{class:'ar'},
+        btn('전체 잠그기', ()=>{
+          const v = bulk.value.trim(); if (v.length < 4){ msg('같은 암호는 4자 이상으로 적어 주세요.','bad'); return; }
+          D.games.forEach(g=>{ const salt=newSalt(); g.lock={enabled:true,salt,hash:sha256(salt+v)}; }); changed(); panel(); msg('모든 게임을 같은 암호로 잠갔어요.','ok'); }),
+        btn('전체 열기', ()=>{ D.games.forEach(g=>{ if (g.lock) g.lock.enabled = false; }); changed(); panel(); msg('모든 게임을 열었어요. (암호는 기억해 둬요)','ok'); }))),
+    el('p',{class:'hint',text:'관리자로 로그인하면 이 탭에서는 잠긴 게임도 모두 열려요. 학생에게 알려 주지 마세요.'}));
+}
+
+async function checkConn(){
+  const r = await gh('data.json');
+  if (r.status === 401) throw new Error('토큰이 올바르지 않거나 기간이 끝났어요.');
+  if (!r.ok) throw new Error('저장소 이름이나 토큰 권한을 확인해 주세요. ('+r.status+')');
+}
+function tabConnect(b){
+  const state = el('p',{class:'hint'});
+  const upd = () => { const has = !!(D.lock.admin && D.lock.admin.tok);
+    state.textContent = A.tok ? '✅ 토큰이 연결돼 있어요. 어느 컴퓨터에서든 관리자 암호로 로그인하면 저장할 수 있어요.'
+      : (has ? '⚠️ 저장된 토큰을 열지 못했어요. 새로 등록해 주세요.' : '아직 토큰이 없어요. 아래에 한 번만 등록하면, 그다음부터는 어느 컴퓨터에서든 관리자 암호만으로 저장할 수 있어요.'); };
+  upd();
+  const tok = el('input',{type:'password',placeholder:'github_pat_...',autocomplete:'off'});
+  b.append(state,
+    el('div',{class:'af'}, el('label',{text:'GitHub 토큰 (한 번만 등록)'}), tok,
+      el('div',{class:'ar'},
+        btn('토큰 등록', async ()=>{
+          const t = tok.value.trim();
+          if (!t){ msg('토큰을 붙여넣어 주세요.','bad'); return; }
+          if (!A.key){ msg('먼저 🔒 보안 탭에서 관리자 암호를 새로 정해 주세요.','bad'); return; }
+          msg('확인하는 중…'); const prev = A.tok; A.tok = t;
+          try{ await checkConn(); }catch(e){ A.tok = prev; msg(e.message,'bad'); return; }
+          D.lock.admin.tok = await sealToken(A.key, t); changed();
+          await saveAll(); tok.value = ''; upd();
+        }, 'main'),
+        btn('토큰 지우기', ()=>{ delete D.lock.admin.tok; A.tok = ''; changed(); upd(); msg('지웠어요. 저장하면 반영돼요.','ok'); }, 'danger'))),
+    fld('GitHub 저장소 (아이디/저장소이름)', getRepo, v=>{ D.lock.repo = v.trim(); }),
+    el('div',{class:'ar'},
+      btn('연결 확인', async ()=>{ try{ await checkConn(); msg('연결됐어요!','ok'); }catch(e){ msg(e.message,'bad'); } }),
+      btn('data.json 복사', async ()=>{ const t = JSON.stringify(cleanData(),null,2)+'\n'; try{ await navigator.clipboard.writeText(t); }catch(_){ const ta=el('textarea'); ta.value=t; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); } msg('복사했어요. GitHub에서 data.json을 열어 전체를 바꿔 붙여넣고 Commit 하세요.','ok'); }),
+      btn('처음 상태로', ()=>{ if (confirm('저장하지 않은 변경을 모두 버리고 새로 불러올까요?')) location.reload(); }, 'danger')),
+    el('details',{class:'howto'}, el('summary',{text:'토큰 만드는 법 (무료, 처음 한 번만)'}),
+      el('ol',{}, ...[
+        'GitHub 로그인 → 오른쪽 위 프로필 → Settings',
+        '맨 아래 Developer settings → Personal access tokens → Fine-grained tokens → Generate new token',
+        '이름은 아무거나, 기간은 1년, Only select repositories에서 이 사이트 저장소만 선택',
+        'Repository permissions → Contents를 Read and write로',
+        'Generate token → 나온 긴 글자를 복사해 위 칸에 붙여넣고 "토큰 등록"'].map(t=>el('li',{text:t}))),
+      el('p',{class:'hint',text:'토큰은 관리자 암호로 잠가서 data.json에 저장돼요. 그래서 관리자 암호가 약하면 안 돼요. 기간이 끝나면 같은 방법으로 다시 등록하세요.'})));
+}
+
+const TABS = [['games','🎮 게임'],['notes','📌 안내'],['materials','📚 수업자료'],['site','✏️ 사이트'],['security','🔒 보안'],['connect','🔗 저장·연결']];
+function panel(){
+  const t = $('#admTabs'); t.replaceChildren(...TABS.map(([k,l])=>{ const b = el('button',{type:'button',class:'at'+(A.tab===k?' on':''),text:l}); b.onclick=()=>{A.tab=k;A.openIdx=-1;msg('');panel();}; return b; }));
+  const body = $('#admBody'), top = body.scrollTop; body.replaceChildren();
+  ({games:tabGames,notes:tabNotes,materials:tabMats,site:tabSite,security:tabSecurity,connect:tabConnect})[A.tab](body);
+  body.scrollTop = top;
+}
+function openPanel(){ $('#adm').hidden = false; $('#admFab').hidden = true; panel(); if (!A.tok) msg('처음 한 번만: "저장·연결" 탭에서 토큰을 등록하면 어느 컴퓨터에서나 저장할 수 있어요.'); }
+function closePanel(){ $('#adm').hidden = true; $('#admFab').hidden = !isAdmin(); }
+
+/* ===================== 시작 ===================== */
+function bind(){
+  $('#lockCancel').onclick = closeLock;
+  bg.addEventListener('click', e => { if (e.target === bg) closeLock(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeLock(); });
+  $('#lockForm').onsubmit = async e => {
+    e.preventDefault();
+    const v = pw.value.trim(), p = pending; if (!v) return;
+    const sub = $('#lockForm button[type=submit]');
+    // 게임 암호는 바로 확인 (새 탭 열기가 막히지 않도록)
+    if (p && p.g && sha256((p.g.lock.salt||'') + v) === p.g.lock.hash){
+      const o = store.get(); o[gKey(p.g)] = p.g.lock.hash; store.set(o);
+      closeLock(); window.open(p.g.play, '_blank', 'noopener'); render(); return;
+    }
+    sub.disabled = true; err.textContent = '확인 중…';
+    const ok = await adminLogin(v);
+    sub.disabled = false;
+    if (!ok){ err.textContent = p && p.login ? '관리자 암호가 달라요.' : '암호가 달라요. 선생님께 다시 물어보세요.'; pw.value = ''; pw.focus(); return; }
+    closeLock(); render();
+    if (p && p.login) openPanel();
+  };
+  $('#admLink').onclick = e => { e.preventDefault(); if (isAdmin()) openPanel(); else openModal({login:true}); };
+  $('#admFab').onclick = openPanel;
+  $('#admClose').onclick = closePanel;
+  $('#admSave').onclick = saveAll;
+  $('#admOut').onclick = () => {
+    if (A.dirty && !confirm('저장하지 않은 변경이 있어요. 그래도 로그아웃할까요?')) return;
+    A.admin = false; A.key = null; A.tok = ''; closePanel(); render();
+  };
+  $('#q').addEventListener('input', e => { query = e.target.value; renderMats(); });
+}
+
+fetch('data.json',{cache:'no-cache'})
+  .then(r=>{ if(!r.ok) throw 0; return r.json(); })
+  .then(d=>{
+    D = d; D.games = D.games || []; D.notes = D.notes || []; D.materials = D.materials || []; D.lock = D.lock || {};
+    bind(); render();
+  })
+  .catch(()=>{
+    document.body.prepend(el('div',{class:'error',text:'data.json을 불러오지 못했어요. 파일을 직접 열지 말고 GitHub Pages나 VS Code Live Server로 열어 주세요.'}));
+  });
+</script>
+</body>
+</html>
