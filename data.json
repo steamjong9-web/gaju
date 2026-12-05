@@ -96,8 +96,8 @@
       "image": "images/baby.png",
       "lock": {
         "enabled": true,
-        "salt": "4a517379",
-        "hash": "f69bacc99475ce2b8d56b24d1c193cdd40a2c2e1debf61524128aa007d034f54"
+        "salt": "da19581f",
+        "hash": "b39f4a641f68855b08a87fbfdcd539aa4921062b2b9f370382d6efe35f70fe09"
       }
     }
   ],
