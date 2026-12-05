@@ -14,12 +14,12 @@
   "lock": {
     "message": "선생님께 암호를 물어보세요.",
     "admin": {
-      "salt": "BCrRKh71j8TWT1BYRgH97Q==",
+      "salt": "ziWPot0zbLI2YWpgv2+PAw==",
       "iter": 310000,
-      "check": "+wJfDEskxlxvIWcA40KKfx//pNUlb7uv7Jz5bqyqoSM=",
+      "check": "7J7NBnj4VzHZHj8Ok8zC3F4H/pXZ/mT0WXySFzgvyCM=",
       "tok": {
-        "iv": "eCmlEQb01Vmt3CiD",
-        "ct": "devwx2tTgSdwMEc8hfiaIqCmbCmaNSbWLIW9PJH+YZvmgfv1xpqZTe3PtTCvv86OoOknNt3o+ENIK5BwnwDWLRYXk40R1OsdbnfBC42d3NKRtZ2RzL6zQlEhc+cYz0NOZKfnq4DNr/2kywmi/w=="
+        "iv": "1SxxdSzB0qKHG/D9",
+        "ct": "IrEyuJm+9VXCVuv90srsQVR8GYaKwIj2vVyfa/BLHmpb0BkkkjHU1YwTC8KgHqhSMzEJzojJyP5IPDjI5RQzAx6h7qL9st+SqmNBebf80aoqLWTaSJZyONJ5qMu086zhvuJKEFaVwycvpbB40g=="
       }
     },
     "repo": "steamjong9-web/gaju"
