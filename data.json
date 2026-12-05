@@ -60,8 +60,8 @@
       "image": "images/m1.png",
       "lock": {
         "enabled": true,
-        "salt": "4a517379",
-        "hash": "f69bacc99475ce2b8d56b24d1c193cdd40a2c2e1debf61524128aa007d034f54"
+        "salt": "e4ca6c5c",
+        "hash": "da77dd6d6b8b61ec98ef55dba29f6370a18b1b84492e57e282da1823f9d00901"
       }
     },
     {
