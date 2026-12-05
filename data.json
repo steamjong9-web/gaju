@@ -16,8 +16,13 @@
     "admin": {
       "salt": "BCrRKh71j8TWT1BYRgH97Q==",
       "iter": 310000,
-      "check": "+wJfDEskxlxvIWcA40KKfx//pNUlb7uv7Jz5bqyqoSM="
-    }
+      "check": "+wJfDEskxlxvIWcA40KKfx//pNUlb7uv7Jz5bqyqoSM=",
+      "tok": {
+        "iv": "eCmlEQb01Vmt3CiD",
+        "ct": "devwx2tTgSdwMEc8hfiaIqCmbCmaNSbWLIW9PJH+YZvmgfv1xpqZTe3PtTCvv86OoOknNt3o+ENIK5BwnwDWLRYXk40R1OsdbnfBC42d3NKRtZ2RzL6zQlEhc+cYz0NOZKfnq4DNr/2kywmi/w=="
+      }
+    },
+    "repo": "steamjong9-web/gaju"
   },
   "games": [
     {
