@@ -84,8 +84,8 @@
       "image": "images/rpg.png",
       "lock": {
         "enabled": true,
-        "salt": "4a517379",
-        "hash": "f69bacc99475ce2b8d56b24d1c193cdd40a2c2e1debf61524128aa007d034f54"
+        "salt": "5c818101",
+        "hash": "0976b34816904259a34f905eb0d53d69e03359f2b5df8753a5f272a7b2a13f2b"
       }
     },
     {
