@@ -45,8 +45,8 @@
       "image": "images/minihome.png",
       "lock": {
         "enabled": true,
-        "salt": "9abd4bc2",
-        "hash": "f10c58534aa8372f07e00f1ac250508efa50f1f60ffe65dd5c74e1b5c84894d0"
+        "salt": "1df3bb67",
+        "hash": "286a90af98e8aa464a301ff331486a3b0a01c9606c826f573193d7c6e58abc3f"
       }
     },
     {
