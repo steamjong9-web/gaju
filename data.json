@@ -72,8 +72,8 @@
       "image": "images/forest.png",
       "lock": {
         "enabled": true,
-        "salt": "4a517379",
-        "hash": "f69bacc99475ce2b8d56b24d1c193cdd40a2c2e1debf61524128aa007d034f54"
+        "salt": "70d1ba64",
+        "hash": "cf52d58572237c0521ea3b7f56cc0bb226758e34656176ca0798579135062724"
       }
     },
     {
