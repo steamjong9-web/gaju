@@ -32,7 +32,7 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "c78c77fa",
         "hash": "4e84724d5eccc99451aef50513a76bd3f59532af7a7ce727f41108244af131a3"
       }
