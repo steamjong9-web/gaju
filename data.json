@@ -32,7 +32,7 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "e56ba6fd",
         "hash": "27ed1a4501aaae774fb5436c5f3d4e414db2c653103c9985acfe9625b127789b"
       }
@@ -44,7 +44,7 @@
       "play": "https://steamjong9-web.github.io/minihome/",
       "image": "images/minihome.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "f19b4f30",
         "hash": "4814765ff92c3fc111c7bcdee0f416f6848acdb4ea84fb3a6a3af640454b9687"
       }
@@ -56,7 +56,7 @@
       "play": "https://steamjong9-web.github.io/m1/",
       "image": "images/m1.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "5f3ff8f9",
         "hash": "3364051699229929ab338c48c9042bb0566b1386c7dc15ddbf33db0919be72b8"
       }
