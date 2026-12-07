@@ -32,9 +32,9 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": false,
-        "salt": "e56ba6fd",
-        "hash": "27ed1a4501aaae774fb5436c5f3d4e414db2c653103c9985acfe9625b127789b"
+        "enabled": true,
+        "salt": "c78c77fa",
+        "hash": "4e84724d5eccc99451aef50513a76bd3f59532af7a7ce727f41108244af131a3"
       }
     },
     {
@@ -44,9 +44,9 @@
       "play": "https://steamjong9-web.github.io/minihome/",
       "image": "images/minihome.png",
       "lock": {
-        "enabled": false,
-        "salt": "f19b4f30",
-        "hash": "4814765ff92c3fc111c7bcdee0f416f6848acdb4ea84fb3a6a3af640454b9687"
+        "enabled": true,
+        "salt": "5433bf71",
+        "hash": "c223397583eaaa5800049d1b80de6858223a7f3940baaab6330fc2187bfbf6dd"
       }
     },
     {
@@ -56,9 +56,9 @@
       "play": "https://steamjong9-web.github.io/m1/",
       "image": "images/m1.png",
       "lock": {
-        "enabled": false,
-        "salt": "5f3ff8f9",
-        "hash": "3364051699229929ab338c48c9042bb0566b1386c7dc15ddbf33db0919be72b8"
+        "enabled": true,
+        "salt": "0890d85b",
+        "hash": "887191aa92415bfc40f740dc8b834fa5575680b356cf1c67b3613bc92c95355d"
       }
     },
     {
@@ -69,8 +69,8 @@
       "image": "images/forest.png",
       "lock": {
         "enabled": false,
-        "salt": "69f1fe6f",
-        "hash": "a633d2ad308623254fd96af242300eb56fae9db568523a6e9eb0a08cf3541220"
+        "salt": "78c5ddb1",
+        "hash": "af87f3e71420510f7faf8900681b44d3e7d2200680302dd1584094de7eb1294c"
       }
     },
     {
@@ -81,8 +81,8 @@
       "image": "images/rpg.png",
       "lock": {
         "enabled": true,
-        "salt": "5a5a2f00",
-        "hash": "4034982265479071547e1dde25e7d06a18ff9ff19f511566f0b8f42bc2ba580d"
+        "salt": "0bbdca64",
+        "hash": "37ab0d5557c3aad5d5bb3d7c104a04ed9272a776f2209245f06143479c98907b"
       }
     },
     {
@@ -93,8 +93,8 @@
       "image": "images/baby.png",
       "lock": {
         "enabled": true,
-        "salt": "d594e477",
-        "hash": "ed345ffb3f60f86657abd333601c9727c4f9e46c27409d95498134aadb3565c2"
+        "salt": "1c7d4e17",
+        "hash": "4077013a1f3a8ce8549ece54af62b2b0305677fb73e030d0cd015c622a286388"
       }
     }
   ],
