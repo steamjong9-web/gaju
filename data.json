@@ -1,0 +1,125 @@
+{
+  "site": {
+    "name": "신바람이석사의 기술이좋다",
+    "title": [
+      "기술이좋다",
+      "놀면서 배우는 기술·가정"
+    ],
+    "creator": "신바람이석사",
+    "tagline": "중학교 기술교사가 직접 만든 교육용 게임과 수업자료가 있습니다.",
+    "about": "중학교에서 기술·가정을 가르치는 신바람이석사입니다. \n재미있는 수업이 꿈이라, 공부인 줄 모르고 배우는 게임을 만들고 있어요. ",
+    "github": "",
+    "email": "gaju@hanmail.net"
+  },
+  "lock": {
+    "message": "선생님께 암호를 물어보세요.",
+    "admin": {
+      "salt": "ziWPot0zbLI2YWpgv2+PAw==",
+      "iter": 310000,
+      "check": "7J7NBnj4VzHZHj8Ok8zC3F4H/pXZ/mT0WXySFzgvyCM=",
+      "tok": {
+        "iv": "1SxxdSzB0qKHG/D9",
+        "ct": "IrEyuJm+9VXCVuv90srsQVR8GYaKwIj2vVyfa/BLHmpb0BkkkjHU1YwTC8KgHqhSMzEJzojJyP5IPDjI5RQzAx6h7qL9st+SqmNBebf80aoqLWTaSJZyONJ5qMu086zhvuJKEFaVwycvpbB40g=="
+      }
+    },
+    "repo": "steamjong9-web/gaju"
+  },
+  "games": [
+    {
+      "title": "자리배치",
+      "emoji": "🪑",
+      "icon": "icons/games/table.png",
+      "description": "blackhole table",
+      "play": "https://steamjong9-web.github.io/table/",
+      "image": "images/table.png",
+      "lock": {
+        "enabled": false,
+        "salt": "c39cabb9",
+        "hash": "a8025b4baa052bb263cd539027bfccdbad16ab97d180d88786f2564dfebb9aa8"
+      }
+    },
+    {
+      "title": "김해구산 미니홈",
+      "emoji": "🏫",
+      "icon": "icons/games/minihome.png",
+      "description": "칭찬받고 나만의 미니홈 꾸미기",
+      "play": "https://steamjong9-web.github.io/minihome/",
+      "image": "images/minihome.png",
+      "lock": {
+        "enabled": false,
+        "salt": "eeb7582c",
+        "hash": "653e7f08644096c19e2411cfd4c5dd7567767e3fbcf7d622a4499b31f676838d"
+      }
+    },
+    {
+      "title": "생명탐험대",
+      "emoji": "🌱",
+      "icon": "icons/games/m1.png",
+      "description": "성교육 퀴즈로 성에 대해서 바로 알자.",
+      "play": "https://steamjong9-web.github.io/m1/",
+      "image": "images/m1.png",
+      "lock": {
+        "enabled": false,
+        "salt": "1e39f97f",
+        "hash": "9f2dbf4c1b1070770ebf2da59b2676c580246a13b3b0254a6fdc1b35426adf60"
+      }
+    },
+    {
+      "title": "종혁의 숲",
+      "emoji": "🌲",
+      "icon": "icons/games/forest.png",
+      "description": "분리수거 몬스터로 김해를 살리자",
+      "play": "https://steamjong9-web.github.io/forest/",
+      "image": "images/forest.png",
+      "lock": {
+        "enabled": true,
+        "salt": "a6833fdc",
+        "hash": "71d65265e9c0313dde417b7a7728b74d9abf8f1c15012963a0696de46bde7549"
+      }
+    },
+    {
+      "title": "리부트 김해",
+      "emoji": "⚔️",
+      "icon": "icons/games/rpg.png",
+      "description": "2025년 죽어가는 김해를 살리는 RPG",
+      "play": "https://steamjong9-web.github.io/rpg/",
+      "image": "images/rpg.png",
+      "lock": {
+        "enabled": true,
+        "salt": "be70c33e",
+        "hash": "172797cf29cd1a764554035261be643934a91be871ec455b3f7a26df880d03c0"
+      }
+    },
+    {
+      "title": "아이 키우기",
+      "emoji": "👶",
+      "icon": "icons/games/baby.png",
+      "description": "대한민국에서 아이 키우기",
+      "play": "https://steamjong9-web.github.io/baby/",
+      "image": "images/baby.png",
+      "lock": {
+        "enabled": true,
+        "salt": "c0634dc8",
+        "hash": "89d467102c0aa91b0c72d66de9f6bc91f152635f73054cc59f59852fa375369a"
+      }
+    }
+  ],
+  "notes": [
+    {
+      "icon": "📱",
+      "title": "아이폰은 이렇게!",
+      "text": "Safari에서 공유(⬆) 버튼 → '홈 화면에 추가'를 누르면 전체화면으로 즐길 수 있어요."
+    },
+    {
+      "icon": "🤖",
+      "title": "안드로이드는 이렇게!",
+      "text": "Chrome 오른쪽 위 메뉴(⋮) → '홈 화면에 추가'를 누르면 앱처럼 바로 실행할 수 있어요."
+    },
+    {
+      "icon": "🔄",
+      "title": "화면이 이상하다면",
+      "text": "새로고침을 한 번 눌러 보세요. 그래도 안 되면 최신 Chrome이나 Safari로 열어 주세요."
+    }
+  ],
+  "materials": []
+}
