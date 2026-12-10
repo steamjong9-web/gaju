@@ -33,9 +33,9 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": false,
-        "salt": "c39cabb9",
-        "hash": "a8025b4baa052bb263cd539027bfccdbad16ab97d180d88786f2564dfebb9aa8"
+        "enabled": true,
+        "salt": "0b4f9344",
+        "hash": "c11b1907f57361055d005a3bf1327bc504d7ac0e68486b1d47e40f59d237c458"
       }
     },
     {
@@ -46,9 +46,9 @@
       "play": "https://steamjong9-web.github.io/minihome/",
       "image": "images/minihome.png",
       "lock": {
-        "enabled": false,
-        "salt": "eeb7582c",
-        "hash": "653e7f08644096c19e2411cfd4c5dd7567767e3fbcf7d622a4499b31f676838d"
+        "enabled": true,
+        "salt": "d14a1f63",
+        "hash": "e2b794f794c8d7ad2c51e295564c3b27786b4cec8849bdfd9d84419e2532057f"
       }
     },
     {
@@ -59,9 +59,9 @@
       "play": "https://steamjong9-web.github.io/m1/",
       "image": "images/m1.png",
       "lock": {
-        "enabled": false,
-        "salt": "1e39f97f",
-        "hash": "9f2dbf4c1b1070770ebf2da59b2676c580246a13b3b0254a6fdc1b35426adf60"
+        "enabled": true,
+        "salt": "b111df63",
+        "hash": "2721e135beed007f26192b535280cf40576642b1fbeb710575521c6f94701984"
       }
     },
     {
@@ -72,9 +72,9 @@
       "play": "https://steamjong9-web.github.io/forest/",
       "image": "images/forest.png",
       "lock": {
-        "enabled": false,
-        "salt": "a6833fdc",
-        "hash": "71d65265e9c0313dde417b7a7728b74d9abf8f1c15012963a0696de46bde7549"
+        "enabled": true,
+        "salt": "63ef7b83",
+        "hash": "577f6228c307c0046880de559e90ea6e455e05db45b39f4a5c5c0f7e99533ce0"
       }
     },
     {
@@ -85,9 +85,9 @@
       "play": "https://steamjong9-web.github.io/rpg/",
       "image": "images/rpg.png",
       "lock": {
-        "enabled": false,
-        "salt": "be70c33e",
-        "hash": "172797cf29cd1a764554035261be643934a91be871ec455b3f7a26df880d03c0"
+        "enabled": true,
+        "salt": "13978aa7",
+        "hash": "0a21fcb65262becea297b8b7353b2ffd7bfb6adf9f7175512ff35fb663b85df8"
       }
     },
     {
@@ -98,16 +98,21 @@
       "play": "https://steamjong9-web.github.io/baby/",
       "image": "images/baby.png",
       "lock": {
-        "enabled": false,
-        "salt": "c0634dc8",
-        "hash": "89d467102c0aa91b0c72d66de9f6bc91f152635f73054cc59f59852fa375369a"
+        "enabled": true,
+        "salt": "bc772d48",
+        "hash": "7b3ee35b50c5be37ae4917458c6da7222a71da14db7ba900f60753fc6b593966"
       }
     },
     {
       "title": "육군 훈련받고 공군 간 남자",
       "emoji": "🎮",
       "description": "이것은 나의 이야기다.",
-      "play": "https://steamjong9-web.github.io/mil/"
+      "play": "https://steamjong9-web.github.io/mil/",
+      "lock": {
+        "enabled": true,
+        "salt": "059693ae",
+        "hash": "db292ed9de34fe87766a2eb38e5a4b803feda41d980783d9be6933ae8dc18759"
+      }
     }
   ],
   "notes": [
