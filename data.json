@@ -72,7 +72,7 @@
       "play": "https://steamjong9-web.github.io/forest/",
       "image": "images/forest.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "a6833fdc",
         "hash": "71d65265e9c0313dde417b7a7728b74d9abf8f1c15012963a0696de46bde7549"
       }
@@ -85,7 +85,7 @@
       "play": "https://steamjong9-web.github.io/rpg/",
       "image": "images/rpg.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "be70c33e",
         "hash": "172797cf29cd1a764554035261be643934a91be871ec455b3f7a26df880d03c0"
       }
@@ -98,7 +98,7 @@
       "play": "https://steamjong9-web.github.io/baby/",
       "image": "images/baby.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "c0634dc8",
         "hash": "89d467102c0aa91b0c72d66de9f6bc91f152635f73054cc59f59852fa375369a"
       }
@@ -121,5 +121,6 @@
       "text": "새로고침을 한 번 눌러 보세요. 그래도 안 되면 최신 Chrome이나 Safari로 열어 주세요."
     }
   ],
-  "materials": []
+  "materials": [],
+  "tools": {}
 }
