@@ -59,7 +59,7 @@
       "play": "https://steamjong9-web.github.io/m1/",
       "image": "images/m1.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "b111df63",
         "hash": "2721e135beed007f26192b535280cf40576642b1fbeb710575521c6f94701984"
       }
