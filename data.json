@@ -33,7 +33,7 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "978b7b4e",
         "hash": "1a2885ed09f180744b7204f0fcae8c79a824f95c569f8a2f77ce945fcb8ba4ba"
       }
@@ -59,7 +59,7 @@
       "play": "https://steamjong9-web.github.io/m1/",
       "image": "images/m1.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "52ee1589",
         "hash": "7cf50b04e421f01440786cd67abd56e81c35cfbebbb3f53c454246f9451ddc89"
       }
@@ -72,7 +72,7 @@
       "play": "https://steamjong9-web.github.io/forest/",
       "image": "images/forest.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "152953e2",
         "hash": "31f9876797493eeb6914ddd18dc820d2c81aac940b445761905f9e70ce344824"
       }
@@ -85,7 +85,7 @@
       "play": "https://steamjong9-web.github.io/rpg/",
       "image": "images/rpg.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "5792557f",
         "hash": "ade49fd6f77b30fbf39094d0abcc7b0c27bca5eca42223d2b2c7b7de3e9dd731"
       }
@@ -98,7 +98,7 @@
       "play": "https://steamjong9-web.github.io/baby/",
       "image": "images/baby.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "5152272c",
         "hash": "6a4e11b485584f50d21ed8a8286471bb87dde639cfe8fba9ed048a99a3513ad7"
       }
@@ -109,7 +109,7 @@
       "description": "이것은 나의 이야기다.",
       "play": "https://steamjong9-web.github.io/mil/",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "45ed11f5",
         "hash": "ae71ace60b4626774d0b57e9b1d955aa4c391771452fbcef0b5bf82fe9603ac9"
       }
