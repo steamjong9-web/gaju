@@ -46,7 +46,7 @@
       "play": "https://steamjong9-web.github.io/minihome/",
       "image": "images/minihome.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "07f6e96c",
         "hash": "a913db879d71a4ee9f732ab1d347e9461d728bde761ad12fe463148f075045c8"
       }
