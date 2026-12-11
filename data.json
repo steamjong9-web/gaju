@@ -85,7 +85,7 @@
       "play": "https://steamjong9-web.github.io/rpg/",
       "image": "images/rpg.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "a8398cf2",
         "hash": "2724728f3d8e563a2109e521481ec1a74f548d41db1618c759ea5f4944bce366"
       }
