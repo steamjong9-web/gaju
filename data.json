@@ -20,6 +20,10 @@
       "tok": {
         "iv": "1SxxdSzB0qKHG/D9",
         "ct": "IrEyuJm+9VXCVuv90srsQVR8GYaKwIj2vVyfa/BLHmpb0BkkkjHU1YwTC8KgHqhSMzEJzojJyP5IPDjI5RQzAx6h7qL9st+SqmNBebf80aoqLWTaSJZyONJ5qMu086zhvuJKEFaVwycvpbB40g=="
+      },
+      "vault": {
+        "iv": "nnkdiQ4qQVZ/0DQc",
+        "ct": "H1O5VH3QuRCMLbghb1Mn0IsY5+S4TIqneDbh419gxZV1e4X6IZn5ZtKQrlbJp/Rc+o4V0LM4Nt7ewOS6fh5YG3PlbnT80PhPAllgKG0sbFp3JfwN0aAXB07hoX/T1p5w+KpIFQVxmwFqXVQnC2/zucVKOmfxXZXRqea6U0/viTbY3N6xMfRhXillRuiPnPKsSYeCm4fTCK4h7bQCc7pa3GhcZUJ0SI0MUbvjJHZ9q4rHxRFPpkthylv15Zlsaf1n40pAqDY="
       }
     },
     "repo": "steamjong9-web/gaju"
