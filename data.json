@@ -141,8 +141,8 @@
     "progress": "https://script.google.com/macros/s/AKfycbyYbap4XtHtPagTdjEmRNHssfm_0YGen73xBcsnWEMD3XJtSP9Ib9XDS0mtVp0kVZPQ4g/exec"
   },
   "notice": {
-    "on": false,
-    "text": "",
-    "until": ""
+    "on": true,
+    "text": "1학년 10반 자리배치",
+    "until": "2026-12-14"
   }
 }
