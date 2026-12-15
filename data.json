@@ -37,7 +37,7 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "a6f21fa1",
         "hash": "71db093267a2955f7dad85d20bb5608b518673ea8b950dc2f826cdb059407b2f"
       }
@@ -50,7 +50,7 @@
       "play": "https://steamjong9-web.github.io/minihome/",
       "image": "images/minihome.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "6de71df7",
         "hash": "3cba1e2c195817ec718cb0a07da646d4814138c0ca2ea7a51451654a8a1413bc"
       }
@@ -63,7 +63,7 @@
       "play": "https://steamjong9-web.github.io/m1/",
       "image": "images/m1.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "be97cc9d",
         "hash": "3a4ab7912f271bceab2a824e9eeaf2462a7548e1bb6b04fa3d149e84e4ce031d"
       }
@@ -76,7 +76,7 @@
       "play": "https://steamjong9-web.github.io/forest/",
       "image": "images/forest.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "e89bdb9a",
         "hash": "879f792db977be45b521d92613d9ca578c48e43cbd00fd6a14811bf8bf17d447"
       }
@@ -89,7 +89,7 @@
       "play": "https://steamjong9-web.github.io/rpg/",
       "image": "images/rpg.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "f5ef0f0a",
         "hash": "87db72d6404d4ff0e62dc089fc981ee2e76bd3671a420aab7492ab65ca66845f"
       }
@@ -102,7 +102,7 @@
       "play": "https://steamjong9-web.github.io/baby/",
       "image": "images/baby.png",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "cd7460df",
         "hash": "649db12d416ac2facd641f233650342cd594f03560b4d75aaf61ff5a8c80d688"
       }
@@ -113,7 +113,7 @@
       "description": "이것은 나의 이야기다.",
       "play": "https://steamjong9-web.github.io/mil/",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "0e1ecf59",
         "hash": "cfa3c4e4ba4bec6cb850f6ff59e82a0a8d17a441f1f24a88f83c692e43c68bbd"
       }
