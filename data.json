@@ -37,9 +37,9 @@
       "play": "https://steamjong9-web.github.io/table/",
       "image": "images/table.png",
       "lock": {
-        "enabled": false,
-        "salt": "a6f21fa1",
-        "hash": "71db093267a2955f7dad85d20bb5608b518673ea8b950dc2f826cdb059407b2f"
+        "enabled": true,
+        "salt": "d4507b5e",
+        "hash": "f14e9888b9bcc4ae0ac1c99123a2413f125e7531cf92ce0b5b3cced9cd6239aa"
       }
     },
     {
@@ -50,9 +50,9 @@
       "play": "https://steamjong9-web.github.io/minihome/",
       "image": "images/minihome.png",
       "lock": {
-        "enabled": false,
-        "salt": "6de71df7",
-        "hash": "3cba1e2c195817ec718cb0a07da646d4814138c0ca2ea7a51451654a8a1413bc"
+        "enabled": true,
+        "salt": "4c001329",
+        "hash": "190c3446e9321f7cffb8def526a248dc64e174f365003c1fdc9c347aea996b6b"
       }
     },
     {
@@ -63,9 +63,9 @@
       "play": "https://steamjong9-web.github.io/m1/",
       "image": "images/m1.png",
       "lock": {
-        "enabled": false,
-        "salt": "be97cc9d",
-        "hash": "3a4ab7912f271bceab2a824e9eeaf2462a7548e1bb6b04fa3d149e84e4ce031d"
+        "enabled": true,
+        "salt": "8a519e2a",
+        "hash": "5dd0c008cd9fd3fcca730c69fb000877b111bcb8db19b10140598949322d433e"
       }
     },
     {
@@ -76,9 +76,9 @@
       "play": "https://steamjong9-web.github.io/forest/",
       "image": "images/forest.png",
       "lock": {
-        "enabled": false,
-        "salt": "e89bdb9a",
-        "hash": "879f792db977be45b521d92613d9ca578c48e43cbd00fd6a14811bf8bf17d447"
+        "enabled": true,
+        "salt": "8c4ad3d1",
+        "hash": "d4ce2ac1f3a0ca4f3db038254b53a8e45403fc3f89c91954cccbde2869cefbe8"
       }
     },
     {
@@ -89,9 +89,9 @@
       "play": "https://steamjong9-web.github.io/rpg/",
       "image": "images/rpg.png",
       "lock": {
-        "enabled": false,
-        "salt": "f5ef0f0a",
-        "hash": "87db72d6404d4ff0e62dc089fc981ee2e76bd3671a420aab7492ab65ca66845f"
+        "enabled": true,
+        "salt": "1ce9b7b4",
+        "hash": "1009d522b99a1647823322cb59fb7dc2f7421c6883b00b367585113b719c8c2d"
       }
     },
     {
@@ -102,9 +102,9 @@
       "play": "https://steamjong9-web.github.io/baby/",
       "image": "images/baby.png",
       "lock": {
-        "enabled": false,
-        "salt": "cd7460df",
-        "hash": "649db12d416ac2facd641f233650342cd594f03560b4d75aaf61ff5a8c80d688"
+        "enabled": true,
+        "salt": "f5adbf75",
+        "hash": "290270a1e6a5fb284ca4e71c8f309954ba5c5a99ca8c54728efb49e712152338"
       }
     },
     {
@@ -113,9 +113,9 @@
       "description": "이것은 나의 이야기다.",
       "play": "https://steamjong9-web.github.io/mil/",
       "lock": {
-        "enabled": false,
-        "salt": "0e1ecf59",
-        "hash": "cfa3c4e4ba4bec6cb850f6ff59e82a0a8d17a441f1f24a88f83c692e43c68bbd"
+        "enabled": true,
+        "salt": "720181f4",
+        "hash": "a54f2ec8ac80843f37444334a1e5c0dc5df4dd1a50c3c185ba40beab105407e1"
       }
     }
   ],
