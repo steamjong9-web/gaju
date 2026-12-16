@@ -76,9 +76,9 @@
       "play": "https://steamjong9-web.github.io/forest/",
       "image": "images/forest.png",
       "lock": {
-        "enabled": false,
-        "salt": "8c4ad3d1",
-        "hash": "d4ce2ac1f3a0ca4f3db038254b53a8e45403fc3f89c91954cccbde2869cefbe8"
+        "enabled": true,
+        "salt": "1b8fbaf9",
+        "hash": "b22a9b491a44dc0b8f7cc3833070cb2f02eb1f1b976e1c9f2f0a4f455e8d5739"
       }
     },
     {
