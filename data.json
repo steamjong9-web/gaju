@@ -38,8 +38,8 @@
       "image": "images/table.png",
       "lock": {
         "enabled": true,
-        "salt": "1955f991",
-        "hash": "c39a5c6851e838971e078219ac965a1e47858a58c9b3bd8c8907d345c26db506"
+        "salt": "64b24106",
+        "hash": "c5f70131635faad3bbbd6406770a0f2d5f471509c38a6ca4c324d2ad270a4fe3"
       }
     },
     {
@@ -51,8 +51,8 @@
       "image": "images/minihome.png",
       "lock": {
         "enabled": true,
-        "salt": "054e74a4",
-        "hash": "a65d1723f7f06467a174af90929286160e0efae7a9bef93b204b3245b2ae0999"
+        "salt": "0eb65821",
+        "hash": "0b2d1d093b9807954a69c1b616c1581348aa124b4004cdce3b25da53e628c6d3"
       }
     },
     {
@@ -64,8 +64,8 @@
       "image": "images/m1.png",
       "lock": {
         "enabled": true,
-        "salt": "75607dba",
-        "hash": "91792d4ab4f1943e518562ebd9b385af168426c1392ca798570a66bb4d2af924"
+        "salt": "147aa6cd",
+        "hash": "7347c0ad744dd9e34bf0a3f37694afc4239110536c34c850a743790eda1b49f9"
       }
     },
     {
@@ -77,8 +77,8 @@
       "image": "images/forest.png",
       "lock": {
         "enabled": true,
-        "salt": "b821b4a8",
-        "hash": "2349a3849b2073c207a7a1c2d6348353328b86f0e1bc5214d9fe1fe14a13fe0d"
+        "salt": "3b28e5ae",
+        "hash": "8bcf888177a727e9e68b793ff1bff007fd20916354e22b214c8d48414ce0bf66"
       }
     },
     {
@@ -90,8 +90,8 @@
       "image": "images/rpg.png",
       "lock": {
         "enabled": true,
-        "salt": "1dcfae6b",
-        "hash": "b4c401685aded7b3ecb9e285136d5301deaa584e801dd59e7942ffe3f69bc8a7"
+        "salt": "c27e8a04",
+        "hash": "0994be1f301e45b67106a3a1b6a03189ac7b6990616f2f3a634c501b0151cf45"
       }
     },
     {
@@ -103,8 +103,8 @@
       "image": "images/baby.png",
       "lock": {
         "enabled": true,
-        "salt": "0ea599d7",
-        "hash": "4fe16014f38ee6f4c409f40865196c18a28f3608434198064ec7150c5d79f165"
+        "salt": "b5a637d4",
+        "hash": "a38d0513599ddbf3c5130eb2bed53c98bed289b2e092a57b42bb7f9e50493316"
       }
     },
     {
@@ -114,8 +114,8 @@
       "play": "https://steamjong9-web.github.io/mil/",
       "lock": {
         "enabled": true,
-        "salt": "43e5195b",
-        "hash": "0e0fb907faca451f540b84337513303e11cbc8c96fb5d92fbab56300fb02cbcf"
+        "salt": "fc4b5e37",
+        "hash": "0d0ac1511429dbf9d6c98fd4b3624ed06452e52ea19545ece5b49e9f4793882a"
       }
     }
   ],
