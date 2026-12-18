@@ -520,7 +520,7 @@ function createBlackHole(cv){
 
 (function(){
   const cv = document.getElementById('space');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = false; // 블랙홀은 항상 움직임
   let bh; try{ bh = createBlackHole(cv); }catch(e){ console.warn(e); return; }
   const mobile = innerWidth < 760 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
   const t0 = performance.now();
