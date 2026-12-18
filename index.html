@@ -271,7 +271,7 @@ a.admfab{display:inline-block;text-decoration:none;line-height:1.5}
 
 <footer>
   <div class="wrap">
-    <span id="footName"></span><span id="counter" hidden></span>
+    <span id="footName"></span>
     <span style="display:flex;gap:20px"><a id="ghLink" href="#">GitHub</a><a id="mailLink" href="#">이메일</a><a id="admLink" href="#">관리자</a></span>
   </div>
 </footer>
@@ -1246,23 +1246,6 @@ fetch('data.json',{cache:'no-cache'})
   .catch(()=>{
     document.body.prepend(el('div',{class:'error',text:'data.json을 불러오지 못했어요. 파일을 직접 열지 말고 GitHub Pages나 VS Code Live Server로 열어 주세요.'}));
   });
-</script>
-<script>
-(async () => {
-  try {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
-    const newToday = localStorage.getItem('visited-date') !== today;
-    const newEver = !localStorage.getItem('visited-ever');
-    const r = await fetch('/api/counter', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ newToday, newEver }) });
-    if (!r.ok) return;
-    const c = await r.json();
-    localStorage.setItem('visited-date', today);
-    localStorage.setItem('visited-ever', '1');
-    const el = document.getElementById('counter');
-    el.textContent = `오늘 조회수 ${c.todayViews.toLocaleString()} · 오늘 방문객 ${c.todayVisitors.toLocaleString()} · 총 방문객 ${c.totalVisitors.toLocaleString()}`;
-    el.hidden = false;
-  } catch {}
-})();
 </script>
 </body>
 </html>
