@@ -113,9 +113,9 @@
       "description": "이것은 나의 이야기다.",
       "play": "https://steamjong9-web.github.io/mil/",
       "lock": {
-        "enabled": false,
-        "salt": "fc4b5e37",
-        "hash": "0d0ac1511429dbf9d6c98fd4b3624ed06452e52ea19545ece5b49e9f4793882a"
+        "enabled": true,
+        "salt": "707b313b",
+        "hash": "99f085c637ddeba2d3925a0c07bf50fd2648cda48ecf24fa6e4fcfd06d7d72ac"
       }
     }
   ],
