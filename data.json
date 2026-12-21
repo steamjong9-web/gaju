@@ -145,6 +145,15 @@
       "type": "PPTX",
       "file": "https://docs.google.com/viewer?url=https%3A%2F%2Fjong9.pages.dev%2Fmaterials%2FAI___1__PPT.pptx&embedded=true",
       "date": "2026-12-21"
+    },
+    {
+      "title": "허깅페이스 해킹 사건 (파일 다운로드)",
+      "description": "PPT 파일 내려받기",
+      "subject": "",
+      "grade": "",
+      "type": "PPTX",
+      "file": "materials/AI___1__PPT.pptx",
+      "date": "2026-12-21"
     }
   ],
   "tools": {
