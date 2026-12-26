@@ -139,6 +139,15 @@
  ],
  "materials": [
   {
+   "title": "허깅페이스 AI 에이전트 실제 대화 + {UNNAMED AGENT}",
+   "description": "오픈AI AI 에이전트들이 숨은 게시판에서 주고받은 실제 대화 원문을 음성으로 담은 영상 (64초)",
+   "subject": "",
+   "grade": "",
+   "type": "영상",
+   "file": "/reels/hf-dialogue/",
+   "date": "2026-12-26"
+  },
+  {
    "title": "🎬 AI 결혼 영화 〈Singing Lear〉 영상",
    "description": "AI가 만든 결혼 영화, 지폐 연차를 따라간 Lear의 일생 (99초)",
    "subject": "",
