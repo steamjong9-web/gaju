@@ -12,7 +12,7 @@ label{display:block;margin:8px 0}label input{box-sizing:border-box;width:100%}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
 .pano{position:relative;height:52vh;background:#ccd}.pano iframe{width:100%;height:100%;border:0}
-.mask{position:absolute;left:0;top:0;width:min(100%,440px);height:120px;background:#0b5d4b;color:#fff;display:grid;place-items:center}
+.mask{position:absolute;left:0;top:0;width:min(62%,300px);height:64px;background:#0b5d4b;color:#fff;display:grid;place-items:center;font-size:15px}
 #map{height:52vh}.card{background:#fff;border-left:12px solid var(--c,#0b5d4b);border-radius:8px;padding:8px 14px;margin:6px 0}
 .code{font:700 20px monospace;word-break:break-all;background:#fff3b0;padding:10px}[hidden]{display:none!important}
 dialog{width:min(90vw,800px)}textarea{width:100%;height:200px;box-sizing:border-box;font:13px monospace}
@@ -343,7 +343,7 @@ function draw(me,open){
     layer=L.layerGroup().addTo(map);
     map.on('click',e=>{const m=S.teams.find(t=>t.me);if(S.phase==='play'&&m&&!m.done){pin=e.latlng.wrap();dot(pin,C[m.i])}});}
   map.invalidateSize();
-  const p=S.place,src=`https://www.google.com/maps?layer=c&cbll=${p.lat},${p.lng}&output=svembed`;
+  const p=S.place,src=`https://maps.google.com/maps?q=&layer=c&cbll=${p.lat},${p.lng}&cbp=11,0,0,0,0&output=svembed`;
   if($('sv').getAttribute('src')!==src)$('sv').src=src;
   const key=[gen,S.round,p.id,open,me?.i,me?.done,turn].join();
   if(key===drawn)return;drawn=key;layer.clearLayers();pin=null;
