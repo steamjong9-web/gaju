@@ -47,7 +47,7 @@ export async function onRequestPost({env,request}){
     if(q.a==='create'){
       if(s&&s.key!==q.key)throw Error('이미 쓴 수업 코드입니다. 다른 코드를 입력하세요');
       s={code,key:q.key,rounds:q.rounds,limit:q.limit,scope:q.scope,round:0,phase:'lobby',used:[],place:null,start:0,
-        teams:q.names.map(n=>({name:String(n),token:'',total:0,inv:{h:q.items[0],t:q.items[1],d:q.items[2]},use:{},sub:null,prev:0}))};
+        items:q.items,teams:q.names.map(n=>({name:String(n),token:'',total:0,inv:{h:q.items[0],t:q.items[1],d:q.items[2]},use:{},sub:null,prev:0}))};
       await env.COUNTER.put(key(code),JSON.stringify(s),{expirationTtl:86400*7});
       return json(view(s,q));
     }
@@ -78,6 +78,12 @@ export async function onRequestPost({env,request}){
       if(q.a==='reveal'&&s.phase==='play')await reveal(env,s);
       if(q.a==='end'){if(s.phase==='play')await reveal(env,s);s.phase='end'}
       if(q.a==='reset'&&s.teams[q.team])s.teams[q.team].token='';
+      if(q.a==='clear'){
+        await env.COUNTER.delete(rkey(code));
+        s.round=0;s.phase='lobby';s.used=[];s.place=null;s.start=0;
+        s.teams.forEach(t=>{t.total=0;t.prev=0;t.score=0;t.km=null;t.sub=null;t.use={};
+          if(s.items)t.inv={h:s.items[0],t:s.items[1],d:s.items[2]};});
+      }
     }
     if(due(s))await reveal(env,s);
     await env.COUNTER.put(key(code),JSON.stringify(s),{expirationTtl:86400*7});
