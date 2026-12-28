@@ -1,0 +1,140 @@
+// 오목 온라인 매칭·실시간 랭킹 (Cloudflare KV COUNTER 무료 범위 재사용)
+// POST /api/omok {a, me, token, ...}  상태 조회(state)는 읽기만 해 KV 쓰기를 아낀다.
+const json=(o,s=200)=>Response.json(o,{status:s,headers:{"cache-control":"no-store","access-control-allow-origin":"*"}});
+export async function onRequestOptions(){return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type","access-control-max-age":"86400"}})}
+const KEY="omok:db", N=19, DIRS=[[1,0],[0,1],[1,1],[1,-1]], LVR=[800,950,1150,1350];
+const norm=v=>{v=v||{};v.users=v.users||{};v.q=v.q||{};v.games=v.games||{};v.sessions=v.sessions||{};return v};
+async function load(env){return norm(JSON.parse(await env.COUNTER.get(KEY)||"null"))}
+async function save(env,d){await env.COUNTER.put(KEY,JSON.stringify(d))}
+function view(d,me){
+  const users={};for(const[id,u]of Object.entries(d.users))users[id]={r:u.r,w:u.w,l:u.l,d:u.d};
+  const games={};for(const[id,g]of Object.entries(d.games))if(g.p.includes(me))games[id]=g;
+  return{ok:true,state:{users,q:d.q,games}};
+}
+async function hashPw(pw,salt){
+  const enc=new TextEncoder();
+  const k=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);
+  // Cloudflare Workers는 PBKDF2 100,000회 초과 시 예외를 던진다. 올리지 말 것.
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(salt),iterations:100000},k,256);
+  return[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const boardOf=m=>{const b=Array(N*N).fill(0);m.forEach((i,k)=>b[i]=k%2+1);return b};
+const at=(b,x,y)=>x<0||y<0||x>=N||y>=N?-1:b[y*N+x];
+function winLine(b,i){
+  const x=i%N,y=i/N|0,c=b[i];
+  for(const[dx,dy]of DIRS){
+    const cells=[i];
+    for(const s of[1,-1])for(let k=1;at(b,x+dx*k*s,y+dy*k*s)===c;k++)cells.push((y+dy*k*s)*N+x+dx*k*s);
+    if(cells.length>=5)return cells;
+  }
+}
+function finish(d,g,w,line){
+  if(g.over)return;
+  g.over=1;g.w=w;g.line=line||[];
+  const old=g.p.map(id=>d.users[id]?d.users[id].r:LVR[g.lv]);
+  g.p.forEach((id,k)=>{
+    const u=d.users[id];if(!u)return;
+    const s=w<0?.5:w===k?1:0;
+    u.r=Math.round(u.r+32*(s-1/(1+10**((old[1-k]-old[k])/400))));
+    u[s===1?"w":s===0?"l":"d"]++;
+  });
+}
+function place(d,g,i){
+  if(g.over||g.m.includes(i))return false;
+  g.m.push(i);
+  const line=winLine(boardOf(g.m),i);
+  if(line)finish(d,g,(g.m.length-1)%2,line);
+  else if(g.m.length===N*N)finish(d,g,-1);
+  return true;
+}
+function newGame(d,a,b,lv){
+  for(const[k,g]of Object.entries(d.games))if(Date.now()-g.t>864e5&&g.over)delete d.games[k];
+  const id="g"+Date.now()+Math.random().toString(36).slice(2,7);
+  const p=Math.random()<.5?[a,b]:[b,a];
+  d.games[id]={id,p,m:[],over:0,t:Date.now(),seen:{[a]:Date.now(),[b]:Date.now()}};
+  if(lv!==undefined)d.games[id].lv=lv;
+  return id;
+}
+const myGame=(d,me)=>Object.values(d.games).find(g=>!g.over&&g.p.includes(me));
+export async function onRequestGet({env}){
+  if(!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
+  const d=await load(env);
+  return json({ok:true,msg:"서버 작동 중",users:Object.keys(d.users).length,games:Object.keys(d.games).length});
+}
+export async function onRequestPost({env,request}){
+  if(!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
+  try{
+    const q=await request.json(), me=String(q.me||"");
+    const d=await load(env);
+    if(q.a==="join"||q.a==="login"){
+      const pw=String(q.pw||"");
+      if(!/^\d{4,12}$/.test(me)||pw.length<4)throw Error("학번은 숫자 4~12자리, 비밀번호는 4자 이상 입력하세요.");
+      if(q.a==="join"){
+        if(d.users[me])throw Error("이미 가입된 학번입니다. 로그인하세요.");
+        const salt=[...crypto.getRandomValues(new Uint8Array(16))].join("-");
+        d.users[me]={salt,hash:await hashPw(pw,salt),r:1000,w:0,l:0,d:0};
+      }else{
+        const u=d.users[me];
+        if(!u||await hashPw(pw,u.salt)!==u.hash)throw Error("학번 또는 비밀번호가 맞지 않습니다.");
+      }
+      const token=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,"0")).join("");
+      d.sessions[token]=me;
+      await save(env,d);
+      return json({...view(d,me),token});
+    }
+    if(!me||d.sessions[q.token]!==me||!d.users[me])return json({ok:false,error:"로그인이 필요합니다",auth:true},401);
+    let dirty=false, gid=null;
+    const cleanQ=()=>{const now=Date.now();for(const[id,t]of Object.entries(d.q))if(now-t>15000){delete d.q[id];dirty=true}};
+    if(q.a==="state"){
+      // 읽기 전용
+    }else if(q.a==="match"||q.a==="tickQueue"){
+      cleanQ();
+      const g=myGame(d,me);
+      if(g){if(d.q[me]){delete d.q[me];dirty=true}gid=g.id}
+      else{
+        const other=Object.keys(d.q).find(id=>id!==me&&d.users[id]);
+        if(other){delete d.q[other];delete d.q[me];gid=newGame(d,me,other);dirty=true}
+        else if(q.a==="match"){d.q[me]=Date.now();dirty=true}
+        else if(Date.now()-Number(q.queued||0)>=Number(q.wait||15000)){
+          delete d.q[me];gid=newGame(d,me,"종파고",Math.random()*4|0);dirty=true;
+        }else if(!d.q[me]){d.q[me]=Date.now();dirty=true}
+        // 대기 중 새로고침(heartbeat)은 쓰지 않는다. 큐 만료 15초 > 대기 최대 30초이므로
+        // 30초 대기 시 상대가 늦게 오면 큐가 사라질 수 있어, 10초마다만 갱신한다.
+        else if(Date.now()-d.q[me]>10000){d.q[me]=Date.now();dirty=true}
+      }
+    }else if(q.a==="heartbeat"){
+      const g=d.games[q.gid];
+      if(g&&!g.over&&g.lv===undefined&&g.p.includes(me)){
+        const k=g.p.indexOf(me), opp=g.p[1-k];
+        if(Date.now()-(g.seen[opp]||g.t)>60000){finish(d,g,k);dirty=true}
+        else if(Date.now()-(g.seen[me]||0)>10000){g.seen[me]=Date.now();dirty=true}
+      }
+    }else if(q.a==="place"||q.a==="botPlace"){
+      const g=d.games[q.gid];
+      if(g&&!g.over){
+        const turn=g.p[g.m.length%2];
+        const ok=q.a==="place"?turn===me:(g.lv!==undefined&&turn==="종파고"&&g.m.length===q.n);
+        if(ok&&Number.isInteger(q.i)&&q.i>=0&&q.i<N*N)dirty=place(d,g,q.i);
+      }
+    }else if(q.a==="resign"){
+      const g=d.games[q.gid];
+      if(g&&g.p.includes(me)){finish(d,g,1-g.p.indexOf(me));dirty=true}
+    }else if(q.a==="undo"){
+      const g=d.games[q.gid];
+      if(g&&!g.over&&g.lv!==undefined&&g.p.includes(me)){
+        const k=g.p.indexOf(me);let n=g.m.length-1;
+        while(n>=0&&n%2!==k)n--;
+        if(n>=0){g.m.length=n;dirty=true}
+      }
+    }else if(q.a==="reset"){
+      const u=d.users[me];d.users[me]={salt:u.salt,hash:u.hash,r:1000,w:0,l:0,d:0};dirty=true;
+    }else if(q.a==="cancel"){
+      if(d.q[me]){delete d.q[me];dirty=true}
+    }else if(q.a==="logout"){
+      if(d.q[me])delete d.q[me];
+      delete d.sessions[q.token];dirty=true;
+    }else throw Error("알 수 없는 요청입니다");
+    if(dirty)await save(env,d);
+    return json({...view(d,me),gid});
+  }catch(err){return json({ok:false,error:err.message})}
+}

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<!-- 오목 · 종파고: 학번 로그인, 랜덤 온라인 매칭, 상대 없으면 AI 종파고, 실시간 랭킹. 홈페이지 서버(/api/omok) 연결. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오목 · 종파고</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111923;--panel:#1b2634;--line:#2d3c50;--ink:#e9eef5;--dim:#93a4ba;--jade:#62c9a6;--gold:#f2c35b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -10%,#263a52,var(--bg) 60%);color:var(--ink);font:15px system-ui,sans-serif}
+header,main{max-width:1100px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1,h2{font-family:'Gowun Batang',serif;margin:0 0 8px}
+.hide{display:none!important}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+input,select,button{font:inherit;color:inherit;border-radius:8px;border:1px solid var(--line);padding:10px 14px;background:#121b27}
+button{cursor:pointer;transition:.2s}
+button:hover:enabled{border-color:var(--jade);transform:translateY(-1px)}
+button:disabled{opacity:.35;cursor:default}
+.main-btn{background:var(--jade);color:#0c211b;font-weight:700}
+#auth{max-width:360px;margin:8vh auto;display:grid;gap:10px}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media(max-width:820px){#app{grid-template-columns:1fr}main{padding:8px}}
+#lobby{text-align:center;padding:48px 18px}
+.spin{width:96px;height:96px;margin:20px auto;position:relative;animation:r 1.4s linear infinite}
+.spin i{position:absolute;width:30px;height:30px;border-radius:50%;background:#05070a;box-shadow:0 0 0 1px #667;left:33px;top:0}
+.spin i+i{top:auto;bottom:0;background:#f4f4ef}
+@keyframes r{to{transform:rotate(360deg)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.who{display:flex;justify-content:space-between;gap:8px}
+.who div{flex:1;padding:8px 12px;border:2px solid var(--line);border-radius:10px;transition:.3s}
+.who .on{border-color:var(--jade);box-shadow:0 0 16px #62c9a655}
+canvas{display:block;width:100%;max-width:min(100%,76vh);aspect-ratio:1;margin:auto;border-radius:8px;box-shadow:0 16px 40px #0009;touch-action:manipulation}
+#status{text-align:center;font-weight:700;min-height:22px;margin:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 3px;text-align:right;border-bottom:1px solid var(--line)}
+td:nth-child(2),th:nth-child(2){text-align:left}
+tr.me{color:var(--gold)}
+.conf{position:fixed;top:-12px;width:8px;height:14px;pointer-events:none;animation:fall 3s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(800deg)}}
+@media(prefers-reduced-motion:reduce){.spin,.conf{animation:none}.conf{display:none}}
+</style>
+</head>
+<body>
+<header><h1>오목 · 종파고</h1><div><span id="meName"></span> <button id="logout" class="hide">로그아웃</button></div></header>
+<main>
+<form id="auth" class="panel">
+  <h2>학번으로 입장</h2>
+  <input id="sid" inputmode="numeric" placeholder="학번 (숫자 4~12자리)" autocomplete="username">
+  <input id="pw" type="password" placeholder="비밀번호 (4자 이상)" autocomplete="current-password">
+  <button class="main-btn">로그인</button>
+  <button type="button" id="join">회원가입</button>
+  <div id="msg" role="alert"></div>
+</form>
+<div id="app" class="hide">
+  <section>
+    <div id="lobby" class="panel">
+      <h2 id="lobbyText">대국 상대를 찾아보세요</h2>
+      <div id="spin" class="spin hide"><i></i><i></i></div>
+      <div class="row">
+        <select id="wait" aria-label="대기 시간"><option value="5">5초 대기</option><option value="15">15초 대기</option><option value="30">30초 대기</option></select>
+        <button id="match" class="main-btn">랜덤 매칭 시작</button>
+        <button id="cancel" class="hide">매칭 취소</button>
+      </div>
+    </div>
+    <div id="game" class="hide">
+      <div class="who"><div id="p0"></div><div id="p1"></div></div>
+      <div id="status" aria-live="polite"></div>
+      <canvas id="cv"></canvas>
+      <div class="row">
+        <button id="undo">무르기</button><button id="resign">기권</button>
+        <button id="again" class="main-btn">새 게임 · 재매칭</button><button id="exit">로비로</button>
+      </div>
+    </div>
+  </section>
+  <aside class="panel">
+    <h2>실시간 랭킹</h2>
+    <table><thead><tr><th>#</th><th>학번</th><th>점수</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody id="rank"></tbody></table>
+    <div class="row"><button id="reset">내 전적 초기화</button></div>
+  </aside>
+</div>
+</main>
+<script>
+'use strict';
+const N=19, KEY='omok-db', DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+const LV=['초보','중수','상급','고수'], LVR=[800,950,1150,1350];
+const $=id=>document.getElementById(id), show=(id,v)=>$(id).classList.toggle('hide',!v);
+function norm(v){
+  v=v||{}; v.users=v.users||{}; v.q=v.q||{}; v.games=v.games||{};
+  for(const g of Object.values(v.games)){g.m=g.m||[];g.seen=g.seen||{}}
+  return v;
+}
+/* ===== 저장소 계층: 홈페이지 서버(/api/omok) 온라인 연결 ===== */
+const Store={
+  cache:norm(null), cb:null,
+  async init(cb){this.cb=cb},
+  get(){return this.cache},
+  async api(a,extra={}){
+    const r=await fetch('/api/omok',{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({a,me,token:sessionStorage.getItem('omok-token'),...extra})});
+    const j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
+    if(j.state)this.cache=norm(j.state);
+    if(j.token)sessionStorage.setItem('omok-token',j.token);
+    if(j.auth&&me){me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token')}
+    if(this.cb)this.cb();
+    return j;
+  }
+};
+
+/* ===== 오목 규칙과 AI ===== */
+function boardOf(m){const b=Array(N*N).fill(0);m.forEach((i,k)=>b[i]=k%2+1);return b}
+const at=(b,x,y)=>x<0||y<0||x>=N||y>=N?-1:b[y*N+x];
+function winLine(b,i){
+  const x=i%N,y=i/N|0,c=b[i];
+  for(const[dx,dy]of DIRS){
+    const cells=[i];
+    for(const s of[1,-1])for(let k=1;at(b,x+dx*k*s,y+dy*k*s)===c;k++)cells.push((y+dy*k*s)*N+x+dx*k*s);
+    if(cells.length>=5)return cells;
+  }
+}
+// i에 c를 두었을 때의 가치 (5목, 열린4, 4, 열린3, 쌍위협 판정)
+function evalAt(b,i,c){
+  const x=i%N,y=i/N|0;let total=0,four=0,three=0;
+  for(const[dx,dy]of DIRS){
+    let s='';
+    for(let k=-4;k<=4;k++){const v=k?at(b,x+dx*k,y+dy*k):c;s+=v===c?'X':v===0?'_':'O'}
+    const has=n=>[0,1,2,3,4].some(j=>{const w=s.slice(j,j+5);return !w.includes('O')&&w.split('X').length-1===n});
+    if(s.includes('XXXXX'))return 1e7;
+    if(s.includes('_XXXX_'))total+=1e6;
+    else if(has(4)){total+=1e5;four++}
+    else if(/_XXX_|_XX_X_|_X_XX_/.test(s)){total+=1e4;three++}
+    else total+=has(3)?800:has(2)?100:10;
+  }
+  if(four+three>1)total+=four?5e5:5e4;
+  return total;
+}
+function cands(b){
+  const r=[];
+  for(let i=0;i<N*N;i++){
+    if(b[i])continue;
+    const x=i%N,y=i/N|0;let near=false;
+    for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++)if(at(b,x+dx,y+dy)>0){near=true;break}
+    if(near)r.push(i);
+  }
+  return r.length?r:[180];
+}
+function botMove(b,c,lv){
+  const miss=lv===0&&Math.random()<.2;
+  const list=cands(b).map(i=>{
+    const a=evalAt(b,i,c),d=evalAt(b,i,3-c);
+    return{i,a,d,s:a*1.1+d*[.6,.8,1,1][lv]*(miss?.1:1)-Math.abs(i%N-9)-Math.abs((i/N|0)-9)};
+  });
+  const must=list.find(m=>m.a>=1e7)||list.find(m=>m.d>=1e7); // 승리 수, 4목 막기는 모든 등급 필수
+  if(must)return must.i;
+  list.sort((p,q)=>q.s-p.s);
+  if(lv<2){
+    const pool=list.slice(0,lv?3:5).filter(m=>m.s>=list[0].s*(lv?.7:.3));
+    return (pool[Math.random()*pool.length|0]||list[0]).i;
+  }
+  if(lv===2||list[0].s>=1e5)return list[0].i;
+  let best=list[0].i,bv=-Infinity; // 고수: 상대의 최선 응수까지 검토
+  for(const m of list.slice(0,10)){
+    b[m.i]=c;
+    const reply=Math.max(...cands(b).map(j=>evalAt(b,j,3-c)));
+    b[m.i]=0;
+    const v=m.s-reply*.5;
+    if(v>bv){bv=v;best=m.i}
+  }
+  return best;
+}
+
+/* ===== 게임 상태 변경 (트랜잭션 내부에서 실행) ===== */
+const newUser=(salt,hash)=>({salt,hash,r:1000,w:0,l:0,d:0});
+function newGame(d,a,b,lv){
+  for(const[k,g]of Object.entries(d.games))if(Date.now()-g.t>864e5&&g.over)delete d.games[k];
+  const id='g'+Date.now()+Math.random().toString(36).slice(2,7);
+  const p=Math.random()<.5?[a,b]:[b,a];
+  d.games[id]={id,p,m:[],over:0,t:Date.now(),seen:{[a]:Date.now(),[b]:Date.now()}};
+  if(lv!==undefined)d.games[id].lv=lv;
+  return id;
+}
+function finish(d,g,w,line){ // w: 0=흑 승, 1=백 승, -1=무승부
+  if(g.over)return;
+  g.over=1;g.w=w;g.line=line||[];
+  const old=g.p.map(id=>d.users[id]?d.users[id].r:LVR[g.lv]);
+  g.p.forEach((id,k)=>{
+    const u=d.users[id];if(!u)return;
+    const s=w<0?.5:w===k?1:0;
+    u.r=Math.round(u.r+32*(s-1/(1+10**((old[1-k]-old[k])/400))));
+    u[s===1?'w':s===0?'l':'d']++;
+  });
+}
+function place(d,g,i){
+  if(g.over||g.m.includes(i))return;
+  g.m.push(i);
+  const line=winLine(boardOf(g.m),i);
+  if(line)finish(d,g,(g.m.length-1)%2,line);
+  else if(g.m.length===N*N)finish(d,g,-1);
+}
+
+/* ===== 화면과 흐름 ===== */
+let me=sessionStorage.getItem('omok-me'), gid=null, queued=0, busy=false, preview=-1, cheered=null, ticking=false;
+const game=()=>gid&&Store.get().games[gid];
+const myTurn=g=>g&&!g.over&&g.p[g.m.length%2]===me;
+async function auth(join){
+  const id=$('sid').value.trim(),pw=$('pw').value,say=t=>$('msg').textContent=t;
+  if(!/^\d{4,12}$/.test(id)||pw.length<4)return say('학번은 숫자 4~12자리, 비밀번호는 4자 이상 입력하세요.');
+  me=id;
+  try{
+    const j=await Store.api(join?'join':'login',{pw});
+    if(!j.ok){me=null;return say(j.error||'로그인에 실패했습니다.')}
+  }catch(e){me=null;return say('서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.')}
+  sessionStorage.setItem('omok-me',id);$('pw').value='';say('');enter();
+}
+function enter(){
+  const g=Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me)); // 진행 중인 대국 이어하기
+  gid=g?g.id:null;render();
+}
+async function startMatch(){
+  gid=null;preview=-1;queued=Date.now();render();
+  const j=await Store.api('match');
+  if(j.gid){gid=j.gid;queued=0}
+  render();
+}
+async function tick(){
+  if(!me||ticking)return;
+  ticking=true;
+  try{
+    if(queued){
+      const j=await Store.api('tickQueue',{queued,wait:$('wait').value*1000});
+      if(j.gid&&queued){gid=j.gid;queued=0}
+    }else{
+      const g=game();
+      if(g&&!g.over&&g.lv===undefined)await Store.api('heartbeat',{gid});
+      else await Store.api('state');
+      if(!gid){const x=Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me));if(x)gid=x.id}
+    }
+  }catch(e){}
+  ticking=false;render();
+}
+function render(){
+  show('auth',!me);show('app',me);show('logout',me);
+  if(!me)return;
+  const d=Store.get();
+  if(!d.users[me]){me=null;return render()}
+  $('meName').textContent=me;
+  const g=gid&&d.games[gid];
+  show('lobby',!g);show('game',g);show('spin',queued);show('cancel',queued);show('match',!queued);
+  $('lobbyText').textContent=queued?'상대를 찾는 중… '+Math.floor((Date.now()-queued)/1000)+'초':'대국 상대를 찾아보세요';
+  $('logout').disabled=!!(g&&!g.over);$('reset').disabled=!!(queued||g&&!g.over);
+  $('rank').innerHTML=Object.entries(d.users).sort((a,b)=>b[1].r-a[1].r||b[1].w-a[1].w).map(([id,u],k)=>{
+    const n=u.w+u.l+u.d;
+    return `<tr class="${id===me?'me':''}"><td>${k+1}</td><td>${id}</td><td>${u.r}</td><td>${u.w}</td><td>${u.l}</td><td>${n?Math.round(u.w/n*100):0}%</td></tr>`;
+  }).join('');
+  if(!g)return;
+  g.p.forEach((id,k)=>{
+    const e=$('p'+k);
+    e.textContent=(k?'⚪ 백 ':'⚫ 흑 ')+id+(d.users[id]?' ('+d.users[id].r+'점)':' AI · '+LV[g.lv]+' 등급')+(id===me?' · 나':'');
+    e.className=!g.over&&g.m.length%2===k?'on':'';
+  });
+  $('status').textContent=g.over?(g.w<0?'무승부입니다':g.p[g.w]===me?'🎉 승리했습니다!':'패배했습니다. 다시 도전해 보세요.'):myTurn(g)?'내 차례입니다':g.lv===undefined?'상대의 차례입니다':'종파고가 생각 중…';
+  $('resign').disabled=!!g.over;
+  $('undo').disabled=!!g.over||g.lv===undefined||!g.m.some((_,k)=>g.p[k%2]===me);
+  show('again',g.over);show('exit',g.over);
+  if(g.over&&g.p[g.w]===me&&cheered!==g.id){cheered=g.id;confetti()}
+  if(!g.over&&g.lv!==undefined&&!myTurn(g)&&!busy){
+    busy=true;const n=g.m.length,id=g.id;
+    setTimeout(async()=>{
+      const x=Store.get().games[id];
+      if(x&&!x.over&&x.m.length===n){
+        const mv=botMove(boardOf(x.m),n%2+1,x.lv);
+        await Store.api('botPlace',{gid:id,i:mv,n});
+      }
+      busy=false;render();
+    },600);
+  }
+}
+function confetti(){
+  for(let i=0;i<90;i++){
+    const c=document.createElement('i');c.className='conf';
+    c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 85% 62%);animation-delay:${Math.random()}s`;
+    document.body.append(c);setTimeout(()=>c.remove(),4200);
+  }
+}
+
+/* ===== 바둑판 그리기 ===== */
+const cv=$('cv'),ctx=cv.getContext('2d'),wood=document.createElement('canvas');
+let lastKey='',dropAt=0;
+function makeWood(S){
+  wood.width=wood.height=S;const w=wood.getContext('2d'),c=S/20;
+  const gr=w.createLinearGradient(0,0,S,S);gr.addColorStop(0,'#e6bd75');gr.addColorStop(1,'#c58f48');
+  w.fillStyle=gr;w.fillRect(0,0,S,S);
+  for(let i=0;i<150;i++){
+    const y=Math.random()*S;
+    w.strokeStyle=`rgba(105,60,20,${Math.random()*.18})`;w.lineWidth=Math.random()*S/250;
+    w.beginPath();w.moveTo(0,y);w.bezierCurveTo(S*.3,y+c*Math.random(),S*.6,y-c*Math.random(),S,y);w.stroke();
+  }
+  w.strokeStyle='#4a2f14';w.fillStyle='#3a220d';w.lineWidth=Math.max(1,S/800);
+  for(let i=1;i<=N;i++){
+    w.beginPath();w.moveTo(c,i*c);w.lineTo(N*c,i*c);w.moveTo(i*c,c);w.lineTo(i*c,N*c);w.stroke();
+  }
+  for(const x of[4,10,16])for(const y of[4,10,16]){w.beginPath();w.arc(x*c,y*c,c*.13,0,7);w.fill()}
+}
+function stone(i,color,c,scale,alpha){
+  const x=(i%N+1)*c,y=((i/N|0)+1)*c,r=c*.46*scale;
+  const gr=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);
+  gr.addColorStop(0,color?'#fff':'#686d74');gr.addColorStop(1,color?'#c9c8c0':'#050608');
+  ctx.save();ctx.globalAlpha=alpha;ctx.shadowColor='#0009';ctx.shadowBlur=c*.2;ctx.shadowOffsetX=ctx.shadowOffsetY=c*.1;
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.restore();
+}
+function draw(t){
+  requestAnimationFrame(draw);
+  const g=me&&game(),S=Math.round(cv.clientWidth*devicePixelRatio);
+  if(!g||!S)return;
+  if(cv.width!==S){cv.width=cv.height=S;makeWood(S)}
+  const c=S/20,key=g.id+g.m.length;
+  if(key!==lastKey){lastKey=key;dropAt=t;preview=-1}
+  ctx.drawImage(wood,0,0);
+  g.m.forEach((i,k)=>stone(i,k%2,c,k===g.m.length-1?1+.35*Math.max(0,1-(t-dropAt)/180):1,1));
+  if(preview>=0&&myTurn(g))stone(preview,g.m.length%2,c,1,.5);
+  const pos=i=>[(i%N+1)*c,((i/N|0)+1)*c];
+  if(g.m.length){ctx.fillStyle='#ef4b4b';ctx.beginPath();ctx.arc(...pos(g.m[g.m.length-1]),c*.13,0,7);ctx.fill()}
+  if(g.line&&g.line.length){
+    ctx.save();ctx.strokeStyle='#ffe27a';ctx.shadowColor='#ffb300';ctx.shadowBlur=c*(.5+.4*Math.sin(t/180));ctx.lineWidth=c*.12;
+    for(const i of g.line){ctx.beginPath();ctx.arc(...pos(i),c*.48,0,7);ctx.stroke()}
+    ctx.restore();
+  }
+}
+
+/* ===== 입력 ===== */
+cv.onpointerup=async e=>{
+  const g=game();if(!myTurn(g))return;
+  const r=cv.getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*20)-1,y=Math.round((e.clientY-r.top)/r.height*20)-1;
+  const i=y*N+x;
+  if(at(boardOf(g.m),x,y)!==0)return;
+  if(e.pointerType==='touch'&&preview!==i){preview=i;return}
+  await Store.api('place',{gid,i});
+};
+$('auth').onsubmit=e=>{e.preventDefault();auth(false)};
+$('join').onclick=()=>auth(true);
+$('match').onclick=$('again').onclick=startMatch;
+$('cancel').onclick=async()=>{queued=0;await Store.api('cancel');enter()};
+$('exit').onclick=()=>{gid=null;render()};
+$('resign').onclick=async()=>{
+  if(confirm('기권하면 패배로 기록됩니다. 기권할까요?'))
+    await Store.api('resign',{gid});
+};
+$('undo').onclick=()=>Store.api('undo',{gid});
+$('reset').onclick=async()=>{
+  if(confirm('내 점수와 승패 기록을 초기화할까요?'))
+    await Store.api('reset');
+};
+$('logout').onclick=async()=>{
+  await Store.api('logout');
+  queued=0;gid=null;me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token');render();
+};
+Store.init(render).then(async()=>{if(me){await Store.api('state');enter()}else render();setInterval(tick,1500);requestAnimationFrame(draw)});
+</script>
+</body>
+</html>
