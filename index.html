@@ -1055,7 +1055,6 @@ function tabLinks(b){
   });
   b.append(btn('＋ 바로가기 추가', ()=>{ links.push({icon:'🔗',title:'',url:''}); vchanged(); panel(); }, 'main wide'));
   const presets = [
-    ['⚔️','리부트 김해 비밀 설정','https://steamjong9-web.github.io/rpg/admin.html'],
     ['🐙','GitHub 저장소','https://github.com/'+getRepo()],
     ['🗂️','GitHub 파일 올리기','https://github.com/'+getRepo()+'/upload/main']
   ].filter(p => !links.some(l => l.url === p[2]));

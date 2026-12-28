@@ -1,7 +1,7 @@
 // 홈페이지·게임 켜기/끄기 상태 (KV COUNTER 네임스페이스 재사용)
-// GET  /api/power?target=home|mil        -> { on: boolean }
+// GET  /api/power?target=home|mil|reboot        -> { on: boolean }
 // POST /api/power {password, target}     -> 비밀번호가 맞으면 해당 대상 상태를 뒤집고 { on } 반환
-const KEYS = { home: "site:on", mil: "site:on:mil" };
+const KEYS = { home: "site:on", mil: "site:on:mil", reboot: "site:on:reboot" };
 const keyOf = t => KEYS[t] || KEYS.home;
 const SALT = "QNLhaTVRODEJ9Dp1SqRjMQ==";
 const CHECK = "/bkiVF+dPGRm+iicnPlU4qCkfuM3NtpOkIuXa1XWwW0=";
