@@ -4,8 +4,9 @@
 const KEYS = { home: "site:on", mil: "site:on:mil" };
 const keyOf = t => KEYS[t] || KEYS.home;
 const SALT = "QNLhaTVRODEJ9Dp1SqRjMQ==";
-const CHECK = "oFWoIYcan7H0gAiGCgBi2K6cFmO8kkdWrXcvHJyBDy4=";
-const ITER = 310000;
+const CHECK = "/bkiVF+dPGRm+iicnPlU4qCkfuM3NtpOkIuXa1XWwW0=";
+// Cloudflare Workers WebCrypto PBKDF2는 100000회 초과 시 NotSupportedError(500/1101)를 던진다. 올리지 말 것.
+const ITER = 100000;
 const FAIL_KEY = "site:power-fail";
 
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -47,7 +48,12 @@ export async function onRequestPost({ env, request }) {
   try { body = await request.json(); } catch {}
   const fails = parseInt((await env.COUNTER.get(FAIL_KEY)) || "0", 10) || 0;
   if (fails >= 10) return json({ error: "locked" }, 429);
-  const ok = typeof body.password === "string" && body.password.length > 0 && await verify(body.password);
+  let ok = false;
+  try {
+    ok = typeof body.password === "string" && body.password.length > 0 && await verify(body.password);
+  } catch (e) {
+    return json({ error: "verify-failed" }, 500);
+  }
   if (!ok) {
     await env.COUNTER.put(FAIL_KEY, String(fails + 1), { expirationTtl: 600 });
     return json({ error: "bad-password" }, 401);
