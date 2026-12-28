@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>로드뷰 위치찾기 게임</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+body{margin:0;font:18px/1.5 "Malgun Gothic",sans-serif;background:#eef4f1;color:#10231d}
+header{display:flex;gap:12px;align-items:center;padding:8px 16px;background:#0b5d4b;color:#fff}header b{font-size:24px;margin-right:auto}
+button,input,select,textarea{font:inherit;padding:8px 14px;border-radius:8px;border:2px solid #0b5d4b}
+button{background:#0b5d4b;color:#fff;font-weight:700;cursor:pointer}header button{border-color:#fff}button:disabled{opacity:.35;cursor:default}
+.wrap{max-width:1400px;margin:auto;padding:12px}.big{display:block;width:100%;max-width:560px;margin:14px auto;padding:26px;font-size:28px}
+label{display:block;margin:8px 0}label input{box-sizing:border-box;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
+.pano{position:relative;height:52vh;background:#ccd}.pano iframe{width:100%;height:100%;border:0}
+.mask{position:absolute;left:0;top:0;width:min(100%,440px);height:120px;background:#0b5d4b;color:#fff;display:grid;place-items:center}
+#map{height:52vh}.card{background:#fff;border-left:12px solid var(--c,#0b5d4b);border-radius:8px;padding:8px 14px;margin:6px 0}
+.code{font:700 20px monospace;word-break:break-all;background:#fff3b0;padding:10px}[hidden]{display:none!important}
+dialog{width:min(90vw,800px)}textarea{width:100%;height:200px;box-sizing:border-box;font:13px monospace}
+</style></head><body>
+<header><b>로드뷰 위치찾기</b><span id="net"></span><button data-a="help">도움말</button><button data-a="home">처음으로</button></header>
+<div class="wrap">
+<div id="menu"></div>
+<div id="bar" class="row"></div>
+<div id="play" class="two" hidden><div class="pano"><iframe id="sv" referrerpolicy="no-referrer-when-downgrade"></iframe><div class="mask">위치 정보 가림</div></div><div id="map"></div></div>
+<div id="side"></div>
+</div>
+<dialog id="help"><h2>사용 방법</h2><ol>
+<li>홈페이지 서버에 이미 연결돼 있어 바로 방을 만들 수 있습니다. 기록은 선생님 화면에서 CSV로 내려받아 스프레드시트로 열 수 있습니다.</li><li>(선택) 구글 스프레드시트를 새로 만듭니다.</li><li>확장 프로그램 > Apps Script에 아래 코드를 모두 붙여넣고 저장합니다.</li>
+<li>배포 > 새 배포 > 웹 앱: 실행 계정 ‘나’, 액세스 ‘모든 사용자’. 나온 /exec 주소를 복사합니다.</li>
+<li>이 HTML 파일을 클래스룸이나 공유 폴더로 나눠 줍니다. 학생은 내려받아 Chrome에서 엽니다.</li>
+<li>선생님이 방을 만들고 참가 코드를 칠판(화면)에 표시합니다.</li><li>각 모둠은 참가 코드를 입력하고 자기 모둠을 누릅니다.</li><li>선생님이 라운드를 시작합니다.</li></ol>
+<p>참가 코드를 아는 사람은 참가할 수 있으니 수업용으로만 쓰고, 게임마다 수업 코드를 바꾸세요. 학교 계정은 ‘모든 사용자’ 배포가 막힐 수 있습니다.</p>
+<textarea id="gsv" readonly></textarea><div class="row"><button data-a="copygs">코드 복사</button><button data-a="close">닫기</button></div></dialog>
+
+<script type="text/plain" id="gs">
+const HEAD={'게임상태':['수업코드','상태JSON'],'제출':['시각','수업코드','라운드','모둠','위도','경도'],'기록':['시각','수업코드','라운드','장소','모둠','거리km','점수','누적','아이템'],'랭킹':['수업코드','순위','모둠','누적점수']};
+function sheet(n){const b=SpreadsheetApp.getActive();let s=b.getSheetByName(n);if(!s){s=b.insertSheet(n);s.appendRow(HEAD[n]);}return s;}
+function load(code){const v=sheet('게임상태').getDataRange().getValues();for(let i=1;i<v.length;i++)if(String(v[i][0])===code)return{row:i+1,s:JSON.parse(v[i][1])};return null;}
+function save(code,row,s){const h=sheet('게임상태');row=row||h.getLastRow()+1;h.getRange(row,1,1,2).setNumberFormat('@').setValues([[code,JSON.stringify(s)]]);}
+function safe(x){x=String(x);return /^[=+\-@]/.test(x)?"'"+x:x;}
+function doGet(){return out({ok:true,msg:'서버 작동 중'});}
+function out(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
+function doPost(e){
+  let lock;
+  try{
+    const q=JSON.parse(e.postData.contents),code=String(q.code);
+    if(q.a==='state'){const r=load(code);if(!r)throw Error('방이 없습니다');if(!due(r.s))return out(view(r.s,q));}
+    lock=LockService.getScriptLock();lock.waitLock(20000);
+    let r=load(code);
+    if(q.a==='create'){
+      if(r&&r.s.key!==q.key)throw Error('이미 쓴 수업 코드입니다. 다른 코드를 입력하세요');
+      const s={code:code,key:q.key,rounds:q.rounds,limit:q.limit,scope:q.scope,round:0,phase:'lobby',used:[],place:null,start:0,
+        teams:q.names.map(n=>({name:String(n),token:'',total:0,inv:{h:q.items[0],t:q.items[1],d:q.items[2]},use:{},sub:null,prev:0}))};
+      save(code,r&&r.row,s);rank(s);return out(view(s,q));
+    }
+    if(!r)throw Error('방이 없습니다');
+    const s=r.s,T=s.teams[q.team],boss=q.key===s.key;
+    if(q.a==='join'){
+      if(!T)throw Error('모둠이 없습니다');
+      if(T.token&&T.token!==q.token)throw Error('이미 입장한 모둠입니다');
+      if(s.teams.some((t,i)=>i!==q.team&&t.token===q.token))throw Error('이 기기는 다른 모둠으로 입장했습니다');
+      T.token=q.token;
+    }else if(q.a==='item'||q.a==='submit'){
+      if(!T||T.token!==q.token)throw Error('입장 정보가 초기화되었습니다');
+      if(s.phase!=='play'||q.round!==s.round||T.sub)throw Error('지금은 할 수 없습니다');
+      if(s.limit&&Date.now()>end(s,T)+5000)throw Error('제한 시간이 끝났습니다');
+      if(q.a==='item'){
+        if(!T.inv[q.item]||(T.use[q.item]||0)>=(q.item==='h'?2:1)||(q.item==='t'&&!s.limit))throw Error('사용할 수 없는 아이템입니다');
+        T.inv[q.item]--;T.use[q.item]=(T.use[q.item]||0)+1;
+      }else{
+        T.sub={lat:Number(q.lat),lng:Number(q.lng)};
+        sheet('제출').appendRow([new Date(),safe(code),s.round,safe(T.name),T.sub.lat,T.sub.lng]);
+      }
+    }else if(q.a!=='state'){
+      if(!boss)throw Error('선생님만 할 수 있습니다');
+      if(q.a==='start'){
+        const change=s.phase==='play';
+        if(change&&s.teams.some(t=>t.sub))throw Error('제출 후에는 장소를 바꿀 수 없습니다');
+        if(!change){if(s.phase==='end'||s.round>=s.rounds)throw Error('게임이 끝났습니다');s.round++;}
+        s.phase='play';s.place=q.place;s.used.push(q.place.id);s.start=Date.now();
+        s.teams.forEach(t=>{t.sub=null;if(!change)t.use={};});
+      }
+      if(q.a==='reveal'&&s.phase==='play')reveal(s);
+      if(q.a==='end'){if(s.phase==='play')reveal(s);s.phase='end';}
+      if(q.a==='reset')s.teams[q.team].token='';
+    }
+    if(due(s))reveal(s);
+    save(code,r.row,s);return out(view(s,q));
+  }catch(err){return out({ok:false,error:err.message});}
+  finally{if(lock)lock.releaseLock();}
+}
+function end(s,t){return s.start+(s.limit+(t.use.t?30:0))*1000;}
+function due(s){if(s.phase!=='play')return false;const j=s.teams.filter(t=>t.token);
+  return j.length>0&&j.every(t=>t.sub||(s.limit&&Date.now()>end(s,t)+5000));}
+function km(a,b){const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2),y=Math.sin((b.lng-a.lng)*r/2);
+  return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a.lat*r)*Math.cos(b.lat*r)*y*y));}
+function reveal(s){
+  s.phase='reveal';
+  s.teams.forEach(t=>{
+    t.prev=t.total;t.km=null;t.score=0;
+    if(t.sub){t.km=km(s.place,t.sub);t.score=Math.round(5000*Math.exp(-t.km/(s.place.k||100)))*(t.use.d?2:1);}
+    t.total+=t.score;
+    const items=Object.keys(t.use).map(k=>({h:'힌트',t:'시간추가',d:'2배'}[k])).join(',');
+    sheet('기록').appendRow([new Date(),safe(s.code),s.round,s.place.name,safe(t.name),t.km===null?'미제출':t.km.toFixed(1),t.score,t.total,items]);
+  });
+  rank(s);
+}
+function rank(s){const h=sheet('랭킹'),v=h.getDataRange().getValues();
+  for(let i=v.length-1;i>0;i--)if(String(v[i][0])===s.code)h.deleteRow(i+1);
+  s.teams.slice().sort((a,b)=>b.total-a.total).forEach((t,i)=>h.appendRow([safe(s.code),i+1,safe(t.name),t.total]));}
+function view(s,q){
+  const boss=q.key===s.key,open=s.phase==='reveal'||s.phase==='end';
+  const teams=s.teams.map((t,i)=>{const me=q.token&&t.token===q.token;
+    return{i:i,name:t.name,joined:!!t.token,me:!!me,done:!!t.sub,total:t.total,prev:t.prev,inv:me?t.inv:null,use:me||open?t.use:{},sub:me||open?t.sub:null,km:open?t.km:null,score:open?t.score:null,extra:me&&t.use.t?30:0};});
+  let p=null;
+  if(s.place){p={id:s.place.id,lat:s.place.lat,lng:s.place.lng};
+    const hint=teams.some(t=>t.me&&t.use.h);
+    if(open){p.name=s.place.name;p.country=s.place.country;p.desc=s.place.desc;}
+    if(open||teams.some(t=>t.me&&t.use.h>1))p.more=s.place.more;
+    if(open||hint){p.region=s.place.region;p.type=s.place.type;}}
+  return{ok:true,scope:s.scope,phase:s.phase,round:s.round,rounds:s.rounds,limit:s.limit,start:s.start,now:Date.now(),used:boss?s.used:null,place:p,teams:teams};
+}
+</script>
+
+<script>
+const SIDO='서울,서울,서울,서울,서울,서울,서울,서울,경기도,인천,인천,경기도,강원도,강원도,강원도,강원도,강원도,대전,대전,세종,충청북도,충청남도,충청남도,충청남도,전북,광주,전남,전남,전남,전북,전북,부산,부산,부산,대구,경상북도,경상북도,경상북도,경상남도,경상남도,경상남도,경상남도,제주,제주,제주,제주'.split(','),KD='조선의 으뜸 궁궐 정문|한양 도성의 남쪽 대문|서울시청 앞 잔디광장|곡선형 외관의 디자인 명소|젊음의 거리|서울의 대표 업무·상업지|국내 최고층 빌딩|국회가 있는 섬|수원 화성의 남문|한국 최초의 차이나타운|우리나라의 관문 공항|분단의 아픔을 담은 곳|호반의 도시 기차역|동해의 대표 해변|닭강정으로 유명|해돋이 명소|강원 남부의 교통 중심|철도 교통의 요지|1993년 대전 엑스포의 상징|행정중심복합도시|청주의 중심 거리|백제의 산성|머드축제의 해변|호두과자의 고장|태조 어진을 모신 곳|아시아 문화 교류 공간|이순신 장군의 도시|호남선의 종착역|국내 1호 국가정원|춘향전의 무대|일제강점기 항구의 역사|여름 피서 명소|경부선의 종착역|국내 최대 수산시장|대구의 중심 거리|신라의 천문 관측대|전통 마을 세계유산|포항의 바닷가|진주대첩의 현장|창원 도심의 호수|가야를 세운 왕의 능|한국의 나폴리|제주의 오래된 누각|바다에서 솟은 화산|서귀포의 전통 시장|에메랄드빛 바다'.split('|'),W=`# 아시아
+후지산 전망(가와구치코),일본,자연,35.5171,138.7518,일본에서 가장 높은 산
+오사카성,일본,성,34.6851,135.5262,도요토미 히데요시가 쌓기 시작한 성
+도쿄타워,일본,탑,35.6591,139.7454,도쿄의 붉은 전파탑
+교토 기요미즈데라 앞,일본,사원,34.9958,135.7819,언덕 위 목조 무대로 유명한 절
+만리장성 바다링,중국,성곽,40.3597,116.0200,북방 침입을 막으려 쌓은 긴 성벽
+베이징 톈안먼,중국,광장,39.9055,116.3976,자금성의 정문 앞 광장
+상하이 와이탄,중국,거리,31.2397,121.4900,강 건너 동방명주가 보이는 거리
+타이베이 101,대만,초고층 건물,25.0340,121.5623,한때 세계에서 가장 높던 건물
+홍콩 침사추이,중국(홍콩),항구,22.2935,114.1720,야경으로 유명한 항구
+타지마할,인도,궁전형 묘,27.1738,78.0421,왕비를 기리는 흰 대리석 무덤
+델리 인디아 게이트,인도,기념문,28.6129,77.2295,전쟁 희생자를 기리는 문
+앙코르와트,캄보디아,사원,13.4125,103.8600,크메르 제국의 거대한 사원
+방콕 왓 아룬,태국,사원,13.7437,100.4889,새벽 사원이라 불리는 절
+마리나베이 샌즈,싱가포르,건축물,1.2834,103.8590,세 건물 위에 배 모양 옥상
+쿠알라룸푸르 쌍둥이 빌딩,말레이시아,초고층 건물,3.1553,101.7120,페트로나스 트윈타워
+부르즈 할리파,아랍에미리트,초고층 건물,25.1950,55.2784,세계 최고층 건물
+이스탄불 블루 모스크,튀르키예,사원,41.0064,28.9759,푸른 타일로 장식한 모스크
+페트라,요르단,유적,30.3222,35.4517,바위를 깎아 만든 고대 도시
+# 유럽
+에펠탑,프랑스,탑,48.8556,2.2986,1889년 만국박람회의 철탑
+파리 개선문,프랑스,기념문,48.8733,2.2950,나폴레옹이 건설을 명한 문
+몽생미셸,프랑스,수도원,48.6150,-1.5100,밀물 때 섬이 되는 수도원
+빅벤,영국,시계탑,51.5007,-0.1246,런던 국회의사당의 시계탑
+타워 브리지,영국,다리,51.5055,-0.0754,템스강의 열리는 다리
+스톤헨지,영국,유적,51.1789,-1.8262,용도가 수수께끼인 거석
+콜로세움,이탈리아,유적,41.8902,12.4922,고대 로마의 원형 경기장
+피사의 사탑,이탈리아,탑,43.7229,10.3966,기울어진 종탑
+베네치아 산마르코 광장,이탈리아,광장,45.4341,12.3388,물의 도시의 중심 광장
+사그라다 파밀리아,스페인,성당,41.4036,2.1744,가우디가 설계한 성당
+브란덴부르크 문,독일,기념문,52.5163,13.3777,독일 통일의 상징
+노이슈반슈타인 성,독일,성,47.5576,10.7498,동화 속 성의 모델로 유명
+아크로폴리스 앞,그리스,유적,37.9704,23.7245,파르테논 신전이 있는 언덕
+암스테르담 담 광장,네덜란드,광장,52.3731,4.8932,운하 도시의 중심 광장
+루체른 카펠교,스위스,다리,47.0517,8.3075,지붕이 있는 오래된 나무다리
+프라하 구시가 광장,체코,광장,50.0875,14.4213,천문시계로 유명
+모스크바 붉은 광장,러시아,광장,55.7539,37.6208,성 바실리 성당이 있는 광장
+빈 쇤브룬 궁전,오스트리아,궁전,48.1858,16.3128,합스부르크 왕가의 여름 궁전
+# 북아메리카
+자유의 여신상,미국,기념물,40.6900,-74.0455,프랑스가 선물한 동상
+뉴욕 타임스 스퀘어,미국,번화가,40.7580,-73.9855,전광판이 가득한 거리
+금문교,미국,다리,37.8078,-122.4750,샌프란시스코의 붉은 현수교
+그랜드캐니언,미국,자연,36.0579,-112.1434,콜로라도강이 깎은 대협곡
+할리우드 대로,미국,번화가,34.1016,-118.3400,영화 산업의 거리
+라스베이거스 스트립,미국,번화가,36.1126,-115.1745,사막 속 호텔 거리
+워싱턴 국회의사당,미국,관공서,38.8899,-77.0091,미국 의회가 열리는 곳
+러시모어산,미국,기념물,43.8791,-103.4591,대통령 4명의 얼굴 조각
+옐로스톤 간헐천,미국,자연,44.4605,-110.8281,세계 최초의 국립공원
+와이키키 해변,미국,해변,21.2760,-157.8270,하와이의 대표 해변
+나이아가라 폭포,캐나다,자연,43.0896,-79.0739,미국과 캐나다 국경의 폭포
+토론토 CN 타워,캐나다,탑,43.6426,-79.3871,캐나다의 대표 전파탑
+치첸이트사,멕시코,유적,20.6830,-88.5686,마야 문명의 피라미드
+멕시코시티 소칼로,멕시코,광장,19.4326,-99.1332,아스테카 수도 위의 광장
+아바나 카피톨리오,쿠바,건축물,23.1352,-82.3596,옛 국회의사당
+# 남아메리카
+마추픽추,페루,유적,-13.1631,-72.5450,산꼭대기의 잉카 도시
+쿠스코 아르마스 광장,페루,광장,-13.5167,-71.9788,잉카 제국의 옛 수도
+리우 예수상,브라질,기념물,-22.9519,-43.2105,산 위에서 팔 벌린 동상
+코파카바나 해변,브라질,해변,-22.9711,-43.1822,리우의 유명 해변
+이구아수 폭포,브라질,자연,-25.6953,-54.4367,남미의 거대한 폭포
+상파울루 파울리스타 대로,브라질,번화가,-23.5614,-46.6560,브라질 최대 도시의 중심가
+부에노스아이레스 오벨리스크,아르헨티나,기념물,-34.6037,-58.3816,넓은 대로 위의 흰 탑
+라 보카 카미니토,아르헨티나,거리,-34.6395,-58.3628,알록달록한 탱고 거리
+우유니 소금사막 입구,볼리비아,자연,-20.3005,-66.9750,하늘이 비치는 소금 평원
+카르타헤나 구시가,콜롬비아,거리,10.4236,-75.5503,카리브해의 성벽 도시
+산티아고 아르마스 광장,칠레,광장,-33.4378,-70.6505,칠레 수도의 중심
+키토 적도 기념비,에콰도르,기념물,-0.0022,-78.4558,적도를 기념하는 탑
+# 아프리카
+기자 피라미드,이집트,유적,29.9765,31.1313,고대 이집트 왕의 무덤
+카이로 타흐리르 광장,이집트,광장,30.0444,31.2357,카이로의 중심 광장
+아부심벨 신전,이집트,유적,22.3372,31.6258,람세스 2세의 거대 석상
+마라케시 제마 엘프나 광장,모로코,시장,31.6258,-7.9891,밤이면 열리는 야시장
+카사블랑카 하산 2세 모스크,모로코,사원,33.6075,-7.6327,바닷가의 거대한 모스크
+케이프타운 테이블산 전망,남아프리카공화국,자연,-33.9573,18.4031,꼭대기가 평평한 산
+희망봉,남아프리카공화국,자연,-34.3568,18.4740,인도 항로의 길목
+나이로비 시내,케냐,번화가,-1.2884,36.8233,동아프리카의 큰 도시
+빅토리아 폭포,짐바브웨,자연,-17.9244,25.8567,천둥 치는 연기라 불리는 폭포
+튀니스 카르타고 유적,튀니지,유적,36.8545,10.3347,고대 해상 강국의 흔적
+다카르 아프리카 르네상스상,세네갈,기념물,14.7222,-17.4949,거대한 청동 조각상
+아크라 독립 광장,가나,광장,5.5478,-0.1927,독립을 기념하는 광장
+# 오세아니아
+시드니 오페라하우스,호주,건축물,-33.8587,151.2140,조개껍데기 모양 공연장
+하버 브리지,호주,다리,-33.8523,151.2108,시드니의 아치형 다리
+본다이 비치,호주,해변,-33.8915,151.2767,서핑으로 유명한 해변
+울루루,호주,자연,-25.3444,131.0369,사막의 거대한 붉은 바위
+멜버른 플린더스역,호주,기차역,-37.8180,144.9671,노란 돔 지붕의 기차역
+그레이트 오션 로드 12사도,호주,자연,-38.6621,143.1045,바다에 솟은 바위기둥
+골드코스트 서퍼스 파라다이스,호주,해변,-28.0023,153.4300,고층 건물 옆 해변
+오클랜드 스카이타워,뉴질랜드,탑,-36.8485,174.7622,뉴질랜드의 높은 탑
+퀸스타운 호숫가,뉴질랜드,자연,-45.0321,168.6600,번지점프의 고장
+호비튼 마을 입구,뉴질랜드,관광지,-37.8575,175.6800,영화 촬영 세트장
+로토루아 간헐천,뉴질랜드,자연,-38.1630,176.2540,온천과 마오리 문화
+누쿠알로파 왕궁,통가,궁전,-21.1340,-175.2000,남태평양 왕국의 왕궁
+수바 시내,피지,번화가,-18.1416,178.4419,남태평양 섬나라의 수도`;
+const P=`경복궁 광화문,37.5759,126.9769,수도권,궁궐
+숭례문,37.5599,126.9753,수도권,성문
+서울 광장,37.5657,126.9780,수도권,광장
+동대문디자인플라자,37.5665,127.0092,수도권,건축물
+홍대입구,37.5572,126.9245,수도권,번화가
+강남역,37.4979,127.0276,수도권,번화가
+롯데월드타워,37.5131,127.1040,수도권,초고층 건물
+여의도 국회의사당 앞,37.5293,126.9178,수도권,관공서
+수원 팔달문,37.2775,127.0165,수도권,성문
+인천 차이나타운,37.4755,126.6179,수도권,거리
+인천국제공항,37.4492,126.4509,수도권,공항
+파주 임진각,37.8895,126.7405,수도권,관광지
+춘천역,37.8846,127.7170,강원,기차역
+강릉 경포해변,37.8055,128.9080,강원,해변
+속초 중앙시장,38.2043,128.5903,강원,시장
+정동진역,37.6915,129.0330,강원,기차역
+원주역,37.3155,127.9200,강원,기차역
+대전역,36.3323,127.4342,충청,기차역
+대전 엑스포 한빛탑,36.3764,127.3875,충청,기념물
+정부세종청사,36.5040,127.2650,충청,관공서
+청주 성안길,36.6343,127.4890,충청,번화가
+공주 공산성,36.4640,127.1265,충청,성곽
+보령 대천해수욕장,36.3054,126.5155,충청,해변
+천안역,36.8100,127.1467,충청,기차역
+전주 한옥마을 경기전,35.8153,127.1500,전라,한옥마을
+광주 국립아시아문화전당,35.1467,126.9200,전라,문화시설
+여수 이순신광장,34.7385,127.7360,전라,광장
+목포역,34.7911,126.3866,전라,기차역
+순천만국가정원,34.9290,127.4990,전라,정원
+남원 광한루원,35.4030,127.3800,전라,누각
+군산 근대역사박물관,35.9910,126.7115,전라,박물관
+부산 해운대해수욕장,35.1587,129.1604,경상,해변
+부산역,35.1151,129.0410,경상,기차역
+부산 자갈치시장,35.0967,129.0306,경상,시장
+대구 동성로,35.8690,128.5950,경상,번화가
+경주 첨성대,35.8347,129.2190,경상,유적
+안동 하회마을,36.5390,128.5180,경상,민속마을
+포항 영일대해수욕장,36.0600,129.3785,경상,해변
+진주성 앞,35.1897,128.0790,경상,성곽
+창원 용지호수,35.2290,128.6820,경상,공원
+김해 수로왕릉,35.2350,128.8760,경상,유적
+통영 강구안,34.8425,128.4235,경상,항구
+제주 관덕정,33.5133,126.5215,제주,누각
+성산일출봉 입구,33.4610,126.9345,제주,자연명소
+서귀포 매일올레시장,33.2500,126.5640,제주,시장
+협재해수욕장,33.3940,126.2400,제주,해변`.split('\n').map((l,id)=>{const [name,lat,lng,region,type]=l.split(',');return{id,name,lat:+lat,lng:+lng,region,type,country:'대한민국',more:SIDO[id],desc:KD[id]}});
+let cont;W.split('\n').forEach(l=>{if(l[0]==='#'){cont=l.slice(2);return}const [name,country,type,lat,lng,desc]=l.split(',');P.push({id:P.length,name,country,type,lat:+lat,lng:+lng,region:cont,more:country,desc})});
+const C=['#e53935','#1e88e5','#2e9e44','#f57c00','#8e24aa','#00838f','#c2185b','#6d4c41'];
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let G=null,S=null,local=null,map,layer,pin,timer,busy=false,cache={},skew=0,drawn='',turn=0,gen=0;
+const store=()=>{try{localStorage.setItem('rv',JSON.stringify(G))}catch(e){}};
+function h(id,x){if(cache[id]!==x){cache[id]=x;$(id).innerHTML=x}}
+const btn=(a,t,off,v)=>`<button data-a="${a}" data-v="${v??''}" ${off?'disabled':''}>${t}</button>`;
+function net(ok,msg){h('net',ok?'연결됨 '+new Date().toLocaleTimeString():'연결 실패: '+esc(msg)+' '+btn('retry','다시 시도'))}
+async function api(a,x={}){
+  const mine=gen;
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),25000);
+  try{
+    const r=await fetch(G.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:c.signal,body:JSON.stringify({a,code:G.code,key:G.key,token:G.token,...x})});
+    const d=await r.json();if(mine!==gen)return false;net(true);
+    if(!d.ok){if(a!=='state')alert(d.error);else net(false,d.error);return false}
+    S=d;skew=d.now-Date.now();render();return true;
+  }catch(e){if(mine===gen){net(false,'주소와 인터넷을 확인하세요');if(a!=='state')alert('전송하지 못했습니다. 다시 눌러 주세요.')}return false}
+  finally{clearTimeout(to)}
+}
+async function poll(){clearTimeout(timer);const mine=gen;if(!G||local)return;if(!busy){busy=true;await api('state');busy=false}if(mine===gen){clearTimeout(timer);timer=setTimeout(poll,2500)}}
+function home(){gen++;clearTimeout(timer);G=S=local=null;busy=false;cache={};$('play').hidden=true;['bar','side','net','menu'].forEach(i=>$(i).innerHTML='');
+  let old;try{old=JSON.parse(localStorage.getItem('rv'))}catch(e){}
+  h('menu',['teacher:선생님으로 방 만들기','join:모둠으로 참가하기','ranking:랭킹 화면','solo:한 기기 모드'].map(s=>{const [a,t]=s.split(':');return `<button class="big" data-a="${a}">${t}</button>`}).join('')+(old?`<button class="big" data-a="resume">이어서 하기 (${esc(old.code)})</button>`:''));
+}
+const inp=(id,t,v,type='text')=>`<label>${t}<input id="${id}" type="${type}" value="${v}"></label>`;
+function setup(solo){
+  h('menu',(solo?'':inp('url','서버 주소 (기본 연결됨)','https://jong9.pages.dev/api/roadview')+inp('code','수업 코드','tech-'+Math.floor(1000+Math.random()*9000)))
+  +inp('names','모둠 이름 (쉼표로 구분, 2~8개)','1모둠,2모둠,3모둠,4모둠')
+  +`<div class="row">출제 범위 <select id="scope"><option value="all">전세계<option value="world">해외만<option value="kr">국내만</select> 라운드 <select id="rounds"><option>3<option selected>5<option>10</select> 제한 시간 <select id="limit"><option value="0">없음<option>30<option selected>60<option>90</select></div><div class="row">`
+  +['힌트:2','시간 추가:2','점수 2배:1'].map((s,i)=>{const [t,v]=s.split(':');return `${t} <input id="i${i}" type="number" min="0" max="3" value="${v}" style="width:4em">`}).join('')
+  +`</div>`+btn(solo?'startsolo':'create',solo?'게임 시작':'방 만들기'));
+}
+function form(){const names=$('names').value.split(',').map(s=>s.trim().slice(0,12)).filter(Boolean);
+  if(names.length<2||names.length>8){alert('모둠은 2~8개여야 합니다');return null}
+  return{scope:$('scope').value,names,rounds:+$('rounds').value,limit:+$('limit').value,items:[0,1,2].map(i=>Math.min(3,Math.max(0,Math.floor(+$('i'+i).value||0))))}}
+function joinForm(role){h('menu',inp('jc','참가 코드 붙여넣기','')+'<p>또는 직접 입력</p>'+inp('url','서버 주소','https://jong9.pages.dev/api/roadview')+inp('code','수업 코드','')+btn('connect','접속',false,role))}
+const pick=used=>{const c=S.scope||'all',l=P.filter(p=>!used.includes(p.id)&&(c==='all'||(c==='kr')===(p.id<46)));const p=l[Math.random()*l.length|0];return p&&{...p,k:c==='kr'?100:1500}};
+const view0=()=>S.scope==='kr'?[[36.2,127.8],7]:[[20,20],1];
+const ranking=()=>'<h2>누적 랭킹</h2>'+[...S.teams].sort((a,b)=>b.total-a.total).map((t,i,all)=>{
+  const before=[...all].sort((a,b)=>b.prev-a.prev).indexOf(t),d=before-i;
+  return `<div class="card" style="--c:${C[t.i]}"><b>${i+1}위 ${esc(t.name)}</b> ${t.total.toLocaleString()}점 ${S.phase==='play'||!d?'':d>0?'▲'+d:'▼'+-d}</div>`}).join('');
+function render(){
+  if(!G)return;const me=S.teams.find(t=>t.me),boss=G.role==='boss',open=S.phase==='reveal'||S.phase==='end';
+  h('menu','');
+  if(G.role==='team'&&!me){$('play').hidden=true;h('bar','<h2>자기 모둠을 누르세요</h2>');
+    h('side',S.teams.map(t=>`<button class="big" style="background:${C[t.i]}" data-a="enter" data-v="${t.i}" ${t.joined?'disabled':''}>${esc(t.name)}${t.joined?' (입장 완료)':''}</button>`).join(''));return}
+  const title=S.phase==='lobby'?'선생님이 시작할 때까지 기다려 주세요':S.phase==='end'?'게임 종료':`${S.round}/${S.rounds} 라운드`;
+  let bar=`<h2 style="margin:0;color:${me?C[me.i]:'inherit'}">${me?esc(me.name)+' · ':''}${title}</h2>`;
+  if(open&&S.place)bar+=`<b>정답: ${esc(S.place.name)}, ${esc(S.place.country||'')}</b><span>${esc(S.place.desc||'')}</span>`;
+  const act=boss||local;
+  if(act){
+    if(S.phase==='lobby')bar+=btn('start','라운드 시작');
+    if(S.phase==='play')bar+=btn('start','장소 바꾸기',S.teams.some(t=>t.done))+btn('reveal','결과 공개');
+    if(S.phase==='reveal'&&S.round<S.rounds)bar+=btn('start','다음 라운드');
+    if(S.phase!=='end')bar+=btn('end','게임 종료');
+  }
+  if(me&&S.phase==='play'){
+    if(local)bar+=`<span>기기를 넘겨받았으면 진행하세요.</span>`;
+    bar+=['h:힌트','t:시간 추가','d:점수 2배'].map(s=>{const [k,t]=s.split(':');return btn('item',`${t} (${me.inv[k]})`,me.done||!me.inv[k]||(k==='h'?me.use.h>=2:me.use[k])||(k==='t'&&!S.limit),k)}).join('')
+      +btn('submit',me.done?'제출 완료, 대기 중':'핀 위치 제출',me.done);
+    if(me.use.h&&S.place.region)bar+=`<b>힌트: ${S.place.region} / ${S.place.type}${me.use.h>1?' / '+S.place.more:''}</b>`;
+    if(me.use.d)bar+='<b>2배 적용</b>';
+  }
+  h('bar',bar+'<b id="clock"></b>');
+  let side='';
+  if(boss){const jc=btoa(encodeURIComponent(JSON.stringify([G.url,G.code])));
+    side+=`<div><a href="${G.url}?code=${encodeURIComponent(G.code)}&format=csv">기록 CSV 내려받기 (스프레드시트)</a></div><div>참가 코드 ${btn('copy','복사',false,jc)}<div class="code">${jc}</div></div>`
+    +S.teams.map(t=>`<div class="card" style="--c:${C[t.i]}">${esc(t.name)}: ${t.joined?'입장':'미입장'} / ${t.done?'제출':'미제출'} ${t.joined?btn('reset','입장 초기화',false,t.i):''}</div>`).join('')}
+  if(open)side+=S.teams.map(t=>`<div class="card" style="--c:${C[t.i]}">${esc(t.name)}: ${t.km==null?'미제출':t.km.toFixed(1)+' km'}, <b>${t.score}점</b> ${Object.keys(t.use).map(k=>({h:'힌트',t:'시간+',d:'2배'}[k])).join(' ')}</div>`).join('');
+  h('side',side+ranking());
+  const show=!!S.place&&G.role!=='rank';$('play').hidden=!show;
+  if(show)draw(me,open);
+  tick();
+}
+function draw(me,open){
+  if(!map){map=L.map('map',{minZoom:1,worldCopyJump:true}).setView(...view0());
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+    layer=L.layerGroup().addTo(map);
+    map.on('click',e=>{const m=S.teams.find(t=>t.me);if(S.phase==='play'&&m&&!m.done){pin=e.latlng.wrap();dot(pin,C[m.i])}});}
+  map.invalidateSize();
+  const p=S.place,src=`https://www.google.com/maps?layer=c&cbll=${p.lat},${p.lng}&output=svembed`;
+  if($('sv').getAttribute('src')!==src)$('sv').src=src;
+  const key=[gen,S.round,p.id,open,me?.i,me?.done,turn].join();
+  if(key===drawn)return;drawn=key;layer.clearLayers();pin=null;
+  if(!open){map.setView(...view0());if(me?.sub)dot(me.sub,C[me.i]);return}
+  const near=q=>({lat:q.lat,lng:q.lng+360*Math.round((p.lng-q.lng)/360)});const all=[[p.lat,p.lng]];dot(p,'#000','정답: '+esc(p.name));
+  S.teams.forEach(t=>{if(t.sub){const s=near(t.sub);dot(s,C[t.i],esc(t.name));L.polyline([s,[p.lat,p.lng]],{color:C[t.i]}).addTo(layer);all.push([s.lat,s.lng])}});
+  map.fitBounds(all,{padding:[40,40],maxZoom:13});
+}
+function dot(at,color,text){if(!text)layer.clearLayers();const m=L.circleMarker([at.lat,at.lng],{radius:11,color:'#fff',weight:3,fillColor:color,fillOpacity:1}).addTo(layer);if(text)m.bindTooltip(text,{permanent:true})}
+function tick(){
+  const el=$('clock');if(!el||!S||!G)return;el.textContent='';
+  if(S.phase!=='play'||!S.limit)return;
+  const me=S.teams.find(t=>t.me),left=Math.ceil((S.start+(S.limit+(me?.extra||0))*1000-Date.now()-skew)/1000);
+  el.textContent='남은 시간 '+Math.max(0,left)+'초';
+  if(left<=0&&me&&!me.done){
+    if(local)act('submit',true);
+    else if(pin&&G.sent!==S.round+':'+S.place.id){G.sent=S.round+':'+S.place.id;act('submit',true)}
+  }
+}
+setInterval(tick,500);
+
+/* 한 기기 모드: 서버 없이 차례대로 */
+function soloView(){
+  S.teams.forEach((t,i)=>{t.me=S.phase==='play'&&i===turn});
+  render();
+}
+function soloReveal(){S.phase='reveal';S.teams.forEach(t=>{t.prev=t.total;t.km=null;t.score=0;
+  if(t.sub){t.km=map.distance(t.sub,S.place)/1000;t.score=Math.round(5000*Math.exp(-t.km/S.place.k))*(t.use.d?2:1)}t.total+=t.score})}
+function solo(a,v){
+  const t=S.teams[turn];
+  if(a==='start'){if(S.phase!=='play'){S.round++;turn=0;S.teams.forEach(x=>{x.use={}})}
+    S.place=pick(S.used);S.used.push(S.place.id);S.phase='play';S.teams.forEach(x=>{x.sub=null;x.done=false;x.extra=0})}
+  if(a==='item'){t.inv[v]--;t.use[v]=(t.use[v]||0)+1;if(v==='t')t.extra=30}
+  if(a==='submit'){t.sub=pin&&{lat:pin.lat,lng:pin.lng};t.done=true;turn++;
+    if(turn>=S.teams.length)soloReveal();else alert(S.teams[turn].name+' 차례입니다. 확인을 누르면 시작합니다.')}
+  if(a==='reveal')soloReveal();
+  if(a==='end'){if(S.phase==='play')soloReveal();S.phase='end'}
+  if(a==='start'||a==='submit')S.start=Date.now();
+  soloView();
+}
+async function act(a,auto,v){
+  if(a==='submit'&&!auto&&!pin)return alert('지도를 눌러 핀을 먼저 찍어 주세요');
+  if(!auto){const q={item:'아이템을 사용할까요?',submit:'이 위치로 제출할까요?',end:'게임을 끝낼까요?',reset:'입장을 초기화할까요?',reveal:'지금 결과를 공개할까요?'}[a];if(q&&!confirm(q))return}
+  if(local)return solo(a,v);
+  const x={round:S.round};
+  if(a==='item')x.item=v,x.team=S.teams.findIndex(t=>t.me);
+  if(a==='submit')x.team=S.teams.findIndex(t=>t.me),x.lat=pin?.lat,x.lng=pin?.lng;
+  if(a==='reset')x.team=+v;
+  if(a==='start'){x.place=pick(S.used);if(!x.place)return alert('남은 장소가 없습니다')}
+  const ok=await api(a,x);if(!ok&&auto)G&&(G.sent='');
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='help')return $('help').showModal();
+  if(a==='close')return $('help').close();
+  if(a==='copy'||a==='copygs'){const t=a==='copy'?v:$('gsv').value;
+    try{await navigator.clipboard.writeText(t);alert('복사했습니다')}catch(x){if(a==='copygs'){$('gsv').select();document.execCommand('copy')}else prompt('복사하세요',t)}return}
+  if(a==='home')return home();
+  if(a==='retry')return poll();
+  if(a==='teacher')return setup(false);
+  if(a==='solo')return setup(true);
+  if(a==='join')return joinForm('team');
+  if(a==='ranking')return joinForm('rank');
+  if(a==='resume'){try{G=JSON.parse(localStorage.getItem('rv'))}catch(x){}return poll()}
+  if(a==='startsolo'){const f=form();if(!f)return;local=true;G={role:'solo'};
+    S={scope:f.scope,phase:'lobby',round:0,rounds:f.rounds,limit:f.limit,used:[],teams:f.names.map((name,i)=>({i,name,total:0,prev:0,use:{},inv:{h:f.items[0],t:f.items[1],d:f.items[2]}}))};
+    skew=0;return solo('start')}
+  if(a==='create'||a==='connect'){
+    let url=$('url').value.trim(),code=$('code').value.trim();
+    if(a==='connect'&&$('jc').value.trim()){try{[url,code]=JSON.parse(decodeURIComponent(atob($('jc').value.trim())))}catch(x){return alert('참가 코드를 다시 확인하세요')}}
+    if(!(url==='https://jong9.pages.dev/api/roadview'||(url.startsWith('https://script.google.com/')&&url.endsWith('/exec')))||!code)return alert('서버 주소와 수업 코드를 확인하세요');
+    let old;try{old=JSON.parse(localStorage.getItem('rv'))}catch(x){}
+    const same=old&&old.url===url&&old.code===code,rand=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+    const role=a==='create'?'boss':v;
+    G={url,code,role,token:role==='team'?(same&&old.token||rand()):'',key:role==='boss'?(same&&old.key||rand()):''};
+    let f={};if(role==='boss'){f=form();if(!f){G=null;return}}
+    b.disabled=true;
+    if(await api(role==='boss'?'create':'state',f)){if(!S.scope)alert('Apps Script가 이전 버전입니다. 새 코드를 붙여넣고 새 버전으로 배포한 뒤 방을 다시 만들어 주세요.');if(role!=='rank')store();poll()}else{G=null;b.disabled=false}
+    return;
+  }
+  if(a==='enter')return api('join',{team:+v});
+  b.disabled=true;await act(a,false,v);if(b.isConnected){cache.bar=cache.side='';if(S&&G)local?soloView():render()}
+});
+$('gsv').value=$('gs').textContent.trim();
+home();
+</script></body></html>
