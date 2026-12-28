@@ -18,6 +18,23 @@ async function hashPw(pw,salt){
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(salt),iterations:100000},k,256);
   return[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
+// 로그인 토큰은 KV에 저장하지 않고 서명해서 발급한다. KV는 쓴 직후 옛 값을 읽을 수 있어
+// (최종 일관성) 세션을 KV에 저장하면 로그인 직후 조회가 세션을 못 찾아 로그아웃됐다.
+async function signToken(me,u){
+  const exp=Date.now()+7*864e5, enc=new TextEncoder();
+  const k=await crypto.subtle.importKey("raw",enc.encode(u.hash),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign("HMAC",k,enc.encode(me+"."+exp));
+  return "v2."+exp+"."+[...new Uint8Array(sig)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function validToken(d,me,token){
+  if(d.sessions[token]===me)return true; // 예전 방식 토큰 호환
+  const u=d.users[me], m=/^v2\.(\d+)\.([0-9a-f]{64})$/.exec(String(token||""));
+  if(!u||!m||Number(m[1])<Date.now())return false;
+  const enc=new TextEncoder();
+  const k=await crypto.subtle.importKey("raw",enc.encode(u.hash),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  const sig=new Uint8Array(m[2].match(/../g).map(x=>parseInt(x,16)));
+  return crypto.subtle.verify("HMAC",k,sig,enc.encode(me+"."+m[1]));
+}
 const boardOf=m=>{const b=Array(N*N).fill(0);m.forEach((i,k)=>b[i]=k%2+1);return b};
 const at=(b,x,y)=>x<0||y<0||x>=N||y>=N?-1:b[y*N+x];
 function winLine(b,i){
@@ -80,12 +97,11 @@ export async function onRequestPost({env,request}){
         const u=d.users[me];
         if(!u||await hashPw(pw,u.salt)!==u.hash)throw Error("학번 또는 비밀번호가 맞지 않습니다.");
       }
-      const token=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,"0")).join("");
-      d.sessions[token]=me;
-      await save(env,d);
+      const token=await signToken(me,d.users[me]);
+      if(q.a==="join")await save(env,d); // 로그인은 KV에 쓰지 않아 전파 지연에 걸리지 않는다
       return json({...view(d,me),token});
     }
-    if(!me||d.sessions[q.token]!==me||!d.users[me])return json({ok:false,error:"로그인이 필요합니다",auth:true},401);
+    if(!me||!d.users[me]||!await validToken(d,me,q.token))return json({ok:false,error:"로그인이 필요합니다",auth:true},401);
     let dirty=false, gid=null;
     const cleanQ=()=>{const now=Date.now();for(const[id,t]of Object.entries(d.q))if(now-t>15000){delete d.q[id];dirty=true}};
     if(q.a==="state"){

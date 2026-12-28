@@ -149,6 +149,7 @@ function norm(v){
   return v;
 }
 /* ===== 저장소 계층: 홈페이지 서버(/api/omok) 온라인 연결 ===== */
+let loginAt=0;
 const Store={
   cache:norm(null), cb:null,
   async init(cb){this.cb=cb},
@@ -157,9 +158,12 @@ const Store={
     const r=await fetch('/api/omok',{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({a,me,token:sessionStorage.getItem('omok-token'),...extra})});
     const j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
-    if(j.state)this.cache=norm(j.state);
+    // 가입 직후에는 서버 저장 전파가 늦어 옛 상태(내 계정 없음)가 올 수 있다.
+    // 로그인 후 90초 안에는 그런 응답으로 로그아웃시키지 않고 다음 조회에서 다시 받는다.
+    const grace=Date.now()-loginAt<90000;
+    if(j.state&&!(grace&&me&&this.cache.users[me]&&!j.state.users[me]))this.cache=norm(j.state);
     if(j.token)sessionStorage.setItem('omok-token',j.token);
-    if(j.auth&&me){me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token')}
+    if(j.auth&&me&&!grace){me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token')}
     if(this.cb)this.cb();
     return j;
   }
@@ -262,18 +266,27 @@ const game=()=>gid&&Store.get().games[gid];
 const myTurn=g=>g&&!g.over&&g.p[g.m.length%2]===me;
 let signupMode=false;
 function setMode(v){signupMode=v;render();$(v?'sid2':'sid').focus()}
+let authBusy=false;
 async function auth(join){
+  if(authBusy)return;
   const id=$(join?'sid2':'sid').value.trim(),pw=$(join?'pw2':'pw').value,
         nick=join?$('nick').value.trim():'',say=t=>$(join?'msg2':'msg').textContent=t;
   if(!/^\d{5}$/.test(id))return say('학번은 숫자 5자리로 입력하세요.');
   if(join&&!nick)return say('닉네임을 입력하세요.');
   if(pw.length<4)return say('비밀번호는 4자 이상 입력하세요.');
   if(join&&pw!==$('pw3').value)return say('비밀번호 확인이 맞지 않습니다.');
-  me=id;
+  me=id;authBusy=true;say(join?'가입 중…':'로그인 중…');
   try{
-    const j=await Store.api(join?'join':'login',join?{pw,nick}:{pw});
-    if(!j.ok){me=null;return say(j.error||(join?'회원가입에 실패했습니다.':'로그인에 실패했습니다.'))}
-  }catch(e){me=null;return say('서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.')}
+    let j;
+    for(let t=0;;t++){
+      j=await Store.api(join?'join':'login',join?{pw,nick}:{pw});
+      // 가입 직후 로그인하면 서버 전파 지연으로 계정을 못 찾을 수 있어 잠시 뒤 자동 재시도
+      if(j.ok||join||t>=2||!/맞지 않습니다/.test(j.error||''))break;
+      await new Promise(r=>setTimeout(r,1200));
+    }
+    if(!j.ok){me=null;authBusy=false;return say(j.error||(join?'회원가입에 실패했습니다.':'로그인에 실패했습니다.'))}
+  }catch(e){me=null;authBusy=false;return say('서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.')}
+  authBusy=false;loginAt=Date.now();
   sessionStorage.setItem('omok-me',id);$('pw').value='';$('pw2').value='';$('pw3').value='';say('');signupMode=false;enter();
 }
 function enter(){
@@ -306,7 +319,7 @@ function render(){
   document.body.classList.toggle('login-bg',!me);if(!me)document.body.classList.remove('playing');show('auth',!me&&!signupMode);show('signup',!me&&signupMode);show('app',me);show('logout',me);
   if(!me)return;
   const d=Store.get();
-  if(!d.users[me]){me=null;return render()}
+  if(!d.users[me]){if(Date.now()-loginAt<90000)return;me=null;return render()}
   $('meName').textContent=nameOf(d,me)+' ('+me+')';
   const g=gid&&d.games[gid];
   document.body.classList.toggle('playing',!!g);
@@ -473,7 +486,7 @@ $('logout').onclick=async()=>{
   await Store.api('logout');
   queued=0;gid=null;me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token');render();
 };
-Store.init(render).then(async()=>{if(me){await Store.api('state');enter()}else render();setInterval(tick,1500);requestAnimationFrame(draw)});
+Store.init(render).then(async()=>{if(me){loginAt=Date.now();await Store.api('state');enter()}else render();setInterval(tick,1500);requestAnimationFrame(draw)});
 </script>
 </body>
 </html>
