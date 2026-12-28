@@ -1,10 +1,11 @@
-// 홈페이지 켜기/끄기 상태 (KV COUNTER 네임스페이스 재사용)
-// GET  /api/power            -> { on: boolean }
-// POST /api/power {password} -> 비밀번호가 맞으면 상태를 뒤집고 { on } 반환
+// 홈페이지·게임 켜기/끄기 상태 (KV COUNTER 네임스페이스 재사용)
+// GET  /api/power?target=home|mil        -> { on: boolean }
+// POST /api/power {password, target}     -> 비밀번호가 맞으면 해당 대상 상태를 뒤집고 { on } 반환
+const KEYS = { home: "site:on", mil: "site:on:mil" };
+const keyOf = t => KEYS[t] || KEYS.home;
 const SALT = "QNLhaTVRODEJ9Dp1SqRjMQ==";
 const CHECK = "oFWoIYcan7H0gAiGCgBi2K6cFmO8kkdWrXcvHJyBDy4=";
 const ITER = 310000;
-const KEY = "site:on";
 const FAIL_KEY = "site:power-fail";
 
 const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -19,11 +20,24 @@ async function verify(pw) {
 }
 
 const json = (o, status = 200) =>
-  Response.json(o, { status, headers: { "cache-control": "no-store" } });
+  Response.json(o, { status, headers: {
+    "cache-control": "no-store",
+    "access-control-allow-origin": "*",
+  } });
 
-export async function onRequestGet({ env }) {
+export async function onRequestOptions() {
+  return new Response(null, { status: 204, headers: {
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
+  } });
+}
+
+export async function onRequestGet({ env, request }) {
   if (!env.COUNTER) return json({ on: true });
-  const v = await env.COUNTER.get(KEY);
+  const target = new URL(request.url).searchParams.get("target");
+  const v = await env.COUNTER.get(keyOf(target));
   return json({ on: v !== "0" });
 }
 
@@ -39,8 +53,9 @@ export async function onRequestPost({ env, request }) {
     return json({ error: "bad-password" }, 401);
   }
   await env.COUNTER.delete(FAIL_KEY);
-  const cur = await env.COUNTER.get(KEY);
+  const key = keyOf(body.target);
+  const cur = await env.COUNTER.get(key);
   const on = cur === "0"; // 꺼져 있었으면 켜고, 아니면 끈다
-  await env.COUNTER.put(KEY, on ? "1" : "0");
+  await env.COUNTER.put(key, on ? "1" : "0");
   return json({ on });
 }
