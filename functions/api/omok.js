@@ -7,7 +7,7 @@ const norm=v=>{v=v||{};v.users=v.users||{};v.q=v.q||{};v.games=v.games||{};v.ses
 async function load(env){return norm(JSON.parse(await env.COUNTER.get(KEY)||"null"))}
 async function save(env,d){await env.COUNTER.put(KEY,JSON.stringify(d))}
 function view(d,me){
-  const users={};for(const[id,u]of Object.entries(d.users))users[id]={r:u.r,w:u.w,l:u.l,d:u.d};
+  const users={};for(const[id,u]of Object.entries(d.users))users[id]={r:u.r,w:u.w,l:u.l,d:u.d,nick:u.nick||''};
   const games={};for(const[id,g]of Object.entries(d.games))if(g.p.includes(me))games[id]=g;
   return{ok:true,state:{users,q:d.q,games}};
 }
@@ -68,14 +68,18 @@ export async function onRequestPost({env,request}){
     const d=await load(env);
     if(q.a==="join"||q.a==="login"){
       const pw=String(q.pw||"");
-      if(!/^\d{4,12}$/.test(me)||pw.length<4)throw Error("학번은 숫자 4~12자리, 비밀번호는 4자 이상 입력하세요.");
+      if(!/^\d{5}$/.test(me))throw Error("학번은 숫자 5자리로 입력하세요.");
+      if(pw.length<4)throw Error("비밀번호는 4자 이상 입력하세요.");
+      const nick=String(q.nick||"").trim().slice(0,10);
       if(q.a==="join"){
+        if(!nick)throw Error("닉네임을 입력하세요.");
         if(d.users[me])throw Error("이미 가입된 학번입니다. 로그인하세요.");
         const salt=[...crypto.getRandomValues(new Uint8Array(16))].join("-");
-        d.users[me]={salt,hash:await hashPw(pw,salt),r:1000,w:0,l:0,d:0};
+        d.users[me]={salt,hash:await hashPw(pw,salt),nick,r:1000,w:0,l:0,d:0};
       }else{
         const u=d.users[me];
         if(!u||await hashPw(pw,u.salt)!==u.hash)throw Error("학번 또는 비밀번호가 맞지 않습니다.");
+        if(nick)u.nick=nick;
       }
       const token=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,"0")).join("");
       d.sessions[token]=me;
@@ -127,7 +131,7 @@ export async function onRequestPost({env,request}){
         if(n>=0){g.m.length=n;dirty=true}
       }
     }else if(q.a==="reset"){
-      const u=d.users[me];d.users[me]={salt:u.salt,hash:u.hash,r:1000,w:0,l:0,d:0};dirty=true;
+      const u=d.users[me];d.users[me]={salt:u.salt,hash:u.hash,nick:u.nick||'',r:1000,w:0,l:0,d:0};dirty=true;
     }else if(q.a==="cancel"){
       if(d.q[me]){delete d.q[me];dirty=true}
     }else if(q.a==="logout"){
