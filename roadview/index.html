@@ -339,7 +339,7 @@ function render(){
 }
 function draw(me,open){
   if(!map){map=L.map('map',{minZoom:1,worldCopyJump:true}).setView(...view0());
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
     layer=L.layerGroup().addTo(map);
     map.on('click',e=>{const m=S.teams.find(t=>t.me);if(S.phase==='play'&&m&&!m.done){pin=e.latlng.wrap();dot(pin,C[m.i])}});}
   map.invalidateSize();
