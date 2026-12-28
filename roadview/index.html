@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>로드뷰 위치찾기 게임</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -104,8 +105,53 @@ textarea{width:100%;height:200px;box-sizing:border-box;font:13px ui-monospace,Co
  #clock{margin-left:0}.row button{flex:1 1 auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== 도트 게임 디자인 ===== */
+body{font-family:"Galmuri11","Galmuri9","Malgun Gothic",sans-serif;background:#1b2a6b;
+background-image:linear-gradient(45deg,#16235c 25%,transparent 25%,transparent 75%,#16235c 75%),linear-gradient(45deg,#16235c 25%,transparent 25%,transparent 75%,#16235c 75%);
+background-size:32px 32px;background-position:0 0,16px 16px;background-attachment:fixed}
+body::before{opacity:.35;background-image:radial-gradient(#ffe66d 2px,transparent 2.5px),radial-gradient(#7bf1ff 2px,transparent 2.5px);background-size:96px 96px,144px 144px;background-position:0 0,48px 72px;mask-image:none}
+header{background:#0d1440;border-bottom:4px solid #000;box-shadow:0 6px 0 rgba(0,0,0,.45);backdrop-filter:none}
+.brand .pin{background:#ffd23f;border:4px solid #000;border-radius:0;box-shadow:5px 5px 0 #000;transform:none}
+.brand .pin svg{width:34px;height:34px;image-rendering:pixelated}
+.brand b{font-family:"Galmuri11",sans-serif;letter-spacing:0;text-shadow:3px 3px 0 #000}
+.brand small{color:#7bf1ff}
+#net{background:#000;border:3px solid #7bf1ff;border-radius:0;color:#7bf1ff}
+button{border:3px solid #000;border-radius:0;background:#00c853;box-shadow:4px 4px 0 #000;transition:none;text-shadow:2px 2px 0 rgba(0,0,0,.35);display:inline-flex;align-items:center;gap:8px;justify-content:center}
+button:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 #000;filter:brightness(1.08)}
+button:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+button .px{width:24px;height:24px;flex:0 0 24px;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.4))}
+header button{background:#26348a;border:3px solid #000;box-shadow:4px 4px 0 #000}
+#menu:not(:empty),#bar:not(:empty),#side:not(:empty){background:#fff6d8;border:4px solid #000;border-radius:0;box-shadow:8px 8px 0 #000}
+#menu:not(:empty){background:#fff6d8;background-image:radial-gradient(rgba(0,0,0,.08) 1.5px,transparent 2px);background-size:14px 14px}
+#bar:not(:empty)::before{width:12px;background:repeating-linear-gradient(#ffd23f 0 12px,#ff5252 12px 24px,#00c853 24px 36px,#2979ff 36px 48px)}
+#clock{background:#ff1744;border:3px solid #000;border-radius:0;box-shadow:4px 4px 0 #000}
+.big{border:4px solid #000;border-radius:0;box-shadow:7px 7px 0 #000}
+.big .px{width:44px;height:44px;flex:0 0 44px}
+#menu .big:nth-of-type(1){background:#00bfa5}#menu .big:nth-of-type(2){background:#536dfe}
+#menu .big:nth-of-type(3){background:#ffb300}#menu .big:nth-of-type(4){background:#ff5252}
+#menu .big:nth-of-type(5){background:#26c6da}
+#menu .big::before{content:none}
+#side .big{border:4px solid #000}
+input,select,textarea{border:3px solid #000;border-radius:0;background:#fff;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+input:focus,select:focus,textarea:focus{border-color:#000;box-shadow:3px 3px 0 #ffd23f}
+.pano,#map{border:5px solid #000;border-radius:0;box-shadow:8px 8px 0 #000}
+.pano::after{content:"로드뷰를 둘러보세요";background:#000;border:3px solid #ffd23f;border-radius:0;backdrop-filter:none}
+.mask{background:#000;border:3px solid #ffd23f;border-radius:0;box-shadow:4px 4px 0 rgba(0,0,0,.5);backdrop-filter:none}
+.mask::before{content:none}
+.leaflet-bar{border:3px solid #000!important;border-radius:0!important;box-shadow:4px 4px 0 #000!important}
+.leaflet-tooltip{border:3px solid #000!important;border-radius:0!important;box-shadow:3px 3px 0 #000!important}
+.card{background:#fff;border:3px solid #000;border-left:14px solid var(--c,#0b5d4b);border-radius:0;box-shadow:5px 5px 0 rgba(0,0,0,.3)}
+.card:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 rgba(0,0,0,.3)}
+#side h2::before{content:none}
+.code{background:#fff9c4;border:3px dashed #000;border-radius:0}
+#side a{background:#2979ff;border:3px solid #000;border-radius:0;box-shadow:4px 4px 0 #000}
+#side a::before{content:none}
+dialog{border:5px solid #000;border-radius:0;box-shadow:10px 10px 0 #000;background:#fff6d8}
+dialog::backdrop{background:rgba(5,8,40,.75);backdrop-filter:none}
+@media(max-width:760px){#menu:not(:empty),#bar:not(:empty),#side:not(:empty){border-radius:0}.big{border-radius:0}.pano,#map{border-radius:0}}
 </style></head><body>
-<header><div class="brand"><span class="pin" aria-hidden="true">📍</span><span><b>로드뷰 위치찾기</b><small>세계 곳곳, 여기는 어디일까요?</small></span></div><span id="net"></span><button data-a="help">도움말</button><button data-a="home">처음으로</button></header>
+<header><div class="brand"><span class="pin" aria-hidden="true"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e53935" d="M2 0h4v1H2zM1 1h6v3H1zM2 4h4v1H2zM3 5h2v1H3zM3 6h1v2H3z"/><path fill="#fff" d="M3 1h2v2H3z"/></svg></span><span><b>로드뷰 위치찾기</b><small>세계 곳곳, 여기는 어디일까요?</small></span></div><span id="net"></span><button data-a="help">도움말</button><button data-a="home">처음으로</button></header>
 <div class="wrap">
 <div id="menu"></div>
 <div id="bar" class="row"></div>
@@ -216,9 +262,9 @@ const SIDO='서울,서울,서울,서울,서울,서울,서울,서울,경기도,�
 오사카성,일본,성,34.6851,135.5262,도요토미 히데요시가 쌓기 시작한 성
 도쿄타워,일본,탑,35.6591,139.7454,도쿄의 붉은 전파탑
 교토 기요미즈데라 앞,일본,사원,34.9958,135.7819,언덕 위 목조 무대로 유명한 절
-만리장성 바다링,중국,성곽,40.3597,116.0200,북방 침입을 막으려 쌓은 긴 성벽
-베이징 톈안먼,중국,광장,39.9055,116.3976,자금성의 정문 앞 광장
-상하이 와이탄,중국,거리,31.2397,121.4900,강 건너 동방명주가 보이는 거리
+하노이 성요셉성당,베트남,성당,21.0287,105.8490,프랑스 식민지 시절 지은 성당
+마닐라 리잘 공원,필리핀,공원,14.5833,120.9794,필리핀 독립 영웅을 기리는 공원
+자카르타 모나스,인도네시아,기념탑,-6.1754,106.8272,인도네시아 독립 기념탑
 타이베이 101,대만,초고층 건물,25.0340,121.5623,한때 세계에서 가장 높던 건물
 홍콩 침사추이,중국(홍콩),항구,22.2935,114.1720,야경으로 유명한 항구
 타지마할,인도,궁전형 묘,27.1738,78.0421,왕비를 기리는 흰 대리석 무덤
@@ -264,9 +310,9 @@ const SIDO='서울,서울,서울,서울,서울,서울,서울,서울,경기도,�
 토론토 CN 타워,캐나다,탑,43.6426,-79.3871,캐나다의 대표 전파탑
 치첸이트사,멕시코,유적,20.6830,-88.5686,마야 문명의 피라미드
 멕시코시티 소칼로,멕시코,광장,19.4326,-99.1332,아스테카 수도 위의 광장
-아바나 카피톨리오,쿠바,건축물,23.1352,-82.3596,옛 국회의사당
+산호세 국립극장,코스타리카,극장,9.9329,-84.0770,커피 수출로 지은 국립극장
 # 남아메리카
-마추픽추,페루,유적,-13.1631,-72.5450,산꼭대기의 잉카 도시
+리마 미라플로레스,페루,번화가,-12.1219,-77.0297,태평양 절벽 위의 번화가
 쿠스코 아르마스 광장,페루,광장,-13.5167,-71.9788,잉카 제국의 옛 수도
 리우 예수상,브라질,기념물,-22.9519,-43.2105,산 위에서 팔 벌린 동상
 코파카바나 해변,브라질,해변,-22.9711,-43.1822,리우의 유명 해변
@@ -301,9 +347,9 @@ const SIDO='서울,서울,서울,서울,서울,서울,서울,서울,경기도,�
 골드코스트 서퍼스 파라다이스,호주,해변,-28.0023,153.4300,고층 건물 옆 해변
 오클랜드 스카이타워,뉴질랜드,탑,-36.8485,174.7622,뉴질랜드의 높은 탑
 퀸스타운 호숫가,뉴질랜드,자연,-45.0321,168.6600,번지점프의 고장
-호비튼 마을 입구,뉴질랜드,관광지,-37.8575,175.6800,영화 촬영 세트장
+웰링턴 케이블카,뉴질랜드,교통,-41.2843,174.7679,언덕을 오르는 붉은 케이블카
 로토루아 간헐천,뉴질랜드,자연,-38.1630,176.2540,온천과 마오리 문화
-누쿠알로파 왕궁,통가,궁전,-21.1340,-175.2000,남태평양 왕국의 왕궁
+파페에테 항구,프랑스령 폴리네시아,항구,-17.5350,-149.5696,타히티섬의 수도 항구
 수바 시내,피지,번화가,-18.1416,178.4419,남태평양 섬나라의 수도`;
 const P=`경복궁 광화문,37.5759,126.9769,수도권,궁궐
 숭례문,37.5599,126.9753,수도권,성문
@@ -357,7 +403,31 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({
 let G=null,S=null,local=null,map,layer,pin,timer,busy=false,cache={},skew=0,drawn='',turn=0,gen=0;
 const store=()=>{try{localStorage.setItem('rv',JSON.stringify(G))}catch(e){}};
 function h(id,x){if(cache[id]!==x){cache[id]=x;$(id).innerHTML=x}}
-const btn=(a,t,off,v)=>`<button data-a="${a}" data-v="${v??''}" ${off?'disabled':''}>${t}</button>`;
+
+const PX={
+bulb:['..YY..','.YWWY.','YWWWWY','YWWWWY','.YWWY.','..KK..','..KK..'],
+clock:['.KKKK.','KWWWWK','KWKKWK','KWKKWK','KWWKKK','KWWWWK','.KKKK.'],
+star:['...Y...','..YYY..','YYYYYYY','.YYYYY.','..Y.Y..','.Y...Y.'],
+pin:['.RRR.','RWWWR','RWWWR','.RRR.','..R..','..R..'],
+play:['.G....','.GG...','.GGG..','.GGGG.','.GGG..','.GG...','.G....'],
+eye:['..KKKK..','.KWWWWK.','KWKBBKWK','KWKBBKWK','.KWWWWK.','..KKKK..'],
+flag:['KK.....','KRRRRR.','KRRRR..','KRRR...','K......','K......','K......'],
+trash:['.KKKK.','KWWWWK','.KWWK.','.KWWK.','.KWWK.','.KKKK.'],
+copy:['..KKKK','..KWWK','KKKKWK','KWWKKK','KWWK..','KKKK..'],
+home:['...R...','..RRR..','.RRRRR.','WWWWWWW','WKKKWW.','WKKKWW.','WWWWWWW'],
+help:['.YYYY.','YKKKKY','....KY','...KY.','..KY..','......','..KY..'],
+trophy:['YYYYYY','YWWWWY','YYYYYY','.YYYY.','..YY..','.YYYY.'],
+users:['.KK..KK.','KWWKKWWK','KWWKKWWK','.KK..KK.','BBBBBBBB','BBBBBBBB'],
+compass:['.KKKK.','KWWWWK','KWRRWK','KWRRWK','KWWWWK','.KKKK.'],
+game:['..KKKKKK..','.KWWWWWWK.','KWKWWKKWKW','KWWWWWWWWK','.KKKKKKKK.'],
+back:['...K..','..KK..','.KKKKK','KKKKKK','.KKKKK','..KK..','...K..'],
+check:['......G','.....GG','G...GG.','GG.GG..','.GGG...','..G....'],
+x:['R....R','.R..R.','..RR..','..RR..','.R..R.','R....R']};
+const PC={K:'#111',W:'#fff',Y:'#ffd23f',R:'#ff5252',G:'#00e676',B:'#2979ff'};
+const pxIcon=n=>{const m=PX[n];if(!m)return'';let r='';m.forEach((row,y)=>{[...row].forEach((c,x)=>{if(PC[c])r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${PC[c]}"/>`})});
+return `<svg class="px" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`};
+const btnIcon=(a,v)=>a==='item'?{h:'bulb',t:'clock',d:'star'}[v]:{submit:'pin',start:'play',reveal:'eye',end:'flag',clear:'trash',copy:'copy',copygs:'copy',home:'home',help:'help',close:'x',enter:'users',reset:'back',retry:'back',create:'compass',startsolo:'game',connect:'users'}[a];
+const btn=(a,t,off,v)=>`<button data-a="${a}" data-v="${v??''}" ${off?'disabled':''}>${pxIcon(btnIcon(a,v))}${t}</button>`;
 function net(ok,msg){h('net',ok?'연결됨 '+new Date().toLocaleTimeString():'연결 실패: '+esc(msg)+' '+btn('retry','다시 시도'))}
 async function api(a,x={}){
   const mine=gen;
@@ -373,7 +443,7 @@ async function api(a,x={}){
 async function poll(){clearTimeout(timer);const mine=gen;if(!G||local)return;if(!busy){busy=true;await api('state');busy=false}if(mine===gen){clearTimeout(timer);timer=setTimeout(poll,2500)}}
 function home(){gen++;clearTimeout(timer);G=S=local=null;busy=false;cache={};$('play').hidden=true;['bar','side','net','menu'].forEach(i=>$(i).innerHTML='');
   let old;try{old=JSON.parse(localStorage.getItem('rv'))}catch(e){}
-  h('menu',['teacher:선생님으로 방 만들기','join:모둠으로 참가하기','ranking:랭킹 화면','solo:한 기기 모드'].map(s=>{const [a,t]=s.split(':');return `<button class="big" data-a="${a}">${t}</button>`}).join('')+(old?`<button class="big" data-a="resume">이어서 하기 (${esc(old.code)})</button>`:''));
+  h('menu',['teacher:선생님으로 방 만들기','join:모둠으로 참가하기','ranking:랭킹 화면','solo:한 기기 모드'].map(s=>{const [a,t]=s.split(':');return `<button class="big" data-a="${a}">${pxIcon({teacher:'compass',join:'users',ranking:'trophy',solo:'game'}[a])}${t}</button>`}).join('')+(old?`<button class="big" data-a="resume">${pxIcon('back')}이어서 하기 (${esc(old.code)})</button>`:''));
 }
 const inp=(id,t,v,type='text')=>`<label>${t}<input id="${id}" type="${type}" value="${v}"></label>`;
 function setup(solo){
@@ -396,7 +466,7 @@ function render(){
   if(!G)return;const me=S.teams.find(t=>t.me),boss=G.role==='boss',open=S.phase==='reveal'||S.phase==='end';
   h('menu','');
   if(G.role==='team'&&!me){$('play').hidden=true;h('bar','<h2>자기 모둠을 누르세요</h2>');
-    h('side',S.teams.map(t=>`<button class="big" style="background:${C[t.i]}" data-a="enter" data-v="${t.i}" ${t.joined?'disabled':''}>${esc(t.name)}${t.joined?' (입장 완료)':''}</button>`).join(''));return}
+    h('side',S.teams.map(t=>`<button class="big" style="background:${C[t.i]}" data-a="enter" data-v="${t.i}" ${t.joined?'disabled':''}>${pxIcon('users')}${esc(t.name)}${t.joined?' (입장 완료)':''}</button>`).join(''));return}
   const title=S.phase==='lobby'?'선생님이 시작할 때까지 기다려 주세요':S.phase==='end'?'게임 종료':`${S.round}/${S.rounds} 라운드`;
   let bar=`<h2 style="margin:0;color:${me?C[me.i]:'inherit'}">${me?esc(me.name)+' · ':''}${title}</h2>`;
   if(open&&S.place)bar+=`<b>정답: ${esc(S.place.name)}, ${esc(S.place.country||'')}</b><span>${esc(S.place.desc||'')}</span>`;
@@ -425,14 +495,36 @@ function render(){
   if(show)draw(me,open);
   tick();
 }
+
+let svFor='';
+function setSV(p){
+  const key=p.id+':'+p.lat+','+p.lng;if(svFor===key)return;svFor=key;
+  const show=(lat,lng,h)=>{if(svFor!==key)return;
+    const src=`https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lng}&cbp=11,${h},0,0,0&output=svembed`;
+    if($('sv').getAttribute('src')!==src)$('sv').src=src;};
+  /* 장소 중심(건물·광장)에는 로드뷰가 없어 '사용할 수 있는 스트리트뷰가 없습니다'가 뜬다.
+     가장 가까운 도로 위 좌표로 옮기고, 장소를 바라보는 방향으로 돌린다. */
+  fetch(`https://router.project-osrm.org/nearest/v1/driving/${p.lng},${p.lat}?number=1`)
+    .then(r=>r.json()).then(d=>{
+      const w=d.waypoints&&d.waypoints[0];
+      if(!w||w.distance>2000)throw 0;
+      const lng=w.location[0],lat=w.location[1],R=Math.PI/180;
+      let h=0;
+      if(w.distance>=30){
+        const y=Math.sin((p.lng-lng)*R)*Math.cos(p.lat*R);
+        const x=Math.cos(lat*R)*Math.sin(p.lat*R)-Math.sin(lat*R)*Math.cos(p.lat*R)*Math.cos((p.lng-lng)*R);
+        h=Math.round((Math.atan2(y,x)/R+360)%360);
+      }
+      show(lat.toFixed(6),lng.toFixed(6),h);
+    }).catch(()=>show(p.lat,p.lng,0));
+}
 function draw(me,open){
   if(!map){map=L.map('map',{minZoom:1,worldCopyJump:true}).setView(...view0());
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
     layer=L.layerGroup().addTo(map);
     map.on('click',e=>{const m=S.teams.find(t=>t.me);if(S.phase==='play'&&m&&!m.done){pin=e.latlng.wrap();dot(pin,C[m.i])}});}
   map.invalidateSize();
-  const p=S.place,src=`https://maps.google.com/maps?q=&layer=c&cbll=${p.lat},${p.lng}&cbp=11,0,0,0,0&output=svembed`;
-  if($('sv').getAttribute('src')!==src)$('sv').src=src;
+  const p=S.place;setSV(p);
   const key=[gen,S.round,p.id,open,me?.i,me?.done,turn].join();
   if(key===drawn)return;drawn=key;layer.clearLayers();pin=null;
   if(!open){map.setView(...view0());if(me?.sub)dot(me.sub,C[me.i]);return}
