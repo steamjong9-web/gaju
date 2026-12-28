@@ -233,6 +233,7 @@ a.admfab{display:inline-block;text-decoration:none;line-height:1.5}
 
 /* 홈페이지 켜기/끄기 */
 .pwrbtn{position:fixed;left:16px;bottom:16px;z-index:97;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(14,16,24,.88);backdrop-filter:blur(6px);color:var(--ink);font:inherit;font-weight:800;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer}
+.pwrbtn[hidden]{display:none}
 .pwrbtn.off{color:#ff8a80;border-color:rgba(255,138,128,.5)}
 .pwroff{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(3,4,8,.94);backdrop-filter:blur(8px)}
 .pwroff[hidden]{display:none}
@@ -347,8 +348,9 @@ a.admfab{display:inline-block;text-decoration:none;line-height:1.5}
   <div class="big">🌙</div>
   <h2>지금은 꺼져 있어요</h2>
   <p>선생님이 켜면 다시 열려요.</p>
+  <button type="button" id="pwrAdmLogin" style="margin-top:14px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer">관리자 로그인</button>
 </div>
-<button class="pwrbtn" id="pwrBtn" type="button" title="비밀번호로 홈페이지 켜기/끄기">⏻ 켜짐</button>
+<button class="pwrbtn" id="pwrBtn" hidden type="button" title="비밀번호로 홈페이지 켜기/끄기">⏻ 켜짐</button>
 <div class="lockbg" id="pwrBg" hidden>
   <form class="lockbox" id="pwrForm" autocomplete="off">
     <h4 id="pwrTitle">⏻ 홈페이지 끄기</h4>
@@ -872,6 +874,7 @@ function render(){
   $('#admFab').hidden = !ad || !$('#adm').hidden;
   if (!ad) $('#adm').hidden = true;
   $('#progFab').hidden = !ad || !$('#adm').hidden;
+  $('#pwrBtn').hidden = !ad;
   if (!ad){ $('#admBody').replaceChildren(); $('#linkPop').hidden = true; }
   renderNotice();
   $('#admLink').textContent = ad ? '관리자 패널' : '관리자';
@@ -1322,6 +1325,7 @@ function bind(){
     document.body.style.overflow = on ? '' : 'hidden';
   };
   const close = () => { bg2.hidden = true; pwI.value = ''; err2.textContent = ''; };
+  document.getElementById('pwrAdmLogin').onclick = () => document.getElementById('admLink').click();
   btn.onclick = () => {
     title.textContent = on ? '⏻ 홈페이지 끄기' : '⏻ 홈페이지 켜기';
     go.textContent = on ? '끄기' : '켜기';
