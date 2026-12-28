@@ -79,7 +79,6 @@ export async function onRequestPost({env,request}){
       }else{
         const u=d.users[me];
         if(!u||await hashPw(pw,u.salt)!==u.hash)throw Error("학번 또는 비밀번호가 맞지 않습니다.");
-        if(nick)u.nick=nick;
       }
       const token=[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,"0")).join("");
       d.sessions[token]=me;

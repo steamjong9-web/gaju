@@ -20,7 +20,7 @@ button{cursor:pointer;transition:.2s}
 button:hover:enabled{border-color:var(--jade);transform:translateY(-1px)}
 button:disabled{opacity:.35;cursor:default}
 .main-btn{background:var(--jade);color:#0c211b;font-weight:700}
-#auth{max-width:360px;margin:8vh auto;display:grid;gap:10px}
+#auth,#signup{max-width:360px;margin:8vh auto;display:grid;gap:10px}
 #app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
 @media(max-width:820px){#app{grid-template-columns:1fr}main{padding:8px}}
 #lobby{text-align:center;padding:48px 18px}
@@ -53,8 +53,8 @@ body.playing .who div{background:rgba(17,25,35,.78);backdrop-filter:blur(6px);pa
 body.playing #status{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:0;right:0;z-index:2;margin:0;text-shadow:0 1px 6px #000,0 0 12px #000}
 body.playing #game .row{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 6px);left:6px;right:6px;z-index:2;margin:0}
 body.playing #game .row button{background:rgba(18,27,39,.85);backdrop-filter:blur(6px)}
-body.login-bg #auth{background:rgba(17,25,35,.82);backdrop-filter:blur(10px);box-shadow:0 20px 60px #000a}
-@media(max-width:820px){body.login-bg{background-size:cover;background-position:center top}body.login-bg #auth{margin-top:42vh}}
+body.login-bg #auth,body.login-bg #signup{background:rgba(17,25,35,.82);backdrop-filter:blur(10px);box-shadow:0 20px 60px #000a}
+@media(max-width:820px){body.login-bg{background-size:cover;background-position:center top}body.login-bg #auth,body.login-bg #signup{margin-top:42vh}}
 @media(prefers-reduced-motion:reduce){.spin,.conf{animation:none}.conf{display:none}}
 </style>
 </head>
@@ -62,13 +62,22 @@ body.login-bg #auth{background:rgba(17,25,35,.82);backdrop-filter:blur(10px);box
 <header><h1>오목 · 종파고</h1><div><span id="meName"></span> <button id="logout" class="hide">로그아웃</button></div></header>
 <main>
 <form id="auth" class="panel">
-  <h2>학번으로 입장</h2>
+  <h2>로그인</h2>
   <input id="sid" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="학번 (숫자 5자리)" autocomplete="username">
-  <input id="nick" maxlength="10" placeholder="닉네임 (가입할 때 입력, 최대 10자)" autocomplete="nickname">
   <input id="pw" type="password" placeholder="비밀번호 (4자 이상)" autocomplete="current-password">
   <button class="main-btn">로그인</button>
-  <button type="button" id="join">회원가입</button>
+  <button type="button" id="toSignup">회원가입</button>
   <div id="msg" role="alert"></div>
+</form>
+<form id="signup" class="panel hide">
+  <h2>회원가입</h2>
+  <input id="sid2" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="학번 (숫자 5자리)" autocomplete="username">
+  <input id="nick" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="nickname">
+  <input id="pw2" type="password" placeholder="비밀번호 (4자 이상)" autocomplete="new-password">
+  <input id="pw3" type="password" placeholder="비밀번호 확인" autocomplete="new-password">
+  <button class="main-btn">가입하기</button>
+  <button type="button" id="toLogin">로그인으로 돌아가기</button>
+  <div id="msg2" role="alert"></div>
 </form>
 <div id="app" class="hide">
   <section>
@@ -222,17 +231,21 @@ function place(d,g,i){
 let me=sessionStorage.getItem('omok-me'), gid=null, queued=0, busy=false, preview=-1, cheered=null, ticking=false;
 const game=()=>gid&&Store.get().games[gid];
 const myTurn=g=>g&&!g.over&&g.p[g.m.length%2]===me;
+let signupMode=false;
+function setMode(v){signupMode=v;render();$(v?'sid2':'sid').focus()}
 async function auth(join){
-  const id=$('sid').value.trim(),pw=$('pw').value,nick=$('nick').value.trim(),say=t=>$('msg').textContent=t;
+  const id=$(join?'sid2':'sid').value.trim(),pw=$(join?'pw2':'pw').value,
+        nick=join?$('nick').value.trim():'',say=t=>$(join?'msg2':'msg').textContent=t;
   if(!/^\d{5}$/.test(id))return say('학번은 숫자 5자리로 입력하세요.');
-  if(pw.length<4)return say('비밀번호는 4자 이상 입력하세요.');
   if(join&&!nick)return say('닉네임을 입력하세요.');
+  if(pw.length<4)return say('비밀번호는 4자 이상 입력하세요.');
+  if(join&&pw!==$('pw3').value)return say('비밀번호 확인이 맞지 않습니다.');
   me=id;
   try{
-    const j=await Store.api(join?'join':'login',{pw,nick});
-    if(!j.ok){me=null;return say(j.error||'로그인에 실패했습니다.')}
+    const j=await Store.api(join?'join':'login',join?{pw,nick}:{pw});
+    if(!j.ok){me=null;return say(j.error||(join?'회원가입에 실패했습니다.':'로그인에 실패했습니다.'))}
   }catch(e){me=null;return say('서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.')}
-  sessionStorage.setItem('omok-me',id);$('pw').value='';say('');enter();
+  sessionStorage.setItem('omok-me',id);$('pw').value='';$('pw2').value='';$('pw3').value='';say('');signupMode=false;enter();
 }
 function enter(){
   const g=Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me)); // 진행 중인 대국 이어하기
@@ -261,7 +274,7 @@ async function tick(){
   ticking=false;render();
 }
 function render(){
-  document.body.classList.toggle('login-bg',!me);if(!me)document.body.classList.remove('playing');show('auth',!me);show('app',me);show('logout',me);
+  document.body.classList.toggle('login-bg',!me);if(!me)document.body.classList.remove('playing');show('auth',!me&&!signupMode);show('signup',!me&&signupMode);show('app',me);show('logout',me);
   if(!me)return;
   const d=Store.get();
   if(!d.users[me]){me=null;return render()}
@@ -359,9 +372,11 @@ cv.onpointerup=async e=>{
   if(e.pointerType==='touch'&&preview!==i){preview=i;return}
   await Store.api('place',{gid,i});
 };
-$('sid').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);
+for(const id of['sid','sid2'])$(id).oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);
 $('auth').onsubmit=e=>{e.preventDefault();auth(false)};
-$('join').onclick=()=>auth(true);
+$('signup').onsubmit=e=>{e.preventDefault();auth(true)};
+$('toSignup').onclick=()=>setMode(true);
+$('toLogin').onclick=()=>setMode(false);
 $('match').onclick=$('again').onclick=startMatch;
 $('cancel').onclick=async()=>{queued=0;await Store.api('cancel');enter()};
 $('exit').onclick=()=>{gid=null;render()};
