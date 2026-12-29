@@ -95,6 +95,7 @@ async function api(a,extra={}){
  const r=await fetch('/api/chess',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({a,me:me?me.id:extra.me,token:sessionStorage.getItem('chess-token'),...extra})});
  const j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
+ if(j.error&&/limit exceeded|KV put/i.test(j.error))j.error='지금은 기록을 저장할 수 없어요. 종파고 대국은 그대로 둘 수 있어요.';
  // 가입 직후에는 서버 저장 전파가 늦어 옛 상태가 올 수 있어 90초 안에는 로그아웃시키지 않는다.
  const grace=Date.now()-loginAt<90000;
  if(j.state&&!(grace&&me&&cache.users[me.id]&&!j.state.users[me.id]))cache=j.state;
@@ -116,7 +117,7 @@ function show(n){document.querySelectorAll('.screen').forEach(e=>e.classList.tog
 async function drawRank(){const L=await API.ranking(),t=$('tbl');t.innerHTML='<tr><th>순위<th>닉네임<th>점수<th>승/패/무<th>승률</tr>';
  L.forEach((u,i)=>{const r=t.insertRow();if(me&&u.id===me.id)r.className='me';const n=u.w+u.l+u.d;[i+1,u.nick,u.pts,u.w+'/'+u.l+'/'+u.d,n?Math.round(u.w/n*100)+'%':'-'].forEach(v=>r.insertCell().textContent=v)})}
 addEventListener('storage',()=>{if($('rank').classList.contains('on'))drawRank()});
-async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');checkResume()}catch(e){$('lm').textContent=e}}
+async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');retryPending();checkResume()}catch(e){$('lm').textContent=e}}
 async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp').value,m=$('sm');
  if(!/^\d{5}$/.test(id))return m.textContent='학번은 숫자 5자리입니다.';
  if(n.length<2)return m.textContent='닉네임은 2자 이상입니다.';
@@ -129,7 +130,7 @@ async function match(){if(await guardResume())return;show('wait');queuedAt=Date.
  let j=await api('match');if(j.gid)return enterGame(j.gid);
  clearInterval(waitT);
  waitT=setInterval(async()=>{tick();j=await api('tickQueue',{queued:queuedAt,wait:15000});
-  if(j.gid){clearInterval(waitT);enterGame(j.gid)}},1500)}
+  if(j.gid){clearInterval(waitT);enterGame(j.gid)}else if(j.bot){clearInterval(waitT);api('cancel');enterLocalBot(j.lv)}},1500)}
 async function cancelMatch(){clearInterval(waitT);await api('cancel');show('home')}
 async function doLogout(){await api('logout');me=null;sessionStorage.removeItem('chess-me');sessionStorage.removeItem('chess-token');show('login')}
 function rematch(){if(G&&G.online)match();else start()}
@@ -212,13 +213,26 @@ function paint(el,S,o={}){const{flip,sel,moves=[],last,play}=o;const xy=i=>{cons
  S.b.forEach((p,i)=>{if(p)h+=`<div class="pc" data-p="${i}" style="${pos(i)}">${svg(p)}</div>`});el.innerHTML=h;
  if(o.anim&&last){for(const[f,t]of[[last.f,last.t],[last.rf,last.rt]]){if(f==null)continue;const[a,b]=xy(f),[c,d]=xy(t);el.querySelector(`[data-p="${t}"]`)?.animate([{transform:`translate(${(a-c)*100}%,${(b-d)*100}%)`},{transform:'none'}],{duration:280,easing:'ease-out'})}}}
 document.querySelectorAll('.deco').forEach(e=>paint(e,START()));
-async function start(){if(await guardResume())return;const j=await api('botGame');if(j.gid)enterGame(j.gid);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
+async function start(){if(await guardResume())return;const j=await api('botGame');if(j.gid)enterGame(j.gid);else if(j.bot)enterLocalBot(j.lv);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
+function enterLocalBot(lv){
+ const you=Math.random()<.5?0:1,gid='local'+Date.now()+Math.random().toString(36).slice(2,7);
+ cache.games[gid]={id:gid,p:you?[ '종파고',me.id]:[me.id,'종파고'],m:[],over:0,lv};
+ enterGame(gid);
+}
+async function recordBot(why){
+ if(!G||G.online||G.recorded)return;G.recorded=true;
+ const payload={gid:G.gid,m:G.moves,lv:G.lv,you:G.you==='w'?0:1,why};
+ const j=await api('botResult',payload).catch(()=>null);
+ if(!j||!j.ok){localStorage.setItem('chess-pending',JSON.stringify(payload));$('status').textContent+=' (기록은 잠시 뒤 자동으로 다시 저장해요)'}
+ else localStorage.removeItem('chess-pending');
+}
+async function retryPending(){const s=localStorage.getItem('chess-pending');if(!s||!me)return;try{const j=await api('botResult',JSON.parse(s));if(j.ok)localStorage.removeItem('chess-pending')}catch(e){}}
 function enterGame(gid){const g=cache.games[gid];if(!g)return;
  const you=g.p[0]===me.id?'w':'b',online=g.lv===undefined;
  const oppId=g.p[you==='w'?1:0];
  const pers=online?-1:Math.random()*3|0;
  const oppName=online?(cache.users[oppId]?cache.users[oppId].nick:oppId):`종파고 (${LV[g.lv][0]}·${PERS[pers]})`;
- G={id:Date.now(),gid,S:START(),lv:g.lv,you,online,oppName,pers,hist:[],sel:-1,last:null,over:false,taken:{w:[],b:[]},seen:{},n:0,drawAsked:false};
+ G={id:Date.now(),gid,S:START(),lv:g.lv,you,online,local:!online,oppName,pers,hist:[],moves:[],sel:-1,last:null,over:false,taken:{w:[],b:[]},seen:{},n:0,drawAsked:false};
  G.seen[key(G.S)]=1;show('game');
  $('opp').textContent=`${oppName} ${you==='w'?'흑':'백'}`;$('mine').textContent=`${me.nick} ${you==='w'?'백':'흑'}`;
  $('ctl').style.display='';$('after').style.display='none';
@@ -227,7 +241,7 @@ function enterGame(gid){const g=cache.games[gid];if(!g)return;
 function syncGame(g,anim){ // 서버 수 목록을 로컬에 반영
  while(G.n<g.m.length){const mv=g.m[G.n],m=legal(G.S).find(x=>x.f===mv.f&&x.t===mv.t&&(x.pr||'')===(mv.pr||''));
   if(!m)break;const cap=m.ep!=null?G.S.b[m.ep]:G.S.b[m.t];if(cap)G.taken[G.S.t].push(cap);
-  G.hist.push(uci(m));G.S=apply(G.S,m);G.last=m;G.n++;const k=key(G.S);G.seen[k]=(G.seen[k]||0)+1}
+  G.hist.push(uci(m));G.moves.push({f:m.f,t:m.t,...(m.pr?{pr:m.pr}:{})});G.S=apply(G.S,m);G.last=m;G.n++;const k=key(G.S);G.seen[k]=(G.seen[k]||0)+1}
  if(anim)draw(true);
  if(g.over&&!G.over){const r=g.w<0?'d':(g.w===(G.you==='w'?0:1)?'w':'l');end(r,g.why||'종료')}
  else if(g.draw&&g.draw!==me.id&&!G.drawAsked&&!G.over){G.drawAsked=true;
@@ -250,13 +264,16 @@ $('board').onclick=e=>{const q=e.target.closest('.sq');if(!q||!G||G.over||G.S.t!
  else if(ms[0])move(ms[0]);else{G.sel=color(G.S.b[i])===G.you&&G.sel!==i?i:-1;draw()}};
 async function move(m){const S=G.S,cap=m.ep!=null?S.b[m.ep]:S.b[m.t],mine=S.t===G.you,n=G.n;
  if(cap)G.taken[S.t].push(cap);
- G.hist.push(uci(m));G.S=apply(S,m);G.last=m;G.sel=-1;G.n++;const k=key(G.S);G.seen[k]=(G.seen[k]||0)+1;beep([cap?220:440],.08);draw(true);
- const j=await api(mine?'move':'botPlace',{gid:G.gid,f:m.f,t:m.t,pr:m.pr,n});
- const g=cache.games[G.gid];
- if(g&&g.m.length<G.n){ // 서버가 받지 않았으면 서버 상태로 되돌린다
-   const keep={gid:G.gid};enterGame(keep.gid);return}
- if(!legal(G.S).length)return inCheck(G.S)?end(G.S.t===G.you?'l':'w','체크메이트'):end('d','스테일메이트');
- if(G.seen[k]>=3)return end('d','같은 모양 3번 반복');if(G.S.h>=100)return end('d','50수 규칙');if(dead(G.S.b))return end('d','기물 부족');
+ G.hist.push(uci(m));G.moves.push({f:m.f,t:m.t,...(m.pr?{pr:m.pr}:{})});G.S=apply(S,m);G.last=m;G.sel=-1;G.n++;const k=key(G.S);G.seen[k]=(G.seen[k]||0)+1;beep([cap?220:440],.08);draw(true);
+ if(!G.local){ // 종파고 대국은 클라이언트 진행, 결과만 1회 기록
+  const j=await api(mine?'move':'botPlace',{gid:G.gid,f:m.f,t:m.t,pr:m.pr,n});
+  const g=cache.games[G.gid];
+  if(g&&g.m.length<G.n){const keep={gid:G.gid};enterGame(keep.gid);return}
+ }
+ if(!legal(G.S).length){const r=inCheck(G.S)?(G.S.t===G.you?'l':'w'):'d',why=inCheck(G.S)?'체크메이트':'스테일메이트';end(r,why);recordBot(why);return}
+ if(G.seen[k]>=3){end('d','같은 모양 3번 반복');recordBot('같은 모양 3번 반복');return}
+ if(G.S.h>=100){end('d','50수 규칙');recordBot('50수 규칙');return}
+ if(dead(G.S.b)){end('d','기물 부족');recordBot('기물 부족');return}
  botTurn()}
 
 function botTurn(){if(G.over||G.S.t===G.you)return;const id=G.id;setTimeout(()=>{if(G.id===id&&!G.over)move(think(G.S,G.lv))},450)}
@@ -270,12 +287,12 @@ function checkResume(){const g=openGame();if(!g)return;
 async function guardResume(){await api('state');if(openGame()){show('home');checkResume();return true}return false}
 function leaveGame(){if(!G||G.over)return show('home');
  ask(G.online?'로비로 나가면 기권으로 기록돼요. 나갈까요?':'로비로 나가면 이 대국은 기록 없이 사라져요. 나갈까요?',
-  [['로비로 나가기',async()=>{await api('abandon',{gid:G.gid});G=null;show('home')}],['계속 두기',null,'sub']]);}
-function resign(){ask('기권할까요? 패배로 기록됩니다.',[['기권',async()=>{if(!G.over){await api('resign',{gid:G.gid});end('l','기권')}}],['계속 두기',null,'sub']])}
+  [['로비로 나가기',async()=>{if(!G.local)await api('abandon',{gid:G.gid});delete cache.games[G.gid];G=null;show('home')}],['계속 두기',null,'sub']]);}
+function resign(){ask('기권할까요? 패배로 기록됩니다.',[['기권',async()=>{if(!G.over){if(G.local){end('l','기권');recordBot('기권')}else{await api('resign',{gid:G.gid});end('l','기권')}}}],['계속 두기',null,'sub']])}
 async function offerDraw(){if(G.over)return;
  if(G.online){await api('drawOffer',{gid:G.gid});$('status').textContent='무승부를 제안했어요. 상대 답을 기다리는 중…';return}
  if(G.S.t!==G.you)return;const v=evalS(G.S)*-1; // 종파고 입장 점수
- if(v<-80||(Math.abs(v)<50&&G.S.h>30)){await api('botDraw',{gid:G.gid});end('d','합의 무승부')}
+ if(v<-80||(Math.abs(v)<50&&G.S.h>30)){end('d','합의 무승부');recordBot('합의 무승부')}
  else $('status').textContent='종파고: 아직 더 두고 싶어요!'}
 
 function beep(fs,d){try{ac=ac||new AudioContext();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d*1.5);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*1.5)})}catch(e){}}

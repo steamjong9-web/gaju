@@ -158,6 +158,7 @@ const Store={
     const r=await fetch('/api/omok',{method:'POST',headers:{'content-type':'application/json'},
       body:JSON.stringify({a,me,token:sessionStorage.getItem('omok-token'),...extra})});
     const j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
+      if(j.error&&/limit exceeded|KV put/i.test(j.error))j.error='지금은 기록을 저장할 수 없어요. 종파고 대국은 그대로 둘 수 있어요.';
     // 가입 직후에는 서버 저장 전파가 늦어 옛 상태(내 계정 없음)가 올 수 있다.
     // 로그인 후 90초 안에는 그런 응답으로 로그아웃시키지 않고 다음 조회에서 다시 받는다.
     const grace=Date.now()-loginAt<90000;
@@ -349,7 +350,7 @@ async function auth(join){
     }
     if(!j.ok){me=null;authBusy=false;return say(j.error||(join?'회원가입에 실패했습니다.':'로그인에 실패했습니다.'))}
   }catch(e){me=null;authBusy=false;return say('서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.')}
-  authBusy=false;loginAt=Date.now();
+  authBusy=false;loginAt=Date.now();retryPending();
   sessionStorage.setItem('omok-me',id);$('pw').value='';$('pw2').value='';$('pw3').value='';say('');signupMode=false;enter();
 }
 const openGame=()=>Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me));
@@ -378,6 +379,7 @@ async function tick(){
     if(queued){
       const j=await Store.api('tickQueue',{queued,wait:$('wait').value*1000});
       if(j.gid&&queued){gid=j.gid;queued=0}
+      else if(j.bot&&queued){queued=0;Store.api('cancel');enterLocalBot(j.lv)}
     }else{
       const g=game();
       if(g&&!g.over&&g.lv===undefined)await Store.api('heartbeat',{gid});
@@ -387,6 +389,20 @@ async function tick(){
   }catch(e){}
   ticking=false;render();
 }
+function enterLocalBot(lv){
+  const you=Math.random()<.5?0:1,id='local'+Date.now()+Math.random().toString(36).slice(2,7);
+  Store.cache.games[id]={id,p:you?['종파고',me]:[me,'종파고'],m:[],over:0,t:Date.now(),lv,seen:{},local:true};
+  gid=id;render();
+}
+async function recordBot(g,why){
+  if(!g||g.lv===undefined||g.recorded)return;g.recorded=true;
+  const payload={gid:g.id,m:g.m.slice(),lv:g.lv,you:g.p[0]===me?0:1,why};
+  const j=await Store.api('botResult',payload).catch(()=>null);
+  if(!j||!j.ok)localStorage.setItem('omok-pending',JSON.stringify(payload));
+  else localStorage.removeItem('omok-pending');
+}
+async function retryPending(){const s=localStorage.getItem('omok-pending');if(!s||!me)return;try{const j=await Store.api('botResult',JSON.parse(s));if(j.ok)localStorage.removeItem('omok-pending')}catch(e){}}
+function localPlace(g,i){place(Store.cache,g,i);if(g.over)recordBot(g,'종료');render()}
 function render(){
   document.body.classList.toggle('login-bg',!me);if(!me)document.body.classList.remove('playing');show('auth',!me&&!signupMode);show('signup',!me&&signupMode);show('app',me);show('logout',me);
   if(!me)return;
@@ -419,7 +435,8 @@ function render(){
       const x=Store.get().games[id];
       if(x&&!x.over&&x.m.length===n){
         const mv=botMove(boardOf(x.m),n%2+1,x.lv,styleOf(x),n);
-        await Store.api('botPlace',{gid:id,i:mv,n});
+        if(x.local||x.lv!==undefined)localPlace(x,mv); // 종파고 대국은 클라이언트 진행, 결과만 1회 기록
+        else await Store.api('botPlace',{gid:id,i:mv,n});
       }
       busy=false;render();
     },600);
@@ -535,7 +552,7 @@ cv.onpointerup=async e=>{
   const i=y*N+x;
   if(at(boardOf(g.m),x,y)!==0)return;
   if(e.pointerType==='touch'&&preview!==i){preview=i;return}
-  await Store.api('place',{gid,i});
+  if(g.lv!==undefined)localPlace(g,i);else await Store.api('place',{gid,i});
 };
 for(const id of['sid','sid2'])$(id).oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);
 $('auth').onsubmit=e=>{e.preventDefault();auth(false)};
@@ -549,15 +566,17 @@ $('exit').onclick=async()=>{
   if(g&&!g.over){
     const bot=g.lv!==undefined;
     if(!confirm(bot?'로비로 나가면 이 대국은 기록 없이 사라져요. 나갈까요?':'로비로 나가면 기권으로 기록돼요. 나갈까요?'))return;
-    await Store.api('abandon',{gid:g.id});
+    if(g.local)delete Store.cache.games[g.id];else await Store.api('abandon',{gid:g.id});
   }
   hideResultFx();gid=null;render();
 };
 $('resign').onclick=async()=>{
-  if(confirm('기권하면 패배로 기록됩니다. 기권할까요?'))
-    await Store.api('resign',{gid});
+  if(!confirm('기권하면 패배로 기록됩니다. 기권할까요?'))return;
+  const g=game();
+  if(g&&g.lv!==undefined){finish(Store.cache,g,1-g.p.indexOf(me));recordBot(g,'기권');render()}
+  else await Store.api('resign',{gid});
 };
-$('undo').onclick=()=>Store.api('undo',{gid});
+$('undo').onclick=()=>{const g=game();if(g&&g.lv!==undefined){let n=g.m.length-1;while(n>=0&&g.p[n%2]!==me)n--;if(n>=0){g.m.length=n;render()}}else Store.api('undo',{gid})};
 $('logout').onclick=async()=>{
   await Store.api('logout');
   queued=0;gid=null;me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token');render();

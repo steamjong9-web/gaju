@@ -4,8 +4,17 @@ const json=(o,s=200)=>Response.json(o,{status:s,headers:{"cache-control":"no-sto
 export async function onRequestOptions(){return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type","access-control-max-age":"86400"}})}
 const KEY="omok:db", N=19, DIRS=[[1,0],[0,1],[1,1],[1,-1]], LVR=[650,800,900,1000,1050,1175,1325,1475];
 const norm=v=>{v=v||{};v.users=v.users||{};v.q=v.q||{};v.games=v.games||{};v.sessions=v.sessions||{};return v};
-async function load(env){return norm(JSON.parse(await env.COUNTER.get(KEY)||"null"))}
-async function save(env,d){await env.COUNTER.put(KEY,JSON.stringify(d))}
+// 저장소는 D1(무료 하루 쓰기 10만 행)을 우선 쓴다. KV는 하루 쓰기 1,000회라 수마다 쓰면 금방 찬다.
+async function load(env){
+  if(env.DB){const r=await env.DB.prepare("SELECT v FROM store WHERE k=?1").bind(KEY).first();return norm(JSON.parse(r?r.v:"null"))}
+  return norm(JSON.parse(await env.COUNTER.get(KEY)||"null"));
+}
+async function save(env,d){
+  try{
+    if(env.DB)await env.DB.prepare("INSERT INTO store(k,v) VALUES(?1,?2) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(KEY,JSON.stringify(d)).run();
+    else await env.COUNTER.put(KEY,JSON.stringify(d));
+  }catch(e){throw Error("지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.")}
+}
 function view(d,me){
   const users={};for(const[id,u]of Object.entries(d.users))users[id]={r:u.r,w:u.w,l:u.l,d:u.d,nick:u.nick||''};
   const games={};for(const[id,g]of Object.entries(d.games))if(g.p.includes(me))games[id]=g;
@@ -74,12 +83,12 @@ function newGame(d,a,b,lv){
 }
 const myGame=(d,me)=>Object.values(d.games).find(g=>!g.over&&g.p.includes(me));
 export async function onRequestGet({env}){
-  if(!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
+  if(!env.DB&&!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
   const d=await load(env);
   return json({ok:true,msg:"서버 작동 중",users:Object.keys(d.users).length,games:Object.keys(d.games).length});
 }
 export async function onRequestPost({env,request}){
-  if(!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
+  if(!env.DB&&!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
   try{
     const q=await request.json(), me=String(q.me||"");
     const d=await load(env);
@@ -102,8 +111,8 @@ export async function onRequestPost({env,request}){
       return json({...view(d,me),token});
     }
     if(!me||!d.users[me]||!await validToken(d,me,q.token))return json({ok:false,error:"로그인이 필요합니다",auth:true},401);
-    let dirty=false, gid=null;
-    const cleanQ=()=>{const now=Date.now();for(const[id,t]of Object.entries(d.q))if(now-t>15000){delete d.q[id];dirty=true}};
+    let dirty=false, gid=null, extra={};
+    const cleanQ=()=>{const now=Date.now();for(const[id,t]of Object.entries(d.q))if(now-t>45000)delete d.q[id]};
     if(q.a==="state"){
       // 읽기 전용
     }else if(q.a==="match"||q.a==="tickQueue"){
@@ -111,23 +120,20 @@ export async function onRequestPost({env,request}){
       const g=myGame(d,me);
       if(g){if(d.q[me]){delete d.q[me];dirty=true}gid=g.id}
       else{
-        const other=Object.keys(d.q).find(id=>id!==me&&d.users[id]);
+        const other=Object.keys(d.q).find(id=>id!==me&&d.users[id]&&Date.now()-d.q[id]<45000);
         if(other){delete d.q[other];delete d.q[me];gid=newGame(d,me,other);dirty=true}
         else if(q.a==="match"){d.q[me]=Date.now();dirty=true}
         else if(Date.now()-Number(q.queued||0)>=Number(q.wait||15000)){
-          delete d.q[me];const roll=Math.random()*100,lv=roll<10?0:roll<25?1:roll<42?2:roll<57?3:roll<72?4:roll<86?5:roll<95?6:7; // 약한 등급부터 달인까지, 극단은 드물게
-          gid=newGame(d,me,"종파고",lv);dirty=true;
+          const roll=Math.random()*100; // 약한 등급부터 달인까지, 극단은 드물게
+          extra={bot:true,lv:roll<10?0:roll<25?1:roll<42?2:roll<57?3:roll<72?4:roll<86?5:roll<95?6:7}; // 종파고 대국은 클라이언트 진행, 결과만 1회 기록
         }else if(!d.q[me]){d.q[me]=Date.now();dirty=true}
-        // 대기 중 새로고침(heartbeat)은 쓰지 않는다. 큐 만료 15초 > 대기 최대 30초이므로
-        // 30초 대기 시 상대가 늦게 오면 큐가 사라질 수 있어, 10초마다만 갱신한다.
-        else if(Date.now()-d.q[me]>10000){d.q[me]=Date.now();dirty=true}
       }
     }else if(q.a==="heartbeat"){
       const g=d.games[q.gid];
       if(g&&!g.over&&g.lv===undefined&&g.p.includes(me)){
         const k=g.p.indexOf(me), opp=g.p[1-k];
         if(Date.now()-(g.seen[opp]||g.t)>60000){finish(d,g,k);dirty=true}
-        else if(Date.now()-(g.seen[me]||0)>10000){g.seen[me]=Date.now();dirty=true}
+        else if(Date.now()-(g.seen[me]||0)>25000){g.seen[me]=Date.now();dirty=true}
       }
     }else if(q.a==="place"||q.a==="botPlace"){
       const g=d.games[q.gid];
@@ -153,13 +159,24 @@ export async function onRequestPost({env,request}){
         else finish(d,g,1-g.p.indexOf(me)); // 온라인 대국은 상대 승리 기록
         dirty=true;
       }
+    }else if(q.a==="botResult"){
+      const gid2=String(q.gid||"").slice(0,40);let g=d.games[gid2];
+      if(!(g&&g.over)&&gid2&&Array.isArray(q.m)&&q.m.length<=361){
+        const lv=Math.max(0,Math.min(7,Number(q.lv)||0)), you=q.you===1?1:0;
+        const p=you?["종파고",me]:[me,"종파고"];
+        g={id:gid2,p,m:[],over:0,t:Date.now(),lv,seen:{}};
+        let ok=true;
+        for(const i of q.m){if(!Number.isInteger(i)||i<0||i>=N*N||g.m.includes(i)||g.over){ok=false;break}place(d,g,i)}
+        if(ok&&!g.over&&q.why==="기권")finish(d,g,1-you);
+        if(ok&&g.over){d.games[gid2]=g;dirty=true}
+      }
     }else if(q.a==="cancel"){
       if(d.q[me]){delete d.q[me];dirty=true}
     }else if(q.a==="logout"){
-      if(d.q[me])delete d.q[me];
-      delete d.sessions[q.token];dirty=true;
+      if(d.q[me]){delete d.q[me];dirty=true}
+      if(d.sessions[q.token]){delete d.sessions[q.token];dirty=true}
     }else throw Error("알 수 없는 요청입니다");
     if(dirty)await save(env,d);
-    return json({...view(d,me),gid});
+    return json({...view(d,me),gid,...extra});
   }catch(err){return json({ok:false,error:err.message})}
 }

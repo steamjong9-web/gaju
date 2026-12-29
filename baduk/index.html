@@ -66,6 +66,7 @@ async function api(a,extra={}){
  const r=await fetch('/api/baduk',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify({a,me:me?me.id:extra.me,token:sessionStorage.getItem('baduk-token'),...extra})});
  const j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
+ if(j.error&&/limit exceeded|KV put/i.test(j.error))j.error='지금은 기록을 저장할 수 없어요. 종파고 대국은 그대로 둘 수 있어요.';
  const grace=Date.now()-loginAt<90000;
  if(j.state&&!(grace&&me&&cache.users[me.id]&&!j.state.users[me.id]))cache=j.state;
  if(j.token)sessionStorage.setItem('baduk-token',j.token);
@@ -85,7 +86,7 @@ function show(n){document.querySelectorAll('.screen').forEach(e=>e.classList.tog
  if(n==='rank'){drawRank();rankT=setInterval(drawRank,3000)}}
 async function drawRank(){const L=await API.ranking(),t=$('tbl');t.innerHTML='<tr><th>순위<th>닉네임<th>점수<th>승/패<th>승률</tr>';
  L.forEach((u,i)=>{const r=t.insertRow();if(me&&u.id===me.id)r.className='me';const n=u.w+u.l;[i+1,u.nick,u.pts,u.w+'/'+u.l,n?Math.round(u.w/n*100)+'%':'-'].forEach(v=>r.insertCell().textContent=v)})}
-async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');checkResume()}catch(e){$('lm').textContent=e}}
+async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');retryPending();checkResume()}catch(e){$('lm').textContent=e}}
 async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp').value,m=$('sm');
  if(!/^\d{5}$/.test(id))return m.textContent='학번은 숫자 5자리입니다.';
  if(n.length<2)return m.textContent='닉네임은 2자 이상입니다.';
@@ -98,11 +99,24 @@ async function match(){if(await guardResume())return;show('wait');queuedAt=Date.
  let j=await api('match',{sz:selSz()});if(j.gid)return enterGame(j.gid);
  clearInterval(waitT);
  waitT=setInterval(async()=>{tick();j=await api('tickQueue',{queued:queuedAt,wait:15000,sz:selSz()});
-  if(j.gid){clearInterval(waitT);enterGame(j.gid)}},1500)}
+  if(j.gid){clearInterval(waitT);enterGame(j.gid)}else if(j.bot){clearInterval(waitT);api('cancel');enterLocalBot(j.lv,j.ps,j.sz)}},1500)}
 async function cancelMatch(){clearInterval(waitT);await api('cancel');show('home')}
 async function doLogout(){await api('logout');me=null;sessionStorage.removeItem('baduk-me');sessionStorage.removeItem('baduk-token');show('login')}
 function rematch(){if(G&&G.online)match();else start()}
-async function start(){if(await guardResume())return;const j=await api('botGame',{sz:selSz()});if(j.gid)enterGame(j.gid);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
+async function start(){if(await guardResume())return;const j=await api('botGame',{sz:selSz()});if(j.gid)enterGame(j.gid);else if(j.bot)enterLocalBot(j.lv,j.ps,j.sz);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
+function enterLocalBot(lv,ps,sz){
+ const you=Math.random()<.5?1:2,gid='local'+Date.now()+Math.random().toString(36).slice(2,7);
+ cache.games[gid]={id:gid,p:you===1?[me.id,'종파고']:['종파고',me.id],sz:sz||selSz(),m:[],over:0,lv,ps};
+ enterGame(gid);
+}
+async function recordBot(why){
+ if(!G||G.online||G.recorded)return;G.recorded=true;
+ const payload={gid:G.gid,m:G.moves,lv:G.lv,ps:G.ps,sz:G.sz,you:G.you,why};
+ const j=await api('botResult',payload).catch(()=>null);
+ if(!j||!j.ok){localStorage.setItem('baduk-pending',JSON.stringify(payload));$('status').textContent+=' (기록은 잠시 뒤 자동으로 다시 저장해요)'}
+ else localStorage.removeItem('baduk-pending');
+}
+async function retryPending(){const s=localStorage.getItem('baduk-pending');if(!s||!me)return;try{const j=await api('botResult',JSON.parse(s));if(j.ok)localStorage.removeItem('baduk-pending')}catch(e){}}
 
 
 const KOMI=6.5;
@@ -238,7 +252,7 @@ function enterGame(gid){
  const you=g.p[0]===me.id?1:2,online=g.lv===undefined;
  const oppId=g.p[you===1?1:0];
  const oppName=online?(cache.users[oppId]?cache.users[oppId].nick:oppId):`종파고 (${LV[g.lv][0]} · ${PS[g.ps||0][0]})`;
- G={id:Date.now()+Math.random(),gid,sz:g.sz,you,online,lv:g.lv,ps:g.ps||0,oppName,n:0,rep:replay(g.sz,[]),over:false,ghost:-1};
+ G={id:Date.now()+Math.random(),gid,sz:g.sz,you,online,local:!online,lv:g.lv,ps:g.ps||0,oppName,n:0,moves:(g.m||[]).slice(),rep:replay(g.sz,[]),over:false,ghost:-1};
  show('game');fit();$('ctl').style.display='';$('after').style.display='none';
  syncGame(g);
  clearInterval(pollT);
@@ -270,6 +284,13 @@ async function pollGame(){
  if(G.n>before)beep([330],.07);
 }
 async function play(p,mine){
+ if(G.local){ // 종파고 대국은 클라이언트에서 진행하고 결과만 서버에 1회 기록한다
+  G.moves.push(p);G.n=G.moves.length;G.rep=replay(G.sz,G.moves);beep([p<0?220:440],.08);render();
+  if(G.rep.passes>=2){const[bk,wt]=score(G.rep.b,G.rep.nb),w=bk>wt+KOMI?1:2;
+   end(w===G.you?'w':'l',`흑 ${bk}집 : 백 ${wt}+6.5집`);recordBot('계가')}
+  else{$('status').textContent=G.rep.passes?'패스 1번. 한 번 더 패스하면 계가합니다.':(G.rep.turn===G.you?'당신 차례입니다.':'상대 차례입니다.');botTurn()}
+  return true;
+ }
  const n=G.n;
  const j=await api(mine?'move':'botPlace',{gid:G.gid,p,n});
  const g=cache.games[G.gid];
@@ -293,12 +314,12 @@ function checkResume(){const g=openGame();if(!g)return;
 async function guardResume(){await api('state');if(openGame()){show('home');checkResume();return true}return false}
 function leaveGame(){if(!G||G.over)return show('home');
  ask(G.online?'로비로 나가면 기권으로 기록돼요. 나갈까요?':'로비로 나가면 이 대국은 기록 없이 사라져요. 나갈까요?',
-  [['로비로 나가기',async()=>{await api('abandon',{gid:G.gid});G=null;show('home')}],['계속 두기',null,'sub']]);}
+  [['로비로 나가기',async()=>{if(!G.local)await api('abandon',{gid:G.gid});delete cache.games[G.gid];G=null;show('home')}],['계속 두기',null,'sub']]);}
 function passMove(){
  if(!G||G.over||G.rep.turn!==G.you)return;
  ask('패스할까요? 두 번 연속 패스하면 계가합니다.',[['패스',()=>play(-1,true)],['계속 두기',null,'sub']]);
 }
-function resign(){if(G&&!G.over)ask('기권할까요? 패배로 기록됩니다.',[['기권',async()=>{await api('resign',{gid:G.gid});end('l','기권')}],['계속 두기',null,'sub']])}
+function resign(){if(G&&!G.over)ask('기권할까요? 패배로 기록됩니다.',[['기권',async()=>{if(G.local){end('l','기권');recordBot('기권')}else{await api('resign',{gid:G.gid});end('l','기권')}}],['계속 두기',null,'sub']])}
 function ask(title,btns){const b=$('mbox');b.innerHTML=`<p>${title}</p>`;btns.forEach(([h,fn,c])=>{const x=document.createElement('button');x.textContent=h;x.className=c||'';x.onclick=()=>{$('modal').style.display='none';fn&&fn()};b.append(x)});$('modal').style.display='grid'}
 $('board').addEventListener('pointerdown',e=>{
  if(!G||G.over||G.rep.turn!==G.you)return;
