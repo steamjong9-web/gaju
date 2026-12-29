@@ -56,6 +56,13 @@ button.sub{background:#22423a;color:var(--ink)}
 @keyframes sp{to{transform:rotate(360deg)}}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid #fff2}
 tr.me{color:var(--gold);font-weight:700}
+.bdg{display:inline-block;margin-right:3px;font-size:15px;line-height:1;vertical-align:-2px}
+tr.top1 td{background:linear-gradient(90deg,#ffd7002e,transparent 75%);font-weight:700}
+tr.top1 .bdg{animation:bdgGlow 1.6s ease-in-out infinite}
+@keyframes bdgGlow{0%,100%{filter:drop-shadow(0 0 2px gold);transform:scale(1)}50%{filter:drop-shadow(0 0 8px gold);transform:scale(1.2)}}
+tr.top2 td{background:linear-gradient(90deg,#c0c0c024,transparent 75%)}
+tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
+@media(prefers-reduced-motion:reduce){tr.top1 .bdg{animation:none}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute">
 <defs>
@@ -114,8 +121,11 @@ let me=null,waitT,rankT;
 function show(n){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===n));$('fx').style.display=$('modal').style.display='none';clearInterval(rankT);if(n!=='game'){clearInterval(pollT);if(G)G.id=0}
  if(n==='home')$('hello').textContent=me.nick+'님, 한 판 둘까요?';
  if(n==='rank'){drawRank();rankT=setInterval(drawRank,3000)}}
+const badgeOf=r=>r===1?'<span class="bdg" title="1위">👑</span>':r===2?'<span class="bdg" title="2위">🥈</span>':r===3?'<span class="bdg" title="3위">🥉</span>':r<=10?'<span class="bdg" title="TOP 10">⭐</span>':'';
+const badgeEmoji=r=>r===1?'👑 ':r===2?'🥈 ':r===3?'🥉 ':r<=10?'⭐ ':'';
+const rankOfId=id=>{const L=Object.entries(cache.users).sort((a,b)=>b[1].r-a[1].r);const i=L.findIndex(([x])=>x===id);return i<0?99:i+1};
 async function drawRank(){const L=await API.ranking(),t=$('tbl');t.innerHTML='<tr><th>순위<th>닉네임<th>점수<th>승/패/무<th>승률</tr>';
- L.forEach((u,i)=>{const r=t.insertRow();if(me&&u.id===me.id)r.className='me';const n=u.w+u.l+u.d;[i+1,u.nick,u.pts,u.w+'/'+u.l+'/'+u.d,n?Math.round(u.w/n*100)+'%':'-'].forEach(v=>r.insertCell().textContent=v)})}
+ L.forEach((u,i)=>{const r=t.insertRow();if(me&&u.id===me.id)r.classList.add('me');if(i<3)r.classList.add('top'+(i+1));const n=u.w+u.l+u.d;[i+1,u.nick+(i===0?' ✨':''),u.pts,u.w+'/'+u.l+'/'+u.d,n?Math.round(u.w/n*100)+'%':'-'].forEach(v=>r.insertCell().textContent=v);r.cells[0].innerHTML=badgeOf(i+1)+(i+1)})}
 addEventListener('storage',()=>{if($('rank').classList.contains('on'))drawRank()});
 async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');retryPending();checkResume()}catch(e){$('lm').textContent=e}}
 async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp').value,m=$('sm');
@@ -234,7 +244,7 @@ function enterGame(gid){const g=cache.games[gid];if(!g)return;
  const oppName=online?(cache.users[oppId]?cache.users[oppId].nick:oppId):`종파고 (${LV[g.lv][0]}·${PERS[pers]})`;
  G={id:Date.now(),gid,S:START(),lv:g.lv,you,online,local:!online,oppName,pers,hist:[],moves:[],sel:-1,last:null,over:false,taken:{w:[],b:[]},seen:{},n:0,drawAsked:false};
  G.seen[key(G.S)]=1;show('game');
- $('opp').textContent=`${oppName} ${you==='w'?'흑':'백'}`;$('mine').textContent=`${me.nick} ${you==='w'?'백':'흑'}`;
+ $('opp').textContent=`${online?badgeEmoji(rankOfId(oppId)):''}${oppName} ${you==='w'?'흑':'백'}`;$('mine').textContent=`${badgeEmoji(rankOfId(me.id))}${me.nick} ${you==='w'?'백':'흑'}`;
  $('ctl').style.display='';$('after').style.display='none';
  syncGame(g,false);draw();
  clearInterval(pollT);beatAt=0;if(online)pollT=setInterval(pollGame,1500);botTurn()} // 종파고 대국은 로컬 진행이라 폴링하지 않아 KV 읽기를 아낀다

@@ -38,6 +38,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:7px 3px;text-align:right;border-bottom:1px solid var(--line)}
 td:nth-child(2),th:nth-child(2){text-align:left}
 tr.me{color:var(--gold)}
+.bdg{display:inline-block;margin-right:3px;font-size:15px;line-height:1;vertical-align:-2px}
+tr.top1 td{background:linear-gradient(90deg,#ffd7002e,transparent 75%);font-weight:700}
+tr.top1 .bdg{animation:bdgGlow 1.6s ease-in-out infinite}
+@keyframes bdgGlow{0%,100%{filter:drop-shadow(0 0 2px gold);transform:scale(1)}50%{filter:drop-shadow(0 0 8px gold);transform:scale(1.2)}}
+tr.top2 td{background:linear-gradient(90deg,#c0c0c024,transparent 75%)}
+tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
+@media(prefers-reduced-motion:reduce){tr.top1 .bdg{animation:none}}
 .conf{position:fixed;top:-12px;width:8px;height:14px;pointer-events:none;z-index:60;animation:fall 3s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(800deg)}}
 .rain{position:fixed;top:-16px;width:2px;height:18px;border-radius:2px;background:linear-gradient(transparent,#8fc7ff);pointer-events:none;z-index:60;opacity:.75;animation:rainFall 1.15s linear forwards}
@@ -142,6 +149,8 @@ const N=19, KEY='omok-db', DIRS=[[1,0],[0,1],[1,1],[1,-1]];
 const LV=['새내기','초보','입문','공격수','수비수','상급','고수','달인'], LVR=[650,800,900,1000,1050,1175,1325,1475];
 const $=id=>document.getElementById(id), show=(id,v)=>$(id).classList.toggle('hide',!v);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const badgeOf=r=>r===1?'<span class="bdg" title="1위">👑</span>':r===2?'<span class="bdg" title="2위">🥈</span>':r===3?'<span class="bdg" title="3위">🥉</span>':r<=10?'<span class="bdg" title="TOP 10">⭐</span>':'';
+const badgeEmoji=r=>r===1?'👑 ':r===2?'🥈 ':r===3?'🥉 ':r<=10?'⭐ ':'';
 const nameOf=(d,id)=>d.users[id]&&d.users[id].nick?d.users[id].nick:id;
 function norm(v){
   v=v||{}; v.users=v.users||{}; v.q=v.q||{}; v.games=v.games||{};
@@ -414,14 +423,16 @@ function render(){
   show('lobby',!g);show('game',g);show('spin',queued);show('cancel',queued);show('match',!queued);
   $('lobbyText').textContent=queued?'상대를 찾는 중… '+Math.floor((Date.now()-queued)/1000)+'초':'대국 상대를 찾아보세요';
   $('logout').disabled=!!(g&&!g.over);
-  $('rank').innerHTML=Object.entries(d.users).sort((a,b)=>b[1].r-a[1].r||b[1].w-a[1].w).map(([id,u],k)=>{
+  const sortedUsers=Object.entries(d.users).sort((a,b)=>b[1].r-a[1].r||b[1].w-a[1].w);
+  const rankMap={};sortedUsers.forEach(([id],k)=>rankMap[id]=k+1);
+  $('rank').innerHTML=sortedUsers.map(([id,u],k)=>{
     const n=u.w+u.l+u.d;
-    return `<tr class="${id===me?'me':''}"><td>${k+1}</td><td>${esc(nameOf(d,id))} <small>(${id})</small></td><td>${u.r}</td><td>${u.w}</td><td>${u.l}</td><td>${n?Math.round(u.w/n*100):0}%</td></tr>`;
+    return `<tr class="${id===me?'me ':''}${k<3?'top'+(k+1):''}"><td>${badgeOf(k+1)}${k+1}</td><td>${esc(nameOf(d,id))}${k===0?' ✨':''} <small>(${id})</small></td><td>${u.r}</td><td>${u.w}</td><td>${u.l}</td><td>${n?Math.round(u.w/n*100):0}%</td></tr>`;
   }).join('');
   if(!g)return;
   g.p.forEach((id,k)=>{
     const e=$('p'+k);
-    e.textContent=(k?'⚪ 백 ':'⚫ 흑 ')+nameOf(d,id)+(d.users[id]?' ('+d.users[id].r+'점)':' AI · '+LV[g.lv]+' 등급 · '+styleOf(g).name)+(id===me?' · 나':'');
+    e.textContent=(k?'⚪ 백 ':'⚫ 흑 ')+badgeEmoji(rankMap[id])+nameOf(d,id)+(d.users[id]?' ('+d.users[id].r+'점)':' AI · '+LV[g.lv]+' 등급 · '+styleOf(g).name)+(id===me?' · 나':'');
     e.className=!g.over&&g.m.length%2===k?'on':'';
   });
   $('status').textContent=g.over?(g.w<0?'무승부입니다':g.p[g.w]===me?'🎉 승리했습니다!':'패배했습니다. 다시 도전해 보세요.'):myTurn(g)?'내 차례입니다':g.lv===undefined?'상대의 차례입니다':'종파고가 생각 중…';
