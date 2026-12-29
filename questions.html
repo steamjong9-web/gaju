@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>질문 수집함</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:700 19px/1.5 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#2b2440;background:#bfe7ff radial-gradient(#fff 3px,transparent 4px) 0 0/28px 28px;min-height:100dvh;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:640px;margin:auto;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+h1{font-size:34px;text-align:center}
+svg{display:block;width:104px;margin:0 auto -8px;position:relative}
+.box{background:#fff;border:3px solid #2b2440;border-radius:24px;box-shadow:0 7px 0 #2b2440;padding:16px;margin:0 0 18px}
+input,textarea{width:100%;font:inherit;font-size:21px;border:3px solid #2b2440;border-radius:16px;padding:12px;background:#fffdf2;margin:6px 0}
+button{font:inherit;color:inherit;background:#ffd84d;border:3px solid #2b2440;border-radius:16px;box-shadow:0 5px 0 #2b2440;padding:10px 16px;margin:4px 2px 8px;cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #2b2440}
+button:focus-visible,input:focus,textarea:focus{outline:4px solid #7b5cff}
+.big{width:100%;font-size:23px}
+.pink,.on{background:#ff9fc4}.white{background:#fff}
+small{display:block;font-size:15px;color:#645b7d}
+.q p{font-size:22px;margin-bottom:8px}
+.pin{background:#fff3b8}.done{background:#d9f7df}
+#code{font-size:56px;letter-spacing:8px;text-align:center}
+#focus{position:fixed;inset:0;background:#2b2440;color:#fff;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:20px;overflow:auto}
+#focus[hidden]{display:none}
+#focus p{font-size:clamp(28px,7vw,60px);margin:24px 0}
+#focus button{color:#2b2440}
+#toast{position:fixed;left:14px;right:14px;bottom:20px;background:#2b2440;color:#fff;border-radius:16px;padding:12px;text-align:center}
+#toast:empty{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="focus" hidden></div>
+<div id="toast" role="status"></div>
+<script>
+const API='/api/questions';
+const CAT=`<svg viewBox="0 0 100 84" aria-label="검은 고양이"><path d="M14 42L18 4L40 20Q50 17 60 20L82 4L86 42Q92 80 50 80T14 42Z" fill="#2b2440"/><g fill="#ffd84d"><circle cx="35" cy="45" r="9"/><circle cx="65" cy="45" r="9"/></g><g fill="#000"><ellipse cx="35" cy="45" rx="3" ry="7"/><ellipse cx="65" cy="45" rx="3" ry="7"/></g><path d="M45 59h10l-5 6z" fill="#ff9fc4"/></svg>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const device=store.get('qb_device')||(Date.now().toString(36)+Math.random().toString(36).slice(2));
+store.set('qb_device',device);
+let S=null,list=[],unit='',timer,clock,left=0,skip=[],toastT,gen=0;
+
+function toast(m){$('#toast').textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').textContent='',2500)}
+async function call(body){
+  const r=await fetch(body?API:`${API}?code=${S.code}&device=${device}`,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{headers:{'x-teacher-key':S.key||''}});
+  const d=await r.json().catch(()=>({error:'서버에 연결할 수 없어요.'}));
+  if(!r.ok||d.error)throw Error(d.error||'오류가 났어요.');
+  return d;
+}
+async function act(action,extra={}){
+  try{const d=await call({action,code:S.code,key:S.key,device,...extra});await load();return d}
+  catch(e){toast(e.message)}
+}
+
+function home(){
+  S=null;gen++;clearTimeout(timer);
+  const saved=store.get('qb_teacher');
+  $('#app').innerHTML=`${CAT}<div class="box"><h1>질문 수집함</h1><small>이름 없이 편하게 물어보세요.</small>
+  <input id="in" inputmode="numeric" maxlength="4" placeholder="방 코드 4자리" aria-label="방 코드"><button class="big" id="join">들어가기</button></div>
+  <div class="box"><b>선생님</b><input id="u" maxlength="30" placeholder="단원 이름 (예: 제조 기술)" aria-label="단원 이름">
+  <button class="big pink" id="make">새 방 만들기</button>${saved?`<button class="big white" id="back">이전 방 ${esc(saved.code)} 열기</button>`:''}</div>`;
+  $('#join').onclick=()=>enter({code:$('#in').value.trim()});
+  $('#make').onclick=async()=>{try{const d=await call({action:'create',unit:$('#u').value});store.set('qb_teacher',d);enter(d)}catch(e){toast(e.message)}};
+  if(saved)$('#back').onclick=()=>enter(saved);
+}
+
+async function enter(room){
+  if(!/^\d{4}$/.test(room.code))return toast('숫자 4자리를 써 주세요.');
+  S=room;list=[];
+  try{const d=await call();list=d.list;unit=d.unit}catch(e){S=null;return toast(e.message)}
+  const T=!!S.key;
+  $('#app').innerHTML=(T?`<div class="box"><small>학생에게 알려 줄 방 코드</small><div id="code">${S.code}</div>
+  <input id="u" maxlength="30" value="${esc(unit)}" aria-label="단원 이름"><button id="setu">단원 바꾸기</button>
+  <button class="pink" id="three">수업 끝 3분</button><button class="white" id="copy">FAQ 복사</button><button class="white" id="down">FAQ 저장</button></div>`
+  :`${CAT}<div class="box"><small>방 ${S.code}, 지금 단원: <span id="un"></span></small>
+  <textarea id="t" rows="3" maxlength="200" placeholder="궁금한 것을 써 주세요" aria-label="질문"></textarea>
+  <small>내 이름, 친구 이름, 학번, 전화번호는 쓰지 않아요.</small><button class="big" id="send">익명으로 보내기</button></div>`)
+  +`<div id="list"></div><button class="white" id="out">처음으로</button>`;
+  $('#out').onclick=home;
+  if(T){
+    $('#setu').onclick=async()=>{if(await act('unit',{unit:$('#u').value}))toast('이제부터 새 질문은 이 단원에 모여요.')};
+    $('#three').onclick=start3;
+    $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(faq());toast('FAQ를 복사했어요.')}catch{toast('복사가 안 돼요. FAQ 저장을 눌러 주세요.')}};
+    $('#down').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+faq()],{type:'text/plain'}));a.download=`FAQ_${S.code}.txt`;a.click()};
+  }else $('#send').onclick=async()=>{const b=$('#send');b.disabled=true;if(await act('ask',{text:$('#t').value})){$('#t').value='';toast('질문을 보냈어요.')}b.disabled=false};
+  draw();poll(++gen);
+}
+
+function poll(g){
+  clearTimeout(timer);
+  timer=setTimeout(async()=>{if(!document.hidden)await load();if(g===gen)poll(g)},S.key?3000:7000);
+}
+async function load(){
+  const room=S;if(!room)return;
+  try{const d=await call();if(S!==room)return;list=d.list;unit=d.unit;draw()}catch(e){toast(e.message)}
+}
+
+function draw(){
+  if($('#un'))$('#un').textContent=unit;
+  const T=!!S.key;
+  $('#list').innerHTML=list.map(q=>`<div class="box q ${q.done?'done':q.pinned?'pin':''}">
+  <small>${esc(q.unit)}${q.mine&&!T?', 내 질문':''}${q.pinned?', 📌 고정':''}, ${q.deleted?'선생님이 지웠어요':q.done?'✅ 답변완료':'기다리는 중'}</small><p>${esc(q.text)}</p>
+  ${q.deleted?'':T?`<b>♥ ${q.likes}</b> <button data-id="${q.id}" data-f="pinned">${q.pinned?'고정 풀기':'고정'}</button><button data-id="${q.id}" data-f="done">${q.done?'완료 취소':'답변완료'}</button><button class="white" data-id="${q.id}" data-f="deleted">삭제</button>`
+  :`<button class="${q.liked?'on':'white'}" data-id="${q.id}" data-f="like">♥ 나도 궁금해 ${q.likes}</button>`}</div>`).join('')||'<div class="box">아직 질문이 없어요. 🐈‍⬛</div>';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-f]');if(!b)return;
+  const id=+b.dataset.id,f=b.dataset.f,q=list.find(x=>x.id===id);if(!q)return;
+  if(f==='like')return act('like',{id});
+  if(f==='deleted'&&!confirm('이 질문을 지울까요?'))return;
+  act('state',{id,field:f,value:!q[f]});
+});
+
+function faq(){
+  const g={};
+  list.filter(q=>q.done).forEach(q=>(g[q.unit]??=[]).push(q));
+  return Object.entries(g).map(([u,a])=>`[${u}]\n`+a.map((q,i)=>`Q${i+1}. ${q.text}\nA. `).join('\n\n')).join('\n\n')||'답변완료한 질문이 아직 없어요.';
+}
+
+function start3(){
+  left=180;skip=[];clearInterval(clock);
+  $('#focus').hidden=false;
+  $('#focus').innerHTML=`<h1 id="time"></h1><p id="fq"></p><div><button id="ok">답변완료</button><button id="next">다음 질문</button><button class="white" id="close">닫기</button></div>`;
+  let cur;
+  const show=()=>{
+    const wait=list.filter(q=>!q.done);
+    let rest=wait.filter(q=>!skip.includes(q.id));
+    if(!rest.length){skip=[];rest=wait}
+    cur=rest.find(q=>q.id===cur?.id)||rest[0];
+    $('#fq').textContent=left<=0?'3분 끝! 남은 질문은 다음 시간에 만나요 🐈‍⬛':cur?cur.text:'모든 질문에 답했어요 🎉';
+    $('#time').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+  };
+  $('#next').onclick=()=>{if(cur)skip.push(cur.id);cur=null;show()};
+  $('#ok').onclick=async()=>{if(cur){await act('state',{id:cur.id,field:'done',value:true});cur=null;show()}};
+  $('#close').onclick=()=>{clearInterval(clock);$('#focus').hidden=true};
+  show();clock=setInterval(()=>{if(left>0)left--;show()},1000);
+}
+home();
+</script>
+</body>
+</html>
