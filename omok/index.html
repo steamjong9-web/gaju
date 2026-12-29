@@ -45,6 +45,11 @@ tr.top1 .bdg{animation:bdgGlow 1.6s ease-in-out infinite}
 tr.top2 td{background:linear-gradient(90deg,#c0c0c024,transparent 75%)}
 tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
 @media(prefers-reduced-motion:reduce){tr.top1 .bdg{animation:none}}
+.congrats{margin:12px auto;max-width:520px;padding:16px 18px;border:2px solid #ffd70088;border-radius:16px;background:linear-gradient(135deg,#ffd70026,#ff8c0022);text-align:center;box-shadow:0 0 18px #ffd70033}
+.congrats .ct{font-size:20px;font-weight:800;margin:2px 0 6px}
+.congrats .cq{font-style:italic;margin:8px 0 2px;line-height:1.5}
+.congrats .ca{font-size:13px;opacity:.8;margin:0 0 10px}
+.congrats button{padding:6px 18px;border-radius:999px}
 .conf{position:fixed;top:-12px;width:8px;height:14px;pointer-events:none;z-index:60;animation:fall 3s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(800deg)}}
 .rain{position:fixed;top:-16px;width:2px;height:18px;border-radius:2px;background:linear-gradient(transparent,#8fc7ff);pointer-events:none;z-index:60;opacity:.75;animation:rainFall 1.15s linear forwards}
@@ -118,6 +123,7 @@ body.login-bg #auth,body.login-bg #signup{background:rgba(17,25,35,.82);backdrop
   <section>
     <div id="lobby" class="panel">
       <h2 id="lobbyText">대국 상대를 찾아보세요</h2>
+      <div id="congrats" class="congrats hide"></div>
       <div id="resume" class="hide"><p id="resumeText"></p><div class="row"><button id="resumeYes" class="main-btn">이어두기</button><button id="resumeNo">새 대국 시작</button></div></div>
       <div id="spin" class="spin hide"><i></i><i></i></div>
       <div class="row">
@@ -363,7 +369,28 @@ async function auth(join){
   sessionStorage.setItem('omok-me',id);$('pw').value='';$('pw2').value='';$('pw3').value='';say('');signupMode=false;enter();
 }
 const openGame=()=>Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me));
-function enter(){gid=null;render();checkResume()}
+const QUOTES=[
+['천재는 1%의 영감과 99%의 노력으로 이루어진다.','토머스 에디슨'],
+['인생은 자전거를 타는 것과 같다. 균형을 잡으려면 계속 움직여야 한다.','알베르트 아인슈타인'],
+['불가능해 보이기 전까지는 언제나 불가능해 보인다.','넬슨 만델라'],
+['쏘지 않은 슛은 100% 빗나간다.','웨인 그레츠키'],
+['신에게는 아직 열두 척의 배가 있사옵니다.','이순신'],
+['나는 인생에서 계속 실패를 거듭했다. 그것이 내가 성공한 이유다.','마이클 조던'],
+['승리는 가장 끈기 있는 사람에게 돌아간다.','나폴레옹 보나파르트'],
+['할 수 있다고 믿든 할 수 없다고 믿든, 믿는 대로 된다.','헨리 포드']];
+function showCongrats(rank,nick){
+ if(!rank||rank>10)return;
+ const today=new Date(),key='omok-congrats-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+'-'+me;
+ try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+ const day=Math.floor((today-new Date(today.getFullYear(),0,0))/864e5);
+ const q=QUOTES[(day+rank+0)%QUOTES.length];
+ const title=rank===1?'👑 챔피언! 현재 1위예요':rank===2?'🥈 현재 2위예요!':rank===3?'🥉 현재 3위예요!':'⭐ TOP 10 · 현재 '+rank+'위예요!';
+ const box=$('congrats');if(!box)return;
+ box.innerHTML='<div class="ct">'+title+'</div><div>축하해요, '+esc(nick)+'님! 멋진 실력이에요. 🎉</div><p class="cq">“'+q[0]+'”</p><p class="ca">— '+q[1]+'</p><button onclick="document.getElementById(\'congrats\').style.display=\'none\'">고마워요!</button>';
+ box.classList.remove('hide');box.style.display='';
+}
+let myRank=99;
+function enter(){gid=null;render();checkResume();showCongrats(myRank,nameOf(Store.get(),me))}
 function checkResume(){
   const g=openGame(),box=$('resume');
   if(!g||gid){box.classList.add('hide');return}
@@ -424,7 +451,7 @@ function render(){
   $('lobbyText').textContent=queued?'상대를 찾는 중… '+Math.floor((Date.now()-queued)/1000)+'초':'대국 상대를 찾아보세요';
   $('logout').disabled=!!(g&&!g.over);
   const sortedUsers=Object.entries(d.users).sort((a,b)=>b[1].r-a[1].r||b[1].w-a[1].w);
-  const rankMap={};sortedUsers.forEach(([id],k)=>rankMap[id]=k+1);
+  const rankMap={};sortedUsers.forEach(([id],k)=>rankMap[id]=k+1);myRank=rankMap[me]||99;
   $('rank').innerHTML=sortedUsers.map(([id,u],k)=>{
     const n=u.w+u.l+u.d;
     return `<tr class="${id===me?'me ':''}${k<3?'top'+(k+1):''}"><td>${badgeOf(k+1)}${k+1}</td><td>${esc(nameOf(d,id))}${k===0?' ✨':''} <small>(${id})</small></td><td>${u.r}</td><td>${u.w}</td><td>${u.l}</td><td>${n?Math.round(u.w/n*100):0}%</td></tr>`;

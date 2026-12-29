@@ -63,6 +63,11 @@ tr.top1 .bdg{animation:bdgGlow 1.6s ease-in-out infinite}
 tr.top2 td{background:linear-gradient(90deg,#c0c0c024,transparent 75%)}
 tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
 @media(prefers-reduced-motion:reduce){tr.top1 .bdg{animation:none}}
+.congrats{margin:12px auto;max-width:520px;padding:16px 18px;border:2px solid #ffd70088;border-radius:16px;background:linear-gradient(135deg,#ffd70026,#ff8c0022);text-align:center;box-shadow:0 0 18px #ffd70033}
+.congrats .ct{font-size:20px;font-weight:800;margin:2px 0 6px}
+.congrats .cq{font-style:italic;margin:8px 0 2px;line-height:1.5}
+.congrats .ca{font-size:13px;opacity:.8;margin:0 0 10px}
+.congrats button{padding:6px 18px;border-radius:999px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute">
 <defs>
@@ -83,7 +88,7 @@ tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
 
 <section id="signup" class="screen"><h1>회원가입</h1><div class="card"><input id="si" inputmode="numeric" maxlength="5" placeholder="학번 5자리"><input id="sn" maxlength="10" placeholder="닉네임 (실명 쓰지 않기)"><input id="sp" type="password" placeholder="비밀번호 (4자 이상)"><input id="sp2" type="password" placeholder="비밀번호 확인"><p class="msg" id="sm"></p><button onclick="doSignup()">가입하기</button><button class="sub" onclick="show('login')">돌아가기</button></div></section>
 
-<section id="home" class="screen"><h1>종파고 체스교실</h1><div class="hero"><div class="board deco"></div></div><p id="hello"></p>
+<section id="home" class="screen"><h1>종파고 체스교실</h1><div class="hero"><div class="board deco"></div></div><p id="hello"></p><div id="congrats" class="congrats" style="display:none"></div>
 <div class="card"><button onclick="match()">랜덤 매칭</button><button onclick="start()">종파고와 대국</button><button class="sub" onclick="show('rank')">실시간 랭킹</button><button class="sub" onclick="doLogout()">로그아웃</button></div></section>
 
 <section id="wait" class="screen"><h1>상대를 찾는 중</h1><div class="spin"></div><p id="wt"></p><button class="sub" onclick="cancelMatch()">취소</button></section>
@@ -124,10 +129,32 @@ function show(n){document.querySelectorAll('.screen').forEach(e=>e.classList.tog
 const badgeOf=r=>r===1?'<span class="bdg" title="1위">👑</span>':r===2?'<span class="bdg" title="2위">🥈</span>':r===3?'<span class="bdg" title="3위">🥉</span>':r<=10?'<span class="bdg" title="TOP 10">⭐</span>':'';
 const badgeEmoji=r=>r===1?'👑 ':r===2?'🥈 ':r===3?'🥉 ':r<=10?'⭐ ':'';
 const rankOfId=id=>{const L=Object.entries(cache.users).sort((a,b)=>b[1].r-a[1].r);const i=L.findIndex(([x])=>x===id);return i<0?99:i+1};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QUOTES=[
+['천재는 1%의 영감과 99%의 노력으로 이루어진다.','토머스 에디슨'],
+['인생은 자전거를 타는 것과 같다. 균형을 잡으려면 계속 움직여야 한다.','알베르트 아인슈타인'],
+['불가능해 보이기 전까지는 언제나 불가능해 보인다.','넬슨 만델라'],
+['쏘지 않은 슛은 100% 빗나간다.','웨인 그레츠키'],
+['신에게는 아직 열두 척의 배가 있사옵니다.','이순신'],
+['나는 인생에서 계속 실패를 거듭했다. 그것이 내가 성공한 이유다.','마이클 조던'],
+['승리는 가장 끈기 있는 사람에게 돌아간다.','나폴레옹 보나파르트'],
+['할 수 있다고 믿든 할 수 없다고 믿든, 믿는 대로 된다.','헨리 포드']];
+function showCongrats(rank,nick){
+ if(!rank||rank>10)return;
+ const today=new Date(),key='chess-congrats-'+today.getFullYear()+'-'+(today.getMonth()+1)+'-'+today.getDate()+'-'+me.id;
+ try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+ const day=Math.floor((today-new Date(today.getFullYear(),0,0))/864e5);
+ const q=QUOTES[(day+rank+3)%QUOTES.length];
+ const title=rank===1?'👑 챔피언! 현재 1위예요':rank===2?'🥈 현재 2위예요!':rank===3?'🥉 현재 3위예요!':'⭐ TOP 10 · 현재 '+rank+'위예요!';
+ const box=$('congrats');if(!box)return;
+ box.innerHTML='<div class="ct">'+title+'</div><div>축하해요, '+esc(nick)+'님! 멋진 실력이에요. 🎉</div><p class="cq">“'+q[0]+'”</p><p class="ca">— '+q[1]+'</p><button onclick="document.getElementById(\'congrats\').style.display=\'none\'">고마워요!</button>';
+ box.classList.remove('hide');box.style.display='';
+}
+async function maybeCongrats(){try{await api('state');showCongrats(rankOfId(me.id),me.nick)}catch(e){}}
 async function drawRank(){const L=await API.ranking(),t=$('tbl');t.innerHTML='<tr><th>순위<th>닉네임<th>점수<th>승/패/무<th>승률</tr>';
  L.forEach((u,i)=>{const r=t.insertRow();if(me&&u.id===me.id)r.classList.add('me');if(i<3)r.classList.add('top'+(i+1));const n=u.w+u.l+u.d;[i+1,u.nick+(i===0?' ✨':''),u.pts,u.w+'/'+u.l+'/'+u.d,n?Math.round(u.w/n*100)+'%':'-'].forEach(v=>r.insertCell().textContent=v);r.cells[0].innerHTML=badgeOf(i+1)+(i+1)})}
 addEventListener('storage',()=>{if($('rank').classList.contains('on'))drawRank()});
-async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');retryPending();checkResume()}catch(e){$('lm').textContent=e}}
+async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');retryPending();checkResume();maybeCongrats()}catch(e){$('lm').textContent=e}}
 async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp').value,m=$('sm');
  if(!/^\d{5}$/.test(id))return m.textContent='학번은 숫자 5자리입니다.';
  if(n.length<2)return m.textContent='닉네임은 2자 이상입니다.';
@@ -317,5 +344,5 @@ async function end(r,why){if(G.over)return;G.over=true;clearInterval(pollT);G.se
 (async()=>{const id=sessionStorage.getItem('chess-me');
  if(id&&sessionStorage.getItem('chess-token')){me={id,nick:id};loginAt=Date.now();
   const j=await api('state');const u=cache.users[id];
-  if(j.ok&&u){me.nick=u.nick;show('home');checkResume()}else{me=null;show('login')}}})();
+  if(j.ok&&u){me.nick=u.nick;show('home');checkResume();maybeCongrats()}else{me=null;show('login')}}})();
 </script></body></html>
