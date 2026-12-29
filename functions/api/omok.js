@@ -2,7 +2,7 @@
 // POST /api/omok {a, me, token, ...}  상태 조회(state)는 읽기만 해 KV 쓰기를 아낀다.
 const json=(o,s=200)=>Response.json(o,{status:s,headers:{"cache-control":"no-store","access-control-allow-origin":"*"}});
 export async function onRequestOptions(){return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type","access-control-max-age":"86400"}})}
-const KEY="omok:db", N=19, DIRS=[[1,0],[0,1],[1,1],[1,-1]], LVR=[800,950,1150,1350];
+const KEY="omok:db", N=19, DIRS=[[1,0],[0,1],[1,1],[1,-1]], LVR=[650,800,900,1000,1050,1175,1325,1475];
 const norm=v=>{v=v||{};v.users=v.users||{};v.q=v.q||{};v.games=v.games||{};v.sessions=v.sessions||{};return v};
 async function load(env){return norm(JSON.parse(await env.COUNTER.get(KEY)||"null"))}
 async function save(env,d){await env.COUNTER.put(KEY,JSON.stringify(d))}
@@ -115,7 +115,8 @@ export async function onRequestPost({env,request}){
         if(other){delete d.q[other];delete d.q[me];gid=newGame(d,me,other);dirty=true}
         else if(q.a==="match"){d.q[me]=Date.now();dirty=true}
         else if(Date.now()-Number(q.queued||0)>=Number(q.wait||15000)){
-          delete d.q[me];gid=newGame(d,me,"종파고",Math.random()*4|0);dirty=true;
+          delete d.q[me];const roll=Math.random()*100,lv=roll<10?0:roll<25?1:roll<42?2:roll<57?3:roll<72?4:roll<86?5:roll<95?6:7; // 약한 등급부터 달인까지, 극단은 드물게
+          gid=newGame(d,me,"종파고",lv);dirty=true;
         }else if(!d.q[me]){d.q[me]=Date.now();dirty=true}
         // 대기 중 새로고침(heartbeat)은 쓰지 않는다. 큐 만료 15초 > 대기 최대 30초이므로
         // 30초 대기 시 상대가 늦게 오면 큐가 사라질 수 있어, 10초마다만 갱신한다.
@@ -145,8 +146,6 @@ export async function onRequestPost({env,request}){
         while(n>=0&&n%2!==k)n--;
         if(n>=0){g.m.length=n;dirty=true}
       }
-    }else if(q.a==="reset"){
-      const u=d.users[me];d.users[me]={salt:u.salt,hash:u.hash,nick:u.nick||'',r:1000,w:0,l:0,d:0};dirty=true;
     }else if(q.a==="cancel"){
       if(d.q[me]){delete d.q[me];dirty=true}
     }else if(q.a==="logout"){

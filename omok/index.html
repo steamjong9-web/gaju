@@ -131,7 +131,6 @@ body.login-bg #auth,body.login-bg #signup{background:rgba(17,25,35,.82);backdrop
   <aside class="panel">
     <h2>실시간 랭킹</h2>
     <table><thead><tr><th>#</th><th>닉네임 (학번)</th><th>점수</th><th>승</th><th>패</th><th>승률</th></tr></thead><tbody id="rank"></tbody></table>
-    <div class="row"><button id="reset">내 전적 초기화</button></div>
   </aside>
 </div>
 </main>
@@ -139,7 +138,7 @@ body.login-bg #auth,body.login-bg #signup{background:rgba(17,25,35,.82);backdrop
 <script>
 'use strict';
 const N=19, KEY='omok-db', DIRS=[[1,0],[0,1],[1,1],[1,-1]];
-const LV=['초보','중수','상급','고수'], LVR=[800,950,1150,1350];
+const LV=['새내기','초보','입문','공격수','수비수','상급','고수','달인'], LVR=[650,800,900,1000,1050,1175,1325,1475];
 const $=id=>document.getElementById(id), show=(id,v)=>$(id).classList.toggle('hide',!v);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nameOf=(d,id)=>d.users[id]&&d.users[id].nick?d.users[id].nick:id;
@@ -206,26 +205,45 @@ function cands(b){
   }
   return r.length?r:[180];
 }
+// 종파고 등급별 성향: 공격/수비 비중, 실수율, 후보 폭, 응수 검토 깊이가 모두 다르다.
+const BOT=[
+  {atk:.72,def:.12,pool:14,random:.34,blunder:.20,win:.72,block:.34,look:0,reply:0},   // 새내기: 자주 엉뚱한 수, 4목도 자주 놓침
+  {atk:.88,def:.34,pool:9, random:.18,blunder:.09,win:.90,block:.62,look:0,reply:0},   // 초보: 공격만 보고 수비가 약함
+  {atk:1.00,def:.56,pool:6, random:.09,blunder:.035,win:1, block:.82,look:0,reply:0},  // 입문: 열린 3을 가끔 놓침
+  {atk:1.28,def:.62,pool:4, random:.04,blunder:.012,win:1, block:.96,look:1,reply:.22},// 공격수: 자기 줄 만들기를 우선
+  {atk:.92,def:1.28,pool:4, random:.03,blunder:.008,win:1, block:1,  look:1,reply:.34},// 수비수: 상대 위협 차단을 우선
+  {atk:1.10,def:.94,pool:2, random:.015,blunder:0,  win:1, block:1,  look:1,reply:.48},// 상급: 상대 최선 응수 검토
+  {atk:1.14,def:1.08,pool:1,random:0,  blunder:0,  win:1, block:1,  look:1,reply:.66},// 고수: 쌍위협과 응수까지 계산
+  {atk:1.16,def:1.12,pool:1,random:0,  blunder:0,  win:1, block:1,  look:1,reply:.84} // 달인: 더 많은 후보와 상대 응수를 검토
+];
 function botMove(b,c,lv){
-  const miss=lv===0&&Math.random()<.2;
-  const list=cands(b).map(i=>{
+  const p=BOT[Math.max(0,Math.min(BOT.length-1,lv|0))];
+  let list=cands(b).map(i=>{
     const a=evalAt(b,i,c),d=evalAt(b,i,3-c);
-    return{i,a,d,s:a*1.1+d*[.6,.8,1,1][lv]*(miss?.1:1)-Math.abs(i%N-9)-Math.abs((i/N|0)-9)};
+    return{i,a,d,s:a*p.atk+d*p.def-Math.abs(i%N-9)-Math.abs((i/N|0)-9)};
   });
-  const must=list.find(m=>m.a>=1e7)||list.find(m=>m.d>=1e7); // 승리 수, 4목 막기는 모든 등급 필수
-  if(must)return must.i;
-  list.sort((p,q)=>q.s-p.s);
-  if(lv<2){
-    const pool=list.slice(0,lv?3:5).filter(m=>m.s>=list[0].s*(lv?.7:.3));
-    return (pool[Math.random()*pool.length|0]||list[0]).i;
+  const win=list.find(m=>m.a>=1e7), block=list.find(m=>m.d>=1e7);
+  if(win){if(Math.random()<p.win)return win.i;list=list.filter(m=>m.a<1e7)}       // 약한 등급은 이기는 수도 가끔 놓친다
+  if(block){if(Math.random()<p.block)return block.i;list=list.filter(m=>m.d<1e7)} // 약한 등급은 4목 수비도 자주 놓친다
+  list.sort((x,y)=>y.s-x.s);
+  if(Math.random()<p.blunder){ // 엉뚱한 수: 상위 후보를 피해 돌 근처 아무 곳에 둔다
+    const rest=list.slice(Math.min(8,list.length-1));
+    return rest[Math.random()*rest.length|0].i;
   }
-  if(lv===2||list[0].s>=1e5)return list[0].i;
-  let best=list[0].i,bv=-Infinity; // 고수: 상대의 최선 응수까지 검토
-  for(const m of list.slice(0,10)){
+  if(!p.look){
+    const pool=list.slice(0,p.pool).filter(m=>m.s>=list[0].s*(lv<2?.18:.45));
+    if(Math.random()<p.random)return (pool[Math.random()*pool.length|0]||list[0]).i;
+    return list[0].i;
+  }
+  // 상급 이상: 내 수를 둔 뒤 상대가 만들 수 있는 가장 큰 위협을 빼고 고른다.
+  let best=list[0].i,bv=-Infinity;
+  const top=lv>=7?14:lv>=6?11:lv>=5?9:7;
+  for(const m of list.slice(0,top)){
     b[m.i]=c;
-    const reply=Math.max(...cands(b).map(j=>evalAt(b,j,3-c)));
+    const replies=cands(b).map(j=>({j,v:evalAt(b,j,3-c)*1.05+evalAt(b,j,c)*.55}))
+      .sort((x,y)=>y.v-x.v);
+    let v=m.s-(replies[0]?replies[0].v:0)*p.reply;
     b[m.i]=0;
-    const v=m.s-reply*.5;
     if(v>bv){bv=v;best=m.i}
   }
   return best;
@@ -325,7 +343,7 @@ function render(){
   document.body.classList.toggle('playing',!!g);
   show('lobby',!g);show('game',g);show('spin',queued);show('cancel',queued);show('match',!queued);
   $('lobbyText').textContent=queued?'상대를 찾는 중… '+Math.floor((Date.now()-queued)/1000)+'초':'대국 상대를 찾아보세요';
-  $('logout').disabled=!!(g&&!g.over);$('reset').disabled=!!(queued||g&&!g.over);
+  $('logout').disabled=!!(g&&!g.over);
   $('rank').innerHTML=Object.entries(d.users).sort((a,b)=>b[1].r-a[1].r||b[1].w-a[1].w).map(([id,u],k)=>{
     const n=u.w+u.l+u.d;
     return `<tr class="${id===me?'me':''}"><td>${k+1}</td><td>${esc(nameOf(d,id))} <small>(${id})</small></td><td>${u.r}</td><td>${u.w}</td><td>${u.l}</td><td>${n?Math.round(u.w/n*100):0}%</td></tr>`;
@@ -478,10 +496,6 @@ $('resign').onclick=async()=>{
     await Store.api('resign',{gid});
 };
 $('undo').onclick=()=>Store.api('undo',{gid});
-$('reset').onclick=async()=>{
-  if(confirm('내 점수와 승패 기록을 초기화할까요?'))
-    await Store.api('reset');
-};
 $('logout').onclick=async()=>{
   await Store.api('logout');
   queued=0;gid=null;me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token');render();
