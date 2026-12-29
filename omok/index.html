@@ -162,7 +162,7 @@ const Store={
     // 가입 직후에는 서버 저장 전파가 늦어 옛 상태(내 계정 없음)가 올 수 있다.
     // 로그인 후 90초 안에는 그런 응답으로 로그아웃시키지 않고 다음 조회에서 다시 받는다.
     const grace=Date.now()-loginAt<90000;
-    if(j.state&&!(grace&&me&&this.cache.users[me]&&!j.state.users[me]))this.cache=norm(j.state);
+    if(j.state&&!(grace&&me&&this.cache.users[me]&&!j.state.users[me])){const local=Object.values(this.cache.games).filter(g=>g.local);this.cache=norm(j.state);for(const g of local)this.cache.games[g.id]=g} // 로컬 종파고 대국은 서버 상태에 없어 덮어쓰면 로비로 튕긴다
     if(j.token)sessionStorage.setItem('omok-token',j.token);
     if(j.auth&&me&&!grace){me=null;sessionStorage.removeItem('omok-me');sessionStorage.removeItem('omok-token')}
     if(this.cb)this.cb();
@@ -379,7 +379,7 @@ async function tick(){
     if(queued){
       const j=await Store.api('tickQueue',{queued,wait:$('wait').value*1000});
       if(j.gid&&queued){gid=j.gid;queued=0}
-      else if(j.bot&&queued){queued=0;Store.api('cancel');enterLocalBot(j.lv)}
+      else if(j.bot&&queued){queued=0;enterLocalBot(j.lv)} // 서버가 이미 대기열에서 뺐다. cancel 응답이 로컬 대국을 덮으면 안 된다
     }else{
       const g=game();
       if(g&&!g.over&&g.lv===undefined)await Store.api('heartbeat',{gid});
