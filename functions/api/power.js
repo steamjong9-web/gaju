@@ -1,4 +1,5 @@
-// 홈페이지·게임 켜기/끄기 상태 (KV COUNTER 네임스페이스 재사용)
+// 홈페이지·게임 켜기/끄기 상태 (D1 jong9-games의 store 테이블 사용)
+// KV는 무료 쓰기 하루 1,000회를 다 쓰면 put이 예외를 던져 토글이 실패했다(2026-12-29).
 // GET  /api/power?target=home|mil|reboot        -> { on: boolean }
 // POST /api/power {password, target}     -> 비밀번호가 맞으면 해당 대상 상태를 뒤집고 { on } 반환
 const KEYS = { home: "site:on", mil: "site:on:mil", reboot: "site:on:reboot" };
@@ -26,6 +27,25 @@ const json = (o, status = 200) =>
     "access-control-allow-origin": "*",
   } });
 
+// D1 우선, 없으면 예전 KV 값을 읽기만 한다(쓰기는 D1에만).
+async function readVal(env, key) {
+  if (env.DB) {
+    const r = await env.DB.prepare("SELECT v FROM store WHERE k=?1").bind(key).first();
+    if (r) return r.v;
+  }
+  if (env.COUNTER) {
+    try { return await env.COUNTER.get(key); } catch { return null; }
+  }
+  return null;
+}
+async function writeVal(env, key, v) {
+  await env.DB.prepare("INSERT INTO store(k,v) VALUES(?1,?2) ON CONFLICT(k) DO UPDATE SET v=?2")
+    .bind(key, v).run();
+}
+async function deleteVal(env, key) {
+  await env.DB.prepare("DELETE FROM store WHERE k=?1").bind(key).run();
+}
+
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: {
     "access-control-allow-origin": "*",
@@ -36,17 +56,22 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet({ env, request }) {
-  if (!env.COUNTER) return json({ on: true });
   const target = new URL(request.url).searchParams.get("target");
-  const v = await env.COUNTER.get(keyOf(target));
+  const v = await readVal(env, keyOf(target));
   return json({ on: v !== "0" });
 }
 
 export async function onRequestPost({ env, request }) {
-  if (!env.COUNTER) return json({ error: "no-store" }, 503);
+  if (!env.DB) return json({ error: "no-store" }, 503);
   let body = {};
   try { body = await request.json(); } catch {}
-  const fails = parseInt((await env.COUNTER.get(FAIL_KEY)) || "0", 10) || 0;
+  // 실패 횟수는 "횟수:만료시각"으로 저장해 10분 뒤 자동 초기화 (KV TTL 대체)
+  const rawFail = await readVal(env, FAIL_KEY);
+  let fails = 0;
+  if (rawFail) {
+    const [n, exp] = String(rawFail).split(":");
+    if (!exp || Number(exp) > Date.now()) fails = parseInt(n, 10) || 0;
+  }
   if (fails >= 10) return json({ error: "locked" }, 429);
   let ok = false;
   try {
@@ -55,13 +80,13 @@ export async function onRequestPost({ env, request }) {
     return json({ error: "verify-failed" }, 500);
   }
   if (!ok) {
-    await env.COUNTER.put(FAIL_KEY, String(fails + 1), { expirationTtl: 600 });
+    await writeVal(env, FAIL_KEY, (fails + 1) + ":" + (Date.now() + 600000));
     return json({ error: "bad-password" }, 401);
   }
-  await env.COUNTER.delete(FAIL_KEY);
+  await deleteVal(env, FAIL_KEY);
   const key = keyOf(body.target);
-  const cur = await env.COUNTER.get(key);
+  const cur = await readVal(env, key);
   const on = cur === "0"; // 꺼져 있었으면 켜고, 아니면 끈다
-  await env.COUNTER.put(key, on ? "1" : "0");
+  await writeVal(env, key, on ? "1" : "0");
   return json({ on });
 }
