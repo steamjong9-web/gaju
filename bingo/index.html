@@ -4,84 +4,118 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>단빙고단빙고</title>
-<meta name="description" content="주제가 엄청 다양한 빙고 게임. 혼자서도, 교실에서 친구들과도!">
+<meta name="description" content="주제가 엄청 다양한 빙고 게임. 혼자서도, 친구들과 방 만들어서도!">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--ink:#22223b;--bg:#fff7e6;--card:#fff;--pink:#ff5d8f;--yellow:#ffc53d;--mint:#2ec4b6;--blue:#4361ee;--purple:#8338ec;--orange:#fb8500}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
-body{min-height:100dvh;background-image:radial-gradient(circle at 12% 8%,#ffe3ec 0 90px,transparent 91px),radial-gradient(circle at 88% 14%,#d8f3dc 0 110px,transparent 111px),radial-gradient(circle at 90% 88%,#caf0f8 0 100px,transparent 101px),radial-gradient(circle at 6% 92%,#fff3b0 0 90px,transparent 91px)}
+:root{--ink:#22223b;--pink:#ff5d8f;--yellow:#ffc53d;--mint:#2ec4b6;--blue:#4361ee;--purple:#8338ec;--orange:#fb8500;--theme:#ff5d8f;--theme2:#ffc53d}
+html,body{margin:0;padding:0;color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+body{min-height:100dvh;background:linear-gradient(160deg,#ffe3ec,#fff7e6 35%,#d8f3dc 70%,#caf0f8);background-size:220% 220%;animation:bgmove 16s ease-in-out infinite alternate}
+@keyframes bgmove{from{background-position:0% 0%}to{background-position:100% 100%}}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
-h1{margin:6px 0 2px;text-align:center;font-size:clamp(34px,9vw,54px);letter-spacing:-1px}
+h1{margin:2px 0;text-align:center;font-size:clamp(40px,11vw,64px);letter-spacing:-2px;text-shadow:0 3px 0 #fff,0 6px 14px rgba(34,34,59,.25)}
+h1 span{display:inline-block;animation:bob 1.6s ease-in-out infinite}
+h1 span:nth-child(2){animation-delay:.12s}h1 span:nth-child(3){animation-delay:.24s}h1 span:nth-child(4){animation-delay:.36s}h1 span:nth-child(5){animation-delay:.48s}h1 span:nth-child(6){animation-delay:.6s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
 h1 .c1{color:var(--pink)}h1 .c2{color:var(--orange)}h1 .c3{color:var(--mint)}h1 .c4{color:var(--blue)}h1 .c5{color:var(--purple)}
-.sub{text-align:center;margin:0 0 14px;color:#5a5a72;font-weight:700}
-.cat{text-align:center;font-size:30px;line-height:1}
+.sub{text-align:center;margin:0 0 12px;color:#5a5a72;font-weight:800}
+.cat{text-align:center;font-size:38px;line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25));animation:catbob 2.2s ease-in-out infinite}
+@keyframes catbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) rotate(-3deg)}}
+#mute{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:60;border:3px solid var(--ink);background:#fff;border-radius:999px;width:46px;height:46px;font-size:20px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
 .tabs button{border:3px solid var(--ink);background:#fff;border-radius:16px;padding:12px 4px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
-.tabs button.on{background:var(--yellow)}
+.tabs button.on{background:linear-gradient(135deg,var(--yellow),#ffe29a)}
 .tabs button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-.card{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:16px;box-shadow:0 5px 0 rgba(34,34,59,.9);margin-bottom:14px}
+.card{background:rgba(255,255,255,.94);border:3px solid var(--ink);border-radius:22px;padding:16px;box-shadow:0 6px 0 rgba(34,34,59,.9),0 14px 28px rgba(34,34,59,.15);margin-bottom:14px}
 .card h2{margin:0 0 10px;font-size:21px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 input[type=text],input[type=search]{flex:1;min-width:140px;border:3px solid var(--ink);border-radius:14px;padding:12px;font-size:17px;font-weight:700;background:#fffdf5}
-button.big{border:3px solid var(--ink);border-radius:16px;padding:13px 18px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink);background:var(--mint);color:#fff}
+button.big{border:3px solid var(--ink);border-radius:16px;padding:13px 18px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink);background:linear-gradient(135deg,var(--mint),#25a99b);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 button.big:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-button.big.pink{background:var(--pink)}button.big.blue{background:var(--blue)}button.big.purple{background:var(--purple)}button.big.orange{background:var(--orange)}
+button.big.pink{background:linear-gradient(135deg,#ff7aa5,var(--pink))}button.big.blue{background:linear-gradient(135deg,#5a7bff,var(--blue))}button.big.purple{background:linear-gradient(135deg,#9d5cff,var(--purple))}button.big.orange{background:linear-gradient(135deg,#ffa62b,var(--orange))}
 button.big:disabled{opacity:.45;cursor:default}
-button.ghost{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:9px 13px;font-weight:800;cursor:pointer}
+button.big.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+button.ghost{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:9px 13px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+button.ghost:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .chips button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:7px 13px;font-weight:800;cursor:pointer}
 .chips button.on{background:var(--ink);color:#fff}
 .topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:46dvh;overflow:auto;padding:2px}
-.topic{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:10px 4px;text-align:center;cursor:pointer;font-weight:900;font-size:15px}
+.topic{border:3px solid var(--ink);border-radius:16px;background:linear-gradient(160deg,#fff,#fff8ec);padding:10px 4px;text-align:center;cursor:pointer;font-weight:900;font-size:15px;box-shadow:0 3px 0 rgba(34,34,59,.7);transition:transform .12s}
+.topic:active{transform:scale(.95)}
 .topic .e{display:block;font-size:28px;margin-bottom:3px}
 .topic small{display:block;color:#888;font-weight:700;font-size:11px;margin-top:2px}
-.topic.on{background:#ffe3ec;outline:3px solid var(--pink)}
-.seg{display:inline-flex;border:3px solid var(--ink);border-radius:14px;overflow:hidden}
-.seg button{border:0;background:#fff;padding:10px 16px;font-weight:900;font-size:16px;cursor:pointer}
-.seg button.on{background:var(--yellow)}
-.board{display:grid;gap:6px;width:min(100%,92dvh);margin:10px auto}
-.cell{position:relative;aspect-ratio:1;border:3px solid var(--ink);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:3px;cursor:pointer;word-break:keep-all;line-height:1.15;overflow:hidden}
-.cell.free{background:#fff3b0;color:#b08900}
-.cell.hit{background:#ffe3ec}
-.cell.hit::after{content:"";position:absolute;inset:12%;border:5px solid var(--pink);border-radius:50%;opacity:.85;transform:rotate(-8deg);pointer-events:none}
-.cell.line{background:linear-gradient(135deg,#ffd60a,#ff8fa3);color:#5c164e;animation:glow .8s ease-in-out infinite alternate}
-@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+.topic.on{background:linear-gradient(160deg,#ffe3ec,#ffd6e4);outline:3px solid var(--pink);transform:scale(1.03)}
+.seg{display:inline-flex;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:10px 14px;font-weight:900;font-size:16px;cursor:pointer}
+.seg button.on{background:linear-gradient(135deg,var(--yellow),#ffe29a)}
+.board{display:grid;gap:7px;width:min(100%,92dvh);margin:12px auto;padding:10px;border:4px solid var(--ink);border-radius:22px;background:linear-gradient(150deg,var(--theme),var(--theme2));box-shadow:0 8px 0 rgba(34,34,59,.85),inset 0 2px 0 rgba(255,255,255,.6)}
+.cell{position:relative;aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;background:linear-gradient(160deg,#ffffff,#fdf6e9);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:3px;cursor:pointer;word-break:keep-all;line-height:1.15;overflow:hidden;box-shadow:0 4px 0 rgba(34,34,59,.55);transition:transform .1s}
+.cell:active{transform:scale(.94)}
+.cell.free{background:linear-gradient(160deg,#fff3b0,#ffd60a);color:#8a6500}
+.cell.hit{background:linear-gradient(160deg,#ffe3ec,#ffc2d4)}
+.cell.hit::after{content:"";position:absolute;inset:10%;border:6px solid var(--pink);border-radius:50%;opacity:.9;transform:rotate(-8deg);pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.cell.stamp-new::after{animation:stamp .45s cubic-bezier(.2,2.2,.4,1)}
+@keyframes stamp{0%{transform:rotate(-30deg) scale(2.4);opacity:0}60%{opacity:1}100%{transform:rotate(-8deg) scale(1)}}
+.cell.reach{animation:reach .7s ease-in-out infinite alternate;border-color:#e63946}
+@keyframes reach{from{box-shadow:0 4px 0 rgba(34,34,59,.55),0 0 0 0 rgba(230,57,70,.0)}to{box-shadow:0 4px 0 rgba(34,34,59,.55),0 0 18px 4px rgba(230,57,70,.75);transform:scale(1.05)}}
+.cell.line{background:linear-gradient(135deg,#ffd60a,#ff8fa3);color:#5c164e;animation:glow .7s ease-in-out infinite alternate}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.22)}}
 .cell.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .cell .sz5{font-size:clamp(13px,3.6vw,20px)}.cell .sz4{font-size:clamp(15px,4.4vw,24px)}.cell .sz3{font-size:clamp(18px,5.4vw,30px)}
 .cell.long{font-size:clamp(10px,2.7vw,14px)}
-.drawn-word{text-align:center;font-size:clamp(30px,8vw,46px);font-weight:900;min-height:1.3em;color:var(--purple)}
-.drawn-word small{display:block;font-size:14px;color:#777}
+.drawn-word{text-align:center;font-size:clamp(32px,9vw,50px);font-weight:900;min-height:1.35em;color:var(--purple);text-shadow:0 2px 0 #fff}
+.drawn-word small{display:block;font-size:14px;color:#777;text-shadow:none}
+.drawn-word .slot{display:inline-block;min-width:3em}
+.drawn-word.pop-in .slot{animation:popin .5s cubic-bezier(.2,2,.4,1)}
+@keyframes popin{0%{transform:scale(.4) rotate(-6deg)}100%{transform:scale(1) rotate(0)}}
 .stat{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-weight:900}
-.stat span{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 14px}
+.stat span{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;box-shadow:0 2px 0 var(--ink)}
 .drawn-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
 .drawn-list span{background:#eef2ff;border:2px solid #b8c4f5;border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px}
 .drawn-list span.onb{background:#ffe3ec;border-color:var(--pink)}
-.code-big{text-align:center;font-size:clamp(52px,16vw,84px);font-weight:900;letter-spacing:8px;color:var(--blue);margin:4px 0}
+.code-big{text-align:center;font-size:clamp(52px,16vw,84px);font-weight:900;letter-spacing:10px;color:var(--blue);margin:2px 0;text-shadow:0 3px 0 #fff,0 6px 12px rgba(67,97,238,.35)}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:8px}
-.players span{background:#f1faee;border:2px solid #95d5b2;border-radius:12px;padding:7px 9px;font-weight:800;text-align:center}
+.players span{background:linear-gradient(160deg,#f1faee,#d8f3dc);border:2px solid #74c69d;border-radius:12px;padding:8px 9px;font-weight:800;text-align:center;animation:chipin .35s cubic-bezier(.2,1.8,.4,1)}
+.players span.host{background:linear-gradient(160deg,#fff3b0,#ffe29a);border-color:var(--yellow)}
+@keyframes chipin{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
 .rank{list-style:none;margin:8px 0;padding:0}
-.rank li{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,#fff3b0,#fff);border:3px solid var(--yellow);border-radius:14px;padding:10px 14px;margin-bottom:6px;font-weight:900;font-size:18px}
+.rank li{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,#fff3b0,#fff);border:3px solid var(--yellow);border-radius:14px;padding:10px 14px;margin-bottom:6px;font-weight:900;font-size:18px;box-shadow:0 3px 0 rgba(34,34,59,.5)}
 .msg{text-align:center;font-weight:800;min-height:1.4em;color:#c9184a}
 .hidden{display:none!important}
 #confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
 .confetti-p{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110dvh) rotate(720deg);opacity:.9}}
-.banner{text-align:center;font-size:clamp(24px,7vw,38px);font-weight:900;color:var(--pink);min-height:1.3em}
+.banner{text-align:center;font-size:clamp(24px,7vw,38px);font-weight:900;color:var(--pink);min-height:1.3em;text-shadow:0 2px 0 #fff}
+.toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);z-index:70;background:linear-gradient(135deg,#ffd60a,#ff8fa3);border:3px solid var(--ink);border-radius:999px;padding:12px 22px;font-weight:900;font-size:18px;box-shadow:0 5px 0 var(--ink);opacity:0;pointer-events:none;transition:all .3s;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#bigwin{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(34,34,59,.55);backdrop-filter:blur(3px)}
+#bigwin .trophy{font-size:110px;animation:trophybob .8s ease-in-out infinite alternate;filter:drop-shadow(0 10px 18px rgba(0,0,0,.4))}
+@keyframes trophybob{from{transform:translateY(0) rotate(-5deg) scale(1)}to{transform:translateY(-16px) rotate(5deg) scale(1.08)}}
+#bigwin .win-text{color:#fff;font-size:clamp(34px,10vw,56px);font-weight:900;text-shadow:0 3px 0 var(--pink),0 6px 16px rgba(0,0,0,.5);text-align:center;padding:0 16px}
+body.shake{animation:bodyshake .5s}
+@keyframes bodyshake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.waiting{text-align:center;font-weight:900;font-size:19px;color:var(--purple);animation:waitpulse 1.2s ease-in-out infinite}
+@keyframes waitpulse{0%,100%{opacity:.55}50%{opacity:1}}
 footer{text-align:center;color:#999;font-weight:700;font-size:13px;margin-top:8px}
 label.lab{font-weight:900;display:block;margin:12px 0 6px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
+}
 </style>
 </head>
 <body>
+<button id="mute" aria-label="소리 켜기/끄기">🔊</button>
 <div class="wrap">
   <div class="cat" aria-hidden="true">🐈‍⬛</div>
   <h1><span class="c1">단</span><span class="c2">빙</span><span class="c3">고</span><span class="c4">단</span><span class="c5">빙</span><span class="c1">고</span></h1>
-  <p class="sub">주제가 엄청 많은 빙고 게임!</p>
+  <p class="sub">주제가 엄청 많은 빙고 게임! 친구들과 방 만들어서 놀아요 🎉</p>
 
   <div class="tabs" role="tablist">
     <button id="tab-solo" class="on">🎲 혼자 하기</button>
     <button id="tab-join">🙋 방 입장</button>
-    <button id="tab-teacher">👩‍🏫 방 만들기</button>
+    <button id="tab-create">👑 방 만들기</button>
   </div>
 
   <!-- 주제 고르기 (혼자/방만들기 공용) -->
@@ -105,9 +139,13 @@ label.lab{font-weight:900;display:block;margin:12px 0 6px}
         </span>
       </span>
     </div>
+    <div id="host-nick-wrap" class="hidden">
+      <label class="lab">👑 방장 닉네임 (나도 같이 플레이해요)</label>
+      <input type="text" id="host-nick" maxlength="10" placeholder="예: 밤이" style="width:100%">
+    </div>
     <div class="row" style="margin-top:14px">
       <button class="big pink" id="start-solo" style="flex:1">▶ 빙고 시작!</button>
-      <button class="big purple hidden" id="create-room" style="flex:1">🏫 방 만들기</button>
+      <button class="big purple hidden" id="create-room" style="flex:1">👑 방 만들기</button>
     </div>
     <p class="msg" id="picker-msg"></p>
   </section>
@@ -128,7 +166,7 @@ label.lab{font-weight:900;display:block;margin:12px 0 6px}
 
   <!-- 방 입장 -->
   <section class="card hidden" id="join">
-    <h2>🙋 교실 방에 입장하기</h2>
+    <h2>🙋 친구 방에 입장하기</h2>
     <label class="lab">방 코드 4자리</label>
     <input type="text" id="join-code" inputmode="numeric" maxlength="4" placeholder="예: 1234" style="width:100%;font-size:28px;text-align:center;letter-spacing:6px">
     <label class="lab">내 닉네임</label>
@@ -137,48 +175,56 @@ label.lab{font-weight:900;display:block;margin:12px 0 6px}
     <p class="msg" id="join-msg"></p>
   </section>
 
-  <!-- 학생 화면 -->
-  <section class="card hidden" id="student">
-    <div class="banner" id="st-banner"></div>
-    <div class="drawn-word" id="st-word"><small>선생님이 단어를 뽑으면 여기에 나와요</small></div>
-    <div class="stat"><span id="st-topic"></span><span id="st-lines">빙고 0줄</span><span id="st-players"></span></div>
-    <div class="board" id="st-board"></div>
-    <div class="row" style="justify-content:center">
-      <button class="big pink" id="st-bingo" disabled>🎉 빙고!</button>
-      <button class="ghost" id="st-leave">나가기</button>
+  <!-- 방 화면 (방장·친구 공용) -->
+  <section class="card hidden" id="room">
+    <div class="banner" id="rm-banner"></div>
+    <div id="rm-waiting">
+      <h2 style="text-align:center;margin-bottom:0">친구들에게 이 코드를 알려 주세요</h2>
+      <div class="code-big" id="rm-code">----</div>
+      <p class="waiting" id="rm-wait-msg">친구들이 들어오길 기다리는 중…</p>
     </div>
-    <p class="msg" id="st-msg"></p>
-    <h2 style="margin-top:14px">🏆 완성 순위</h2>
-    <ol class="rank" id="st-rank"></ol>
-    <div class="drawn-list" id="st-drawn"></div>
-  </section>
+    <div class="drawn-word" id="rm-word"><small>방장이 시작하면 단어가 뽑혀요</small></div>
+    <div class="stat"><span id="rm-topic"></span><span id="rm-lines">빙고 0줄</span><span id="rm-players"></span></div>
 
-  <!-- 선생님 화면 -->
-  <section class="card hidden" id="teacher">
-    <h2 style="text-align:center">학생들에게 이 코드를 알려 주세요</h2>
-    <div class="code-big" id="tc-code">----</div>
-    <div class="stat"><span id="tc-topic"></span><span id="tc-players">참가자 0명</span><span id="tc-left"></span></div>
-    <div class="drawn-word" id="tc-word" style="margin-top:8px"><small>단어 뽑기를 눌러 시작하세요</small></div>
-    <div class="row" style="justify-content:center">
-      <button class="big" id="tc-draw">🎲 단어 뽑기</button>
-      <button class="ghost" id="tc-reset">↻ 새 판</button>
-      <button class="ghost" id="tc-close">방 닫기</button>
+    <div id="host-panel" class="hidden" style="margin-top:12px;border:3px dashed var(--purple);border-radius:16px;padding:12px">
+      <div style="font-weight:900;text-align:center;margin-bottom:8px">👑 방장 메뉴</div>
+      <div class="row" style="justify-content:center">
+        <button class="big pink pulse" id="rm-start">▶ 게임 시작!</button>
+        <button class="big hidden" id="rm-draw">🎲 단어 뽑기</button>
+        <button class="ghost" id="rm-reset">↻ 새 판</button>
+        <button class="ghost" id="rm-close">방 닫기</button>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:10px">
+        <span style="font-weight:900">⏱ 자동 뽑기</span>
+        <span class="seg" id="auto-seg">
+          <button data-auto="0" class="on">끄기</button><button data-auto="3">3초</button><button data-auto="5">5초</button><button data-auto="10">10초</button>
+        </span>
+      </div>
     </div>
-    <h2 style="margin-top:16px">🏆 완성 순위</h2>
-    <ol class="rank" id="tc-rank"></ol>
+
+    <div class="board" id="rm-board"></div>
+    <div class="row" style="justify-content:center">
+      <button class="big pink" id="rm-bingo" disabled>🎉 빙고!</button>
+      <button class="ghost" id="rm-leave">나가기</button>
+    </div>
+    <p class="msg" id="rm-msg"></p>
+    <h2 style="margin-top:14px">🏆 완성 순위</h2>
+    <ol class="rank" id="rm-rank"></ol>
     <h2 style="margin-top:14px">🙋 참가자</h2>
-    <div class="players" id="tc-player-list"></div>
-    <div class="drawn-list" id="tc-drawn"></div>
-    <p class="msg" id="tc-msg"></p>
+    <div class="players" id="rm-player-list"></div>
+    <div class="drawn-list" id="rm-drawn"></div>
   </section>
 
   <footer>🐈‍⬛ 밤이와 함께하는 빙고 · 단빙고단빙고</footer>
 </div>
 <div id="confetti"></div>
+<div class="toast" id="toast"></div>
+<div id="bigwin" class="hidden"><div class="trophy">🏆</div><div class="win-text" id="bigwin-text"></div></div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 /*TOPICS_START*/
 const TOPICS=[
 {n:"동물",c:"자연",e:"🦁",w:"사자,호랑이,코끼리,기린,하마,코뿔소,얼룩말,캥거루,코알라,판다,북극곰,펭귄,늑대,여우,토끼,다람쥐,햄스터,고양이,강아지,말,소,돼지,양,염소,닭,오리,거위,원숭이,침팬지,고릴라,치타,표범,재규어,하이에나,미어캣,수달,비버,두더지,박쥐,사슴,순록,낙타,라마,알파카"},
@@ -229,72 +275,144 @@ TOPICS.forEach(t=>t.words=t.w.split(","));
 
 // ---------- 공통 ----------
 let mode="solo", selTopic=TOPICS[0], selSize=5, selTarget=1, selCat="전체";
+const THEMES={"자연":["#2ec4b6","#95d5b2"],"음식":["#fb8500","#ffc53d"],"학교·생활":["#4361ee","#90caf9"],"마음":["#ff5d8f","#ffc2d4"],"문화":["#8338ec","#c77dff"],"세상":["#0096c7","#90e0ef"],"과학·기술":["#3a0ca3","#4cc9f0"]};
+function setTheme(topic){
+  const t=THEMES[topic&&topic.c]||["#ff5d8f","#ffc53d"];
+  document.documentElement.style.setProperty("--theme",t[0]);
+  document.documentElement.style.setProperty("--theme2",t[1]);
+}
+function allLines(size){
+  const L=[];
+  for(let r=0;r<size;r++)L.push(Array.from({length:size},(_,c)=>r*size+c));
+  for(let c=0;c<size;c++)L.push(Array.from({length:size},(_,r)=>r*size+c));
+  L.push(Array.from({length:size},(_,i)=>i*size+i));
+  L.push(Array.from({length:size},(_,i)=>i*size+(size-1-i)));
+  return L;
+}
 function linesOf(size,marked){
-  const m=new Set(marked),lines=[];
-  const chk=cells=>{if(cells.every(i=>m.has(i)))lines.push(cells)};
-  for(let r=0;r<size;r++)chk(Array.from({length:size},(_,c)=>r*size+c));
-  for(let c=0;c<size;c++)chk(Array.from({length:size},(_,r)=>r*size+c));
-  chk(Array.from({length:size},(_,i)=>i*size+i));
-  chk(Array.from({length:size},(_,i)=>i*size+(size-1-i)));
-  return lines;
+  const m=new Set(marked);
+  return allLines(size).filter(cells=>cells.every(i=>m.has(i)));
+}
+function reachCells(size,marked){
+  const m=new Set(marked),out=new Set();
+  for(const cells of allLines(size)){
+    const left=cells.filter(i=>!m.has(i));
+    if(left.length===1)out.add(left[0]);
+  }
+  return out;
 }
 function makeBoard(pool,size){
   const words=shuffle(pool).slice(0,size*size);
-  if(size%2===1)words[(size*size-1)/2]="FREE";
   return words;
 }
-function renderBoard(el,board,size,marked,drawnSet,onTap){
+function renderBoard(el,board,size,marked,onTap,stampIdx){
   const lines=linesOf(size,marked),inLine=new Set(lines.flat());
+  const reach=reachCells(size,marked);
   el.style.gridTemplateColumns=`repeat(${size},1fr)`;
   el.innerHTML="";
   board.forEach((w,i)=>{
     const d=document.createElement("div");
-    d.className="cell"+(w==="FREE"?" free":"")+(marked.has(i)?" hit":"")+(inLine.has(i)?" line":"");
+    d.className="cell"+(marked.has(i)?" hit":"")+(inLine.has(i)?" line":"")
+      +(!marked.has(i)&&reach.has(i)?" reach":"")+(i===stampIdx?" stamp-new":"");
     const s=document.createElement("span");
     s.className=(w.length>7?"long":"sz"+size);
-    s.textContent=w==="FREE"?"⭐ FREE":w;
+    s.textContent=w;
     d.appendChild(s);
     d.onclick=()=>onTap(i,d);
     el.appendChild(d);
   });
-  return lines.length;
+  return{lines:lines.length,reach:reach.size};
 }
+// ---------- 효과 ----------
 function confetti(n=90){
+  if(reduced)n=Math.min(n,20);
   const box=$("confetti"),colors=["#ff5d8f","#ffc53d","#2ec4b6","#4361ee","#8338ec","#fb8500"];
   for(let i=0;i<n;i++){
     const p=document.createElement("div");p.className="confetti-p";
     p.style.left=Math.random()*100+"vw";
     p.style.background=colors[i%colors.length];
-    p.style.animationDuration=(1.6+Math.random()*1.6)+"s";
-    p.style.animationDelay=(Math.random()*.5)+"s";
-    box.appendChild(p);setTimeout(()=>p.remove(),3800);
+    p.style.width=(7+Math.random()*8)+"px";
+    p.style.animationDuration=(1.6+Math.random()*1.8)+"s";
+    p.style.animationDelay=(Math.random()*.6)+"s";
+    box.appendChild(p);setTimeout(()=>p.remove(),4200);
   }
 }
+function fireworks(){
+  confetti(160);
+  setTimeout(()=>confetti(160),450);
+  setTimeout(()=>confetti(220),950);
+}
+let muted=localStorage.getItem("bingo-muted")==="1";
+$("mute").textContent=muted?"🔇":"🔊";
+$("mute").onclick=()=>{
+  muted=!muted;localStorage.setItem("bingo-muted",muted?"1":"0");
+  $("mute").textContent=muted?"🔇":"🔊";if(!muted)pop();
+};
 let audioCtx=null;
-function beep(freqs,dur=.16){
+function tone(freq,dur=.15,type="triangle",vol=.18,when=0,slideTo){
+  if(muted)return;
   try{
     audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-    freqs.forEach((f,i)=>{
-      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-      o.type="triangle";o.frequency.value=f;
-      g.gain.setValueAtTime(.18,audioCtx.currentTime+i*dur);
-      g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*dur+dur);
-      o.connect(g).connect(audioCtx.destination);
-      o.start(audioCtx.currentTime+i*dur);o.stop(audioCtx.currentTime+i*dur+dur);
-    });
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const t=audioCtx.currentTime+when;
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t);o.stop(t+dur);
   }catch(e){}
 }
-const fanfare=()=>{beep([523,659,784,1047],.18);if(navigator.vibrate)navigator.vibrate([80,40,120])};
-const pop=()=>beep([880],.08);
-function celebrate(lines,prev,bannerEl){
+const pop=()=>tone(880,.08);
+const tick=()=>tone(1200,.04,"square",.05);
+const stampSnd=()=>{tone(160,.18,"sine",.35,0,60);tone(700,.07,"triangle",.12)};
+const ding=()=>{tone(1047,.15);tone(1568,.2,"triangle",.14,.09)};
+const fanfare=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.2,"triangle",.2,i*.13));if(navigator.vibrate)navigator.vibrate([80,40,120])};
+const bigFanfare=()=>{[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,.24,"triangle",.22,i*.15));if(navigator.vibrate)navigator.vibrate([100,50,100,50,250])};
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200);
+}
+function bigWin(text){
+  $("bigwin-text").textContent=text;
+  $("bigwin").classList.remove("hidden");
+  fireworks();bigFanfare();
+  if(!reduced){document.body.classList.add("shake");setTimeout(()=>document.body.classList.remove("shake"),550)}
+  setTimeout(()=>$("bigwin").classList.add("hidden"),3400);
+}
+$("bigwin").onclick=()=>$("bigwin").classList.add("hidden");
+// 슬롯머신처럼 굴러가다 멈추는 단어 표시
+function slotWord(el,word,sub,pool){
+  const words=(pool&&pool.length>3)?pool:[word,"🎲","⭐","🎉","🐈‍⬛"];
+  el.classList.remove("pop-in");
+  if(reduced){el.innerHTML=`<span class="slot">${word}</span><small>${sub}</small>`;el.classList.add("pop-in");return}
+  let n=0;const total=11;
+  const iv=setInterval(()=>{
+    n++;tick();
+    if(n>=total){
+      clearInterval(iv);
+      el.innerHTML=`<span class="slot">${word}</span><small>${sub}</small>`;
+      el.classList.add("pop-in");ding();
+    }else{
+      el.innerHTML=`<span class="slot" style="opacity:.55">${words[Math.random()*words.length|0]}</span><small>두구두구…</small>`;
+    }
+  },70);
+}
+function celebrate(lines,prev,bannerEl,target){
+  if(target&&lines>=target&&prev<target)return; // 목표 달성은 빙고 버튼/순위에서 크게 축하
   for(const t of [5,3,1]){
     if(lines>=t&&prev<t){
       bannerEl.textContent=t===1?"🎉 빙고 1줄 완성!":`🎉🎉 빙고 ${t}줄 완성!!`;
-      confetti(t===1?70:t===3?120:200);fanfare();
+      confetti(t===1?80:t===3?140:220);fanfare();
       return;
     }
   }
-  if(lines>prev){bannerEl.textContent=`빙고 ${lines}줄!`;confetti(50);fanfare()}
+  if(lines>prev){bannerEl.textContent=`빙고 ${lines}줄!`;confetti(60);fanfare()}
+}
+function reachCheck(reach,prev,bannerEl){
+  if(reach>0&&prev===0){bannerEl.textContent="🔥 리치! 한 칸만 더!";tone(988,.12);tone(1319,.16,"triangle",.16,.1)}
 }
 
 // ---------- 주제 고르기 ----------
@@ -317,14 +435,14 @@ function renderTopics(){
     const d=document.createElement("div");
     d.className="topic"+(t===selTopic?" on":"");
     d.innerHTML=`<span class="e">${t.e}</span>${t.n}<small>${t.c} · 단어 ${t.words.length}개</small>`;
-    d.onclick=()=>{selTopic=t;pop();renderTopics()};
+    d.onclick=()=>{selTopic=t;setTheme(t);pop();renderTopics()};
     $("topics").appendChild(d);
   });
 }
 $("search").oninput=renderTopics;
 $("random-topic").onclick=()=>{
   selTopic=TOPICS[Math.random()*TOPICS.length|0];selCat="전체";$("search").value="";
-  renderCats();renderTopics();pop();
+  setTheme(selTopic);renderCats();renderTopics();ding();
   $("picker-msg").style.color="#2a9d8f";
   $("picker-msg").textContent=`🎰 '${selTopic.n}' 주제가 뽑혔어요!`;
 };
@@ -339,46 +457,49 @@ $("target-seg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
 
 // ---------- 탭 ----------
 function show(id){
-  ["picker","solo","join","student","teacher"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+  ["picker","solo","join","room"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
 }
 function setMode(m){
   mode=m;stopPoll();
   $("tab-solo").classList.toggle("on",m==="solo");
   $("tab-join").classList.toggle("on",m==="join");
-  $("tab-teacher").classList.toggle("on",m==="teacher");
+  $("tab-create").classList.toggle("on",m==="create");
   $("start-solo").classList.toggle("hidden",m!=="solo");
-  $("create-room").classList.toggle("hidden",m!=="teacher");
-  $("target-wrap").classList.toggle("hidden",m!=="teacher");
+  $("create-room").classList.toggle("hidden",m!=="create");
+  $("target-wrap").classList.toggle("hidden",m!=="create");
+  $("host-nick-wrap").classList.toggle("hidden",m!=="create");
   show(m==="join"?"join":"picker");
 }
 $("tab-solo").onclick=()=>setMode("solo");
 $("tab-join").onclick=()=>setMode("join");
-$("tab-teacher").onclick=()=>setMode("teacher");
+$("tab-create").onclick=()=>setMode("create");
+const savedNick=localStorage.getItem("bingo-nick")||"";
+$("join-nick").value=savedNick;$("host-nick").value=savedNick;
 
 // ---------- 혼자 하기 ----------
 let solo=null;
 function startSolo(){
-  const pool=shuffle(selTopic.words);
+  setTheme(selTopic);
   solo={topic:selTopic,size:selSize,board:makeBoard(selTopic.words,selSize),
-        marked:new Set(selSize%2?[ (selSize*selSize-1)/2 ]:[]),
-        bag:pool,drawn:[],lines:0};
+        marked:new Set(),
+        bag:shuffle(selTopic.words),drawn:[],lines:0,reach:0,stamp:-1,goalDone:false};
   $("solo-banner").textContent="";
   $("solo-word").innerHTML="<small>단어 뽑기를 눌러 보세요</small>";
   show("solo");drawSolo();
 }
 function drawSolo(){
-  const lines=renderBoard($("solo-board"),solo.board,solo.size,solo.marked,new Set(solo.drawn),(i,el)=>{
+  const r=renderBoard($("solo-board"),solo.board,solo.size,solo.marked,(i,el)=>{
     const w=solo.board[i];
-    if(w==="FREE")return;
-    if(solo.marked.has(i)){solo.marked.delete(i)}
-    else if(solo.drawn.includes(w)){solo.marked.add(i);pop();if(navigator.vibrate)navigator.vibrate(30)}
-    else{el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),350);return}
-    const prev=solo.lines;drawSolo();
-    celebrate(solo.lines,prev,$("solo-banner"));
-  });
-  solo.lines=lines;
+    if(solo.marked.has(i)){solo.marked.delete(i);solo.stamp=-1}
+    else if(solo.drawn.includes(w)){solo.marked.add(i);solo.stamp=i;stampSnd();if(navigator.vibrate)navigator.vibrate(40)}
+    else{el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),350);tone(220,.12,"sawtooth",.06);return}
+    const prev=solo.lines,prevReach=solo.reach;drawSolo();
+    if(solo.lines>=5&&!solo.goalDone){solo.goalDone=true;bigWin("🎉 빙고 5줄 완성!!")}
+    else{celebrate(solo.lines,prev,$("solo-banner"));reachCheck(solo.reach,prevReach,$("solo-banner"))}
+  },solo.stamp);
+  solo.lines=r.lines;solo.reach=r.reach;
   $("solo-topic").textContent=`${solo.topic.e} ${solo.topic.n}`;
-  $("solo-lines").textContent=`빙고 ${lines}줄`;
+  $("solo-lines").textContent=`빙고 ${r.lines}줄${r.reach?" · 🔥리치":""}`;
   $("solo-left").textContent=`남은 단어 ${solo.bag.length}개`;
   $("solo-draw").disabled=!solo.bag.length;
   $("solo-drawn").innerHTML=solo.drawn.map(w=>
@@ -390,16 +511,16 @@ $("solo-back").onclick=()=>show("picker");
 $("solo-draw").onclick=()=>{
   if(!solo.bag.length)return;
   const w=solo.bag.pop();solo.drawn.push(w);
-  $("solo-word").innerHTML=`${w}<small>${solo.board.includes(w)?"내 판에 있어요! 눌러서 표시하세요 ⭐":"내 판에는 없어요"}</small>`;
-  pop();drawSolo();
+  slotWord($("solo-word"),w,solo.board.includes(w)?"내 판에 있어요! 눌러서 표시하세요 ⭐":"내 판에는 없어요",solo.topic.words);
+  drawSolo();
 };
 
-// ---------- 교실 모드 ----------
+// ---------- 친구 방 ----------
 async function api(body){
   const r=await fetch("/api/bingo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
   return r.json();
 }
-let room=null,pollTimer=null;
+let pollTimer=null;
 function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
 function rankHtml(winners){
   if(!winners||!winners.length)return"<li style='background:#f4f4f8;border-color:#ccc'>아직 완성한 친구가 없어요</li>";
@@ -409,143 +530,186 @@ function rankHtml(winners){
 function drawnHtml(drawn,board){
   return drawn.map(w=>`<span class="${board&&board.includes(w)?"onb":""}">${w}</span>`).join("");
 }
-
-// 학생
-let st=null;
+let rm=null;
+function enterRoom(r,code,meId){
+  const topic=TOPICS.find(t=>t.n===r.topic);
+  if(topic)setTheme(topic);
+  rm={code,me:meId,tk:r.tk||"",host:!!(r.me&&r.me.host),
+      board:r.me.board,marked:new Set(),
+      drawn:[],size:r.size,target:r.target,topic:r.topic,phase:r.phase,
+      lines:0,reach:0,rank:0,stamp:-1,lastWord:"",winnerCount:(r.winners||[]).length,
+      playerCount:0,pool:topic?topic.words:null};
+  $("rm-banner").textContent="";$("rm-msg").textContent="";
+  $("rm-code").textContent=code;
+  show("room");applyRoom(r,true);
+  stopPoll();pollTimer=setInterval(pollRoom,1500);
+}
 $("join-btn").onclick=async()=>{
   const code=$("join-code").value.trim(),nick=$("join-nick").value.trim();
   $("join-msg").textContent="";
   if(!/^\d{4}$/.test(code)){$("join-msg").textContent="방 코드 4자리를 입력해 주세요.";return}
   if(!nick){$("join-msg").textContent="닉네임을 입력해 주세요.";return}
+  localStorage.setItem("bingo-nick",nick);
   $("join-btn").disabled=true;
   try{
     const r=await api({a:"join",code,nick});
     if(!r.ok){$("join-msg").textContent=r.error;return}
-    st={code,me:r.meId,board:r.me.board,marked:new Set(r.size%2?[(r.size*r.size-1)/2]:[]),
-        drawn:[],size:r.size,target:r.target,topic:r.topic,lines:0,rank:0,lastWord:""};
-    $("st-banner").textContent="";$("st-msg").textContent="";
-    show("student");applyStudent(r);
-    stopPoll();pollTimer=setInterval(pollStudent,2000);
+    ding();enterRoom(r,code,r.meId);
   }catch(e){$("join-msg").textContent="연결이 안 돼요. 잠시 뒤 다시 해 주세요."}
   finally{$("join-btn").disabled=false}
 };
-async function pollStudent(){
-  if(!st)return;
-  try{
-    const r=await api({a:"state",code:st.code,me:st.me});
-    if(!r.ok){$("st-msg").textContent=r.error;stopPoll();return}
-    applyStudent(r);
-  }catch(e){}
-}
-function applyStudent(r){
-  // 새 판이 시작되면(뽑힌 단어가 줄거나 판이 바뀌면) 표시 초기화
-  const newBoard=r.me&&r.me.board;
-  if(newBoard&&JSON.stringify(newBoard)!==JSON.stringify(st.board)){
-    st.board=newBoard;st.marked=new Set(r.size%2?[(r.size*r.size-1)/2]:[]);
-    st.lines=0;st.rank=0;$("st-banner").textContent="↻ 새 판이 시작됐어요!";
-  }
-  st.drawn=r.drawn;st.size=r.size;st.target=r.target;st.topic=r.topic;
-  const last=r.drawn[r.drawn.length-1];
-  if(last&&last!==st.lastWord){
-    st.lastWord=last;pop();
-    $("st-word").innerHTML=`${last}<small>${st.board.includes(last)?"내 판에 있어요! 눌러서 표시하세요 ⭐":"내 판에는 없어요"}</small>`;
-  }else if(!last){
-    st.lastWord="";
-    $("st-word").innerHTML="<small>선생님이 단어를 뽑으면 여기에 나와요</small>";
-  }
-  drawStudent();
-  $("st-topic").textContent=`${r.topic} · 목표 ${r.target}줄`;
-  $("st-players").textContent=`참가자 ${r.players.length}명`;
-  $("st-rank").innerHTML=rankHtml(r.winners);
-  $("st-drawn").innerHTML=drawnHtml(r.drawn,st.board);
-  if(r.me&&r.me.rank&&!st.rank){
-    st.rank=r.me.rank;
-    $("st-banner").textContent=`🏆 ${st.rank}등으로 빙고 완성!`;
-    confetti(160);fanfare();
-  }
-}
-function drawStudent(){
-  const lines=renderBoard($("st-board"),st.board,st.size,st.marked,new Set(st.drawn),(i,el)=>{
-    const w=st.board[i];
-    if(w==="FREE")return;
-    if(st.marked.has(i))st.marked.delete(i);
-    else if(st.drawn.includes(w)){st.marked.add(i);pop();if(navigator.vibrate)navigator.vibrate(30)}
-    else{el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),350);return}
-    const prev=st.lines;drawStudent();
-    celebrate(st.lines,prev,$("st-banner"));
-  });
-  st.lines=lines;
-  $("st-lines").textContent=`빙고 ${lines}줄 / 목표 ${st.target}줄`;
-  $("st-bingo").disabled=!(lines>=st.target&&!st.rank);
-  $("st-bingo").textContent=st.rank?`🏆 ${st.rank}등 완성!`:"🎉 빙고!";
-}
-$("st-bingo").onclick=async()=>{
-  $("st-bingo").disabled=true;
-  try{
-    const r=await api({a:"claim",code:st.code,me:st.me,marked:[...st.marked]});
-    if(!r.ok){$("st-msg").textContent=r.error;drawStudent();return}
-    if(r.me&&r.me.rank){applyStudent(r)}
-    else{$("st-msg").textContent=`아직 ${r.verified}줄이에요. ${st.target}줄이 되면 눌러 주세요!`;drawStudent()}
-  }catch(e){$("st-msg").textContent="연결이 안 돼요. 다시 눌러 주세요.";drawStudent()}
-};
-$("st-leave").onclick=()=>{stopPoll();st=null;setMode("join")};
-
-// 선생님
-let tc=null;
 $("create-room").onclick=async()=>{
+  const nick=$("host-nick").value.trim();
   $("picker-msg").textContent="";
+  if(!nick){$("picker-msg").style.color="#c9184a";$("picker-msg").textContent="방장 닉네임을 입력해 주세요.";$("host-nick").focus();return}
+  localStorage.setItem("bingo-nick",nick);
   $("create-room").disabled=true;
   try{
-    const r=await api({a:"create",topic:selTopic.n,size:selSize,target:selTarget,pool:selTopic.words});
+    const r=await api({a:"create",nick,topic:selTopic.n,size:selSize,target:selTarget,pool:selTopic.words});
     if(!r.ok){$("picker-msg").style.color="#c9184a";$("picker-msg").textContent=r.error;return}
-    tc={code:r.code,tk:r.tk};
-    $("tc-code").textContent=r.code;
-    $("tc-word").innerHTML="<small>단어 뽑기를 눌러 시작하세요</small>";
-    show("teacher");applyTeacher(r);
-    stopPoll();pollTimer=setInterval(pollTeacher,2000);
+    ding();enterRoom(r,r.code,r.meId);
   }catch(e){$("picker-msg").style.color="#c9184a";$("picker-msg").textContent="연결이 안 돼요. 잠시 뒤 다시 해 주세요."}
   finally{$("create-room").disabled=false}
 };
-async function pollTeacher(){
-  if(!tc)return;
+async function pollRoom(){
+  if(!rm)return;
   try{
-    const r=await api({a:"state",code:tc.code});
-    if(r.ok)applyTeacher(r);
+    const r=await api({a:"state",code:rm.code,me:rm.me});
+    if(!r.ok){$("rm-msg").textContent=r.error;stopPoll();return}
+    applyRoom(r);
   }catch(e){}
 }
-function applyTeacher(r){
-  $("tc-topic").textContent=`${r.topic} · ${r.size}×${r.size} · 목표 ${r.target}줄`;
-  $("tc-players").textContent=`참가자 ${r.players.length}명`;
-  $("tc-left").textContent=`남은 단어 ${r.poolLeft}개`;
-  $("tc-rank").innerHTML=rankHtml(r.winners);
-  $("tc-player-list").innerHTML=r.players.length
-    ?r.players.map(p=>`<span>${p.rank?"🏆"+p.rank+"등 ":""}${p.nick}</span>`).join("")
+function applyRoom(r,first){
+  if(!rm)return;
+  // 새 판: 판이 바뀌면 표시 초기화
+  const newBoard=r.me&&r.me.board;
+  if(newBoard&&JSON.stringify(newBoard)!==JSON.stringify(rm.board)){
+    rm.board=newBoard;rm.marked=new Set();
+    rm.lines=0;rm.reach=0;rm.rank=0;rm.stamp=-1;rm.lastWord="";rm.winnerCount=0;
+    $("rm-banner").textContent="↻ 새 판이 준비됐어요!";
+  }
+  const wasPhase=rm.phase;
+  rm.drawn=r.drawn;rm.size=r.size;rm.target=r.target;rm.topic=r.topic;rm.phase=r.phase;
+  if(r.tk)rm.tk=r.tk;
+  const isHost=!!(r.me&&r.me.host);
+  if(isHost&&!rm.host&&!first)toast("👑 방장이 나갔어요. 이제 내가 방장!");
+  rm.host=isHost;
+  if(wasPhase==="waiting"&&r.phase==="playing"&&!first){
+    toast("▶ 게임 시작!");fanfare();confetti(70);
+  }
+  if(r.players.length>rm.playerCount&&!first&&r.phase==="waiting")ding();
+  rm.playerCount=r.players.length;
+  // 새 단어: 슬롯 연출
+  const last=r.drawn[r.drawn.length-1];
+  if(last&&last!==rm.lastWord){
+    rm.lastWord=last;
+    if(!first)slotWord($("rm-word"),last,rm.board.includes(last)?"내 판에 있어요! 눌러서 표시하세요 ⭐":"내 판에는 없어요",rm.pool);
+    else $("rm-word").innerHTML=`<span class="slot">${last}</span><small>${rm.board.includes(last)?"내 판에 있어요! ⭐":"내 판에는 없어요"}</small>`;
+  }else if(!last){
+    rm.lastWord="";
+    $("rm-word").innerHTML=`<small>${r.phase==="waiting"?"방장이 시작하면 단어가 뽑혀요":"단어 뽑기를 눌러 보세요"}</small>`;
+  }
+  // 다른 친구 빙고 알림 + 1등 축하
+  const winners=r.winners||[];
+  if(winners.length>rm.winnerCount&&!first){
+    const w=winners[winners.length-1];
+    if(!(r.me&&r.me.rank===w.rank)){
+      toast(`🎉 ${w.nick} 친구가 ${w.rank}등으로 빙고 완성!`);
+      if(w.rank===1){confetti(150);fanfare()}
+      else ding();
+    }
+  }
+  rm.winnerCount=winners.length;
+  // 화면 갱신
+  $("rm-waiting").classList.toggle("hidden",r.phase!=="waiting");
+  const hostNick=(r.players.find(p=>p.host)||{}).nick||"방장";
+  $("rm-wait-msg").textContent=r.phase==="waiting"
+    ?(rm.host?`친구 ${r.players.length}명 모였어요. 준비되면 시작 버튼을 눌러요!`:`${hostNick} 방장이 시작하길 기다리는 중… (${r.players.length}명)`)
+    :"";
+  $("host-panel").classList.toggle("hidden",!rm.host);
+  $("rm-start").classList.toggle("hidden",r.phase!=="waiting");
+  $("rm-draw").classList.toggle("hidden",r.phase!=="playing");
+  $("rm-draw").disabled=r.poolLeft<=0;
+  $("auto-seg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.auto===(r.auto||0)));
+  $("rm-topic").textContent=`${r.topic} · 목표 ${r.target}줄`;
+  $("rm-players").textContent=`참가자 ${r.players.length}명`;
+  $("rm-rank").innerHTML=rankHtml(winners);
+  $("rm-player-list").innerHTML=r.players.length
+    ?r.players.map(p=>`<span class="${p.host?"host":""}">${p.host?"👑 ":""}${p.rank?"🏆"+p.rank+"등 ":""}${p.nick}</span>`).join("")
     :"<span>아직 아무도 없어요</span>";
-  $("tc-drawn").innerHTML=drawnHtml(r.drawn,null);
-  $("tc-draw").disabled=r.poolLeft<=0;
+  $("rm-drawn").innerHTML=drawnHtml(r.drawn,rm.board);
+  drawRoom();
+  if(r.me&&r.me.rank&&!rm.rank){
+    rm.rank=r.me.rank;drawRoom();
+    bigWin(`🏆 ${rm.rank}등으로 빙고 완성!`);
+    $("rm-banner").textContent=`🏆 ${rm.rank}등으로 빙고 완성!`;
+  }
 }
-$("tc-draw").onclick=async()=>{
-  $("tc-draw").disabled=true;
+function drawRoom(){
+  const r=renderBoard($("rm-board"),rm.board,rm.size,rm.marked,(i,el)=>{
+    if(rm.phase!=="playing"){toast("아직 시작 전이에요!");return}
+    const w=rm.board[i];
+    if(rm.marked.has(i)){rm.marked.delete(i);rm.stamp=-1}
+    else if(rm.drawn.includes(w)){rm.marked.add(i);rm.stamp=i;stampSnd();if(navigator.vibrate)navigator.vibrate(40)}
+    else{el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),350);tone(220,.12,"sawtooth",.06);return}
+    const prev=rm.lines,prevReach=rm.reach;drawRoom();
+    celebrate(rm.lines,prev,$("rm-banner"),rm.target);
+    reachCheck(rm.reach,prevReach,$("rm-banner"));
+    if(rm.lines>=rm.target&&!rm.rank)$("rm-banner").textContent="🎉 빙고 버튼을 눌러요!";
+  },rm.stamp);
+  rm.lines=r.lines;rm.reach=r.reach;
+  $("rm-lines").textContent=`빙고 ${r.lines}줄 / 목표 ${rm.target}줄${r.reach?" · 🔥리치":""}`;
+  $("rm-bingo").disabled=!(rm.phase==="playing"&&r.lines>=rm.target&&!rm.rank);
+  $("rm-bingo").classList.toggle("pulse",rm.phase==="playing"&&r.lines>=rm.target&&!rm.rank);
+  $("rm-bingo").textContent=rm.rank?`🏆 ${rm.rank}등 완성!`:"🎉 빙고!";
+}
+$("rm-bingo").onclick=async()=>{
+  $("rm-bingo").disabled=true;
   try{
-    const r=await api({a:"draw",code:tc.code,tk:tc.tk});
-    if(!r.ok){$("tc-msg").textContent=r.error;pollTeacher();return}
-    $("tc-msg").textContent="";
-    $("tc-word").innerHTML=`${r.word}<small>뽑힌 단어 ${r.drawn.length}개째</small>`;
-    pop();applyTeacher(r);
-  }catch(e){$("tc-msg").textContent="연결이 안 돼요."}
-  finally{$("tc-draw").disabled=false}
+    const r=await api({a:"claim",code:rm.code,me:rm.me,marked:[...rm.marked]});
+    if(!r.ok){$("rm-msg").textContent=r.error;drawRoom();return}
+    if(r.me&&r.me.rank)applyRoom(r);
+    else{$("rm-msg").textContent=`아직 ${r.verified}줄이에요. ${rm.target}줄이 되면 눌러 주세요!`;drawRoom()}
+  }catch(e){$("rm-msg").textContent="연결이 안 돼요. 다시 눌러 주세요.";drawRoom()}
 };
-$("tc-reset").onclick=async()=>{
-  if(!confirm("새 판을 시작할까요? 뽑힌 단어와 순위가 초기화되고 학생들 판이 새로 만들어져요."))return;
-  const r=await api({a:"reset",code:tc.code,tk:tc.tk});
-  if(r.ok){$("tc-word").innerHTML="<small>새 판! 단어 뽑기를 눌러 시작하세요</small>";applyTeacher(r)}
+async function hostAction(body,errEl){
+  try{
+    const r=await api({code:rm.code,me:rm.me,tk:rm.tk,...body});
+    if(!r.ok){$(errEl).textContent=r.error;pollRoom();return null}
+    $(errEl).textContent="";return r;
+  }catch(e){$(errEl).textContent="연결이 안 돼요.";return null}
+}
+$("rm-start").onclick=async()=>{
+  const r=await hostAction({a:"start"},"rm-msg");
+  if(r){toast("▶ 게임 시작!");fanfare();confetti(70);applyRoom(r)}
 };
-$("tc-close").onclick=async()=>{
-  if(!confirm("방을 닫을까요?"))return;
-  await api({a:"close",code:tc.code,tk:tc.tk}).catch(()=>{});
-  stopPoll();tc=null;setMode("teacher");
+$("rm-draw").onclick=async()=>{
+  $("rm-draw").disabled=true;
+  const r=await hostAction({a:"draw"},"rm-msg");
+  if(r)applyRoom(r);else pollRoom();
+};
+$("auto-seg").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
+  const r=await hostAction({a:"auto",auto:+b.dataset.auto},"rm-msg");
+  if(r){applyRoom(r);toast(+b.dataset.auto?`⏱ ${b.dataset.auto}초마다 자동으로 뽑혀요`:"⏱ 자동 뽑기 꺼짐")}
+});
+$("rm-reset").onclick=async()=>{
+  if(!confirm("새 판을 준비할까요? 뽑힌 단어와 순위가 초기화되고 모두 판이 새로 만들어져요."))return;
+  const r=await hostAction({a:"reset"},"rm-msg");
+  if(r)applyRoom(r);
+};
+$("rm-close").onclick=async()=>{
+  if(!confirm("방을 닫을까요? 친구들 화면에서도 방이 사라져요."))return;
+  await hostAction({a:"close"},"rm-msg");
+  stopPoll();rm=null;setMode("create");
+};
+$("rm-leave").onclick=async()=>{
+  const code=rm.code,me=rm.me;
+  stopPoll();rm=null;
+  api({a:"leave",code,me}).catch(()=>{});
+  setMode("join");
 };
 
+setTheme(selTopic);
 renderCats();renderTopics();
 </script>
 </body>

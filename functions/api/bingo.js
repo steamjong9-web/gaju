@@ -1,5 +1,6 @@
-// 단빙고단빙고 교실 모드 (Cloudflare D1 무료 범위, DB 바인딩)
-// POST /api/bingo {a, ...}  상태 조회(state)는 읽기만 해 쓰기를 아낀다.
+// 단빙고단빙고 친구 방 모드 (Cloudflare D1 무료 범위, DB 바인딩)
+// 누구나 방장이 되어 방을 만들고, 친구들이 코드+닉네임으로 입장한다. 방장도 같이 플레이.
+// POST /api/bingo {a, ...}  상태 조회(state)는 읽기만 해 쓰기를 아낀다(자동 뽑기가 due일 때만 예외).
 // 방 전체를 한 행(bingo:db)에 저장하므로, 동시 입장이 서로 덮어쓰지 않게
 // 읽은 값 그대로일 때만 쓰고 충돌하면 최신 값을 다시 읽어 재처리한다.
 const json=(o,s=200)=>Response.json(o,{status:s,headers:{"cache-control":"no-store","access-control-allow-origin":"*"}});
@@ -38,7 +39,6 @@ const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeBoard(pool,size){
   const words=shuffle(pool).slice(0,size*size);
-  if(size%2===1)words[(size*size-1)/2]="FREE";
   return words;
 }
 function linesOf(size,marked){
@@ -55,13 +55,25 @@ function cleanup(d){
   for(const[code,r]of Object.entries(d.rooms))if(now-r.t>864e5)delete d.rooms[code];
 }
 function roomView(r,me){
-  const players=Object.values(r.players).map(p=>({nick:p.nick,rank:p.rank||0,lines:p.lines||0}));
-  players.sort((a,b)=>(a.rank||99)-(b.rank||99));
+  const players=Object.entries(r.players).map(([id,p])=>({nick:p.nick,rank:p.rank||0,lines:p.lines||0,host:id===r.hostId}));
+  players.sort((a,b)=>(a.rank||99)-(b.rank||99)||(b.host-a.host));
   const v={ok:true,code:r.code,topic:r.topic,size:r.size,target:r.target,
+    phase:r.phase||"playing",auto:r.auto||0,
     drawn:r.drawn,poolLeft:r.pool.length-r.drawn.length,players,
-    winners:r.winners,started:r.drawn.length>0};
-  if(me&&r.players[me]){const p=r.players[me];v.me={nick:p.nick,board:p.board,rank:p.rank||0,lines:p.lines||0}}
+    winners:r.winners,started:r.phase==="playing"};
+  if(me&&r.players[me]){
+    const p=r.players[me];
+    v.me={nick:p.nick,board:p.board,rank:p.rank||0,lines:p.lines||0,host:me===r.hostId};
+    if(me===r.hostId)v.tk=r.tk; // 방장이 바뀌어도 새 방장이 이어받을 수 있게
+  }
   return v;
+}
+function drawWord(r){
+  const left=r.pool.filter(w=>!r.drawn.includes(w));
+  if(!left.length)return null;
+  const word=left[Math.random()*left.length|0];
+  r.drawn.push(word);r.t=Date.now();r.lastDraw=Date.now();
+  return word;
 }
 export async function onRequestGet({env}){
   if(!env.DB&&!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
@@ -76,6 +88,16 @@ export async function onRequestPost({env,request}){
     if(q.a==="state"){
       const d=await load(env),r=d.rooms[String(q.code||"")];
       if(!r)return json({ok:false,error:"방을 찾을 수 없어요. 코드를 확인해 주세요."});
+      // 자동 뽑기: 시간이 됐으면 조회 요청이 대신 한 개 뽑는다(조건부 저장이라 중복 없음)
+      if(r.phase==="playing"&&r.auto>0&&Date.now()-(r.lastDraw||0)>=r.auto*1000&&r.drawn.length<r.pool.length){
+        const out=await mutate(env,dd=>{
+          const rr=dd.rooms[String(q.code||"")];
+          if(!rr)return{ok:false,error:"방을 찾을 수 없어요. 코드를 확인해 주세요."};
+          if(rr.phase==="playing"&&rr.auto>0&&Date.now()-(rr.lastDraw||0)>=rr.auto*1000)drawWord(rr);
+          return roomView(rr,q.me);
+        });
+        return json(out);
+      }
       return json(roomView(r,q.me));
     }
     const out=await mutate(env,d=>{
@@ -84,13 +106,17 @@ export async function onRequestPost({env,request}){
         const pool=[...new Set((Array.isArray(q.pool)?q.pool:[]).map(w=>String(w).trim()).filter(Boolean))];
         const size=[3,4,5].includes(q.size)?q.size:5;
         const target=[1,2,3,5].includes(q.target)?q.target:1;
+        const nick=String(q.nick||"").trim().slice(0,10);
+        if(!nick)return{ok:false,error:"닉네임을 입력해 주세요."};
         if(pool.length<size*size)return{ok:false,error:"단어가 부족해요."};
         let code;
         do{code=String(1000+Math.random()*9000|0)}while(d.rooms[code]);
-        const tk=rid()+rid();
-        d.rooms[code]={code,tk,topic:String(q.topic||"빙고").slice(0,30),size,target,pool,
-          drawn:[],players:{},winners:[],t:Date.now()};
-        return{...roomView(d.rooms[code]),tk};
+        const tk=rid()+rid(),me=rid();
+        d.rooms[code]={code,tk,hostId:me,topic:String(q.topic||"빙고").slice(0,30),size,target,pool,
+          phase:"waiting",auto:0,lastDraw:0,
+          drawn:[],players:{[me]:{nick,board:makeBoard(pool,size),rank:0,lines:0,t:Date.now()}},
+          winners:[],t:Date.now()};
+        return{...roomView(d.rooms[code],me),meId:me};
       }
       const r=d.rooms[String(q.code||"")];
       if(!r)return{ok:false,error:"방을 찾을 수 없어요. 코드를 확인해 주세요."};
@@ -100,35 +126,59 @@ export async function onRequestPost({env,request}){
         if(Object.keys(r.players).length>=200)return{ok:false,error:"방이 가득 찼어요."};
         const me=rid();
         r.players[me]={nick,board:makeBoard(r.pool,r.size),rank:0,lines:0,t:Date.now()};
+        r.t=Date.now();
         return{...roomView(r,me),meId:me};
       }
-      if(q.a==="draw"||q.a==="reset"||q.a==="close"){
-        if(q.tk!==r.tk)return{ok:false,error:"선생님만 할 수 있어요."};
-        if(q.a==="close"){delete d.rooms[r.code];return{ok:true,closed:true}}
-        if(q.a==="reset"){
-          r.drawn=[];r.winners=[];r.t=Date.now();
-          for(const p of Object.values(r.players)){p.board=makeBoard(r.pool,r.size);p.rank=0;p.lines=0}
-          return roomView(r);
+      if(q.a==="leave"){
+        if(!r.players[q.me])return{ok:true,nowrite:true};
+        const wasHost=q.me===r.hostId;
+        delete r.players[q.me];
+        if(!Object.keys(r.players).length){delete d.rooms[r.code];return{ok:true,closed:true}}
+        if(wasHost){ // 가장 먼저 들어온 친구에게 방장 넘기기
+          r.hostId=Object.entries(r.players).sort((a,b)=>a[1].t-b[1].t)[0][0];
+          r.tk=rid()+rid();
         }
-        const left=r.pool.filter(w=>!r.drawn.includes(w));
-        if(!left.length)return{ok:false,error:"뽑을 단어가 다 떨어졌어요!"};
-        const word=left[Math.random()*left.length|0];
-        r.drawn.push(word);r.t=Date.now();
-        return{...roomView(r),word};
+        r.t=Date.now();
+        return{ok:true,left:true};
+      }
+      if(q.a==="start"||q.a==="draw"||q.a==="reset"||q.a==="close"||q.a==="auto"){
+        if(q.tk!==r.tk)return{ok:false,error:"방장만 할 수 있어요."};
+        if(q.a==="close"){delete d.rooms[r.code];return{ok:true,closed:true}}
+        if(q.a==="auto"){
+          r.auto=[0,3,5,10].includes(q.auto)?q.auto:0;
+          r.lastDraw=Date.now();r.t=Date.now();
+          return roomView(r,q.me);
+        }
+        if(q.a==="start"){
+          if(r.phase==="playing")return{...roomView(r,q.me),nowrite:true};
+          r.phase="playing";r.lastDraw=Date.now();r.t=Date.now();
+          return roomView(r,q.me);
+        }
+        if(q.a==="reset"){
+          r.drawn=[];r.winners=[];r.phase="waiting";r.lastDraw=0;r.t=Date.now();
+          for(const p of Object.values(r.players)){p.board=makeBoard(r.pool,r.size);p.rank=0;p.lines=0}
+          return roomView(r,q.me);
+        }
+        if(r.phase!=="playing")return{ok:false,error:"아직 시작 전이에요. 시작 버튼을 눌러 주세요."};
+        const word=drawWord(r);
+        if(!word)return{ok:false,error:"뽑을 단어가 다 떨어졌어요!"};
+        return{...roomView(r,q.me),word};
       }
       if(q.a==="claim"){
         const p=r.players[q.me];
         if(!p)return{ok:false,error:"먼저 방에 입장해 주세요."};
+        if(r.phase!=="playing")return{ok:false,error:"아직 시작 전이에요."};
         if(p.rank)return{...roomView(r,q.me),nowrite:true};
         const drawn=new Set(r.drawn);
         const marked=[...new Set((Array.isArray(q.marked)?q.marked:[]).map(Number))]
-          .filter(i=>Number.isInteger(i)&&i>=0&&i<r.size*r.size&&(p.board[i]==="FREE"||drawn.has(p.board[i])));
+          .filter(i=>Number.isInteger(i)&&i>=0&&i<r.size*r.size&&drawn.has(p.board[i]));
         const lines=linesOf(r.size,marked);
         p.lines=lines.length;
         if(lines.length>=r.target){
           p.rank=r.winners.length+1;
           r.winners.push({nick:p.nick,rank:p.rank,lines:lines.length,drawn:r.drawn.length});
         }
+        r.t=Date.now();
         return{...roomView(r,q.me),verified:lines.length};
       }
       return{ok:false,error:"알 수 없는 요청입니다"};
