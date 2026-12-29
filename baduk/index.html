@@ -189,15 +189,15 @@ function modelScores(b,c,n,moves,last){
  return out;
 }
 function isEye(b,p,c,n,nb){if(nb[p].some(q=>b[q]!==c))return false;const x=p%n,y=p/n|0;let bad=0,edge=0;for(const[dx,dy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const i=x+dx,j=y+dy;if(i<0||j<0||i>=n||j>=n)edge=1;else if(b[j*n+i]===3-c)bad++}return bad+edge<2}
-function aiMove(){
- const n=G.sz,nb=G.rep.nb,b=G.rep.b,c=G.rep.turn,ko=G.rep.ko,lv=G.lv,moves=G.n;
+function scoreMoves(b,c,ko,n,nb,moves,last,lv,ps,ms,restrict){
+ let candSet=null;
+ if(restrict){candSet=new Set();for(let p=0;p<n*n;p++){if(!b[p])continue;const x=p%n,y=p/n|0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<n&&Y<n&&!b[Y*n+X])candSet.add(Y*n+X)}}if(candSet.size<12)for(let p=0;p<n*n;p++)if(!b[p])candSet.add(p)}
  let[,noise,atk,def,con,care,inf]=LV[lv];
- const ps=PS[G.ps||0];atk*=ps[1];def*=ps[2];con*=ps[3];care*=ps[4];inf*=ps[5];
+ atk*=ps[1];def*=ps[2];con*=ps[3];care*=ps[4];inf*=ps[5];
  const own=owners(b,nb),list=[];
  const mw=lv>=7?11:lv===6?8:lv===5?5:0;
- const ms=mw?modelScores(b,c,n,moves,G.rep.last):null;
- if(G.rep.passes&&moves>n*n*.3){const s=score(b,nb);if(c===1?s[0]>s[1]+KOMI:s[1]+KOMI>s[0])return-1}
  for(let p=0;p<n*n;p++){
+  if(candSet&&!candSet.has(p))continue;
   if(isEye(b,p,c,n,nb))continue;const r=tryMove(b,p,c,ko,nb);if(!r)continue;
   let v=r.cap.length?(8+10*r.cap.length)*atk:0;const mine=new Set(),opp=new Set();
   for(const q of nb[p]){
@@ -217,15 +217,140 @@ function aiMove(){
   v+=ps[6]*(1-cd)+ps[7]*(1-kd)+ps[10][Math.min(line,4)]*(moves<n*n/4?1:.4);
   let oppNear=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<n&&Y<n&&b[Y*n+X]===3-c)oppNear++}
   v+=ps[8]*Math.min(oppNear,6);
-  if(G.rep.last>=0){const ld=Math.abs(x-G.rep.last%n)+Math.abs(y-(G.rep.last/n|0));if(ld>6)v+=ps[9]}
+  if(last>=0){const ld=Math.abs(x-last%n)+Math.abs(y-(last/n|0));if(ld>6)v+=ps[9]}
   if(ms)v+=mw*(ms[p]+4.5);
   if(own[p]&&moves>n&&!r.cap.length&&v<15)v-=20;
   list.push({p,r,v:v+Math.random()*(lv>5?.5:4)});
  }
- if(!list.length)return-1;
- if(Math.random()<noise){const a=moves>n?list.filter(m=>!own[m.p]||m.r.cap.length):list;return a.length?a[Math.random()*a.length|0].p:-1}
  list.sort((a,b)=>b.v-a.v);
- return list[0].v<-3?-1:list[0].p;
+ return{list,own,noise};
+}
+// 국면 평가: 집(돌+영역) 차이 + 단수/활로 + 눈 모양. c 관점 점수(집 단위)
+function evalPos(b,c,n,nb){
+ const own=owners(b,nb);let v=0;
+ for(let p=0;p<n*n;p++){if(own[p]===c)v+=1;else if(own[p])v-=1}
+ const seen=new Set();
+ for(let p=0;p<n*n;p++){
+  if(!b[p]||seen.has(p))continue;
+  const g=group(b,p,nb);for(const s of g.s)seen.add(s);
+  const sgn=b[p]===c?1:-1,sz=g.s.length,lb=g.libs.size;
+  if(lb===1)v-=sgn*(2+2.2*sz);
+  else if(lb===2)v-=sgn*(0.4+0.35*sz);
+  else if(lb>=4)v+=sgn*Math.min(sz,8)*0.06;
+ }
+ // 영향력: 돌에서 반경 2로 퍼뜨려 빈 점 세력 계산
+ const infArr=new Float32Array(n*n);
+ for(let p=0;p<n*n;p++){
+  if(!b[p])continue;const x=p%n,y=p/n|0,sgn=b[p]===c?1:-1;
+  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+   const X=x+i,Y=y+j;if(X<0||Y<0||X>=n||Y>=n||b[Y*n+X])continue;
+   const d=Math.abs(i)+Math.abs(j);
+   infArr[Y*n+X]+=sgn*(d===1?.32:d===2?.16:d===3?.07:.03);
+  }
+ }
+ for(let p=0;p<n*n;p++)if(!b[p])v+=Math.max(-.6,Math.min(.6,infArr[p]));
+ return v-(c===1?KOMI:-KOMI)*0.5;
+}
+// 깊이 탐색(네가맥스): 상대 최선 응수까지 읽는다
+function negamax(b,c,ko,n,nb,moves,last,depth,lv,ps,alpha,beta,deadline){
+ if(depth<=0||(deadline&&performance.now()>deadline))return evalPos(b,c,n,nb);
+ const{list}=scoreMoves(b,c,ko,n,nb,moves,last,lv,ps,null,true);
+ if(!list.length||list[0].v<-8)return evalPos(b,c,n,nb)-0.5;
+ const B=depth>=3?(n<=9?7:5):(n<=9?8:6);
+ let best=-1e9;
+ for(let i=0;i<Math.min(B,list.length);i++){
+  const m=list[i];
+  const val=-negamax(m.r.b,3-c,m.r.ko,n,nb,moves+1,m.p,depth-1,lv,ps,-beta,-alpha,deadline)+m.v*0.04;
+  if(val>best)best=val;
+  if(best>alpha)alpha=best;
+  if(alpha>=beta)break;
+ }
+ return best;
+}
+// 가벼운 플레이아웃: 단수·따내기·살리기를 우선하는 정책으로 끝까지 둬 승패 추정
+function playout(b0,c0,ko0,n,nb,moves0,rootC){
+ let b=b0,c=c0,ko=ko0,moves=moves0,passes=0;
+ const maxMoves=Math.min(n*n*1.3,Math.max(40,n*n*1.05-moves0));
+ for(let step=0;step<maxMoves&&passes<2;step++){
+  // 후보: 돌 근처 빈 점 위주로 표본 추출
+  let bestP=-1,bestR=null,bestV=-1e9,tried=0;
+  const empties=[];
+  for(let p=0;p<n*n;p++)if(!b[p])empties.push(p);
+  if(!empties.length)break;
+  const sample=Math.min(empties.length,n<=9?20:14);
+  for(let s=0;s<sample;s++){
+   const p=empties[Math.random()*empties.length|0];
+   if(p===ko||isEye(b,p,c,n,nb))continue;
+   const r=tryMove(b,p,c,ko,nb);if(!r)continue;
+   tried++;
+   let v=Math.random()*6+r.cap.length*14;
+   if(r.g.libs.size===1&&!r.cap.length)v-=16;
+   for(const q of nb[p]){
+    if(!b[q])continue;
+    let el=0;for(const w of nb[q])if(!b[w])el++;
+    if(el===1)v+=b[q]===c?12:10;
+   }
+   // 돌에서 먼 헛수는 줄인다
+   let nearStone=false;
+   for(const q of nb[p])if(b[q]){nearStone=true;break}
+   if(!nearStone&&moves>n)v-=5;
+   if(v>bestV){bestV=v;bestP=p;bestR=r}
+  }
+  if(bestP<0||bestV<-10){passes++;ko=-1;c=3-c;moves++;continue}
+  b=bestR.b;ko=bestR.ko;c=3-c;moves++;passes=0;
+ }
+ const s=score(b,nb);
+ const diff=rootC===1?s[0]-s[1]-KOMI:s[1]+KOMI-s[0];
+ return diff>0?1:diff<0?0:.5;
+}
+function aiMove(){
+ const n=G.sz,nb=G.rep.nb,b=G.rep.b,c=G.rep.turn,ko=G.rep.ko,lv=G.lv,moves=G.n;
+ const ps=PS[G.ps||0];
+ const mw=lv>=7?11:lv===6?8:lv===5?5:0;
+ const ms=mw?modelScores(b,c,n,moves,G.rep.last):null;
+ const{list,own,noise}=scoreMoves(b,c,ko,n,nb,moves,G.rep.last,lv,ps,ms);
+ if(!list.length)return-1;
+ // 패스 판정: 집이 정리됐거나 둘 만한 수가 없으면 패스해 계가로 종료
+ const bestV=list[0].v;
+ const profitable=list.some(m=>m.r.cap.length>1||(!own[m.p]&&m.v>18));
+ if(G.rep.passes){
+  const s=score(b,nb),winning=c===1?s[0]>s[1]+KOMI:s[1]+KOMI>s[0];
+  if(moves>n*n*.3&&winning)return-1;
+  if(moves>n*n*.4&&!profitable)return-1;
+  if(moves>n*n*.45&&bestV<20)return-1;
+ }else if(moves>n*n*.7&&bestV<9&&!profitable)return-1;
+ if(lv<5){
+  if(Math.random()<noise){const a=moves>n?list.filter(m=>!own[m.p]||m.r.cap.length):list;return a.length?a[Math.random()*a.length|0].p:-1}
+  return list[0].v<-3?-1:list[0].p;
+ }
+ // 강한 등급: 깊이 탐색 + 플레이아웃 결합
+ if(list[0].v<-3)return-1;
+ const t0=performance.now();
+ const budget=lv>=7?1900:lv===6?1300:800;
+ const depth=lv>=7?4:3;
+ const K=lv>=7?(n<=9?12:10):lv===6?(n<=9?10:8):7;
+ const cand=list.slice(0,K);
+ for(const m of cand){
+  m.search=-negamax(m.r.b,3-c,m.r.ko,n,nb,moves+1,m.p,depth-1,lv,ps,-1e9,1e9,t0+budget*0.55);
+  m.total=m.search*2.6+m.v*0.45;
+ }
+ cand.sort((a,b)=>b.total-a.total);
+ // 상위 후보만 플레이아웃으로 검증 (시간 예산 안에서)
+ const topP=lv>=7?(n<=9?8:6):lv===6?5:4;
+ if(topP>0){
+  const per=lv>=7?(n<=9?60:n<=13?24:12):lv===6?(n<=9?36:12):8;
+  for(let i=0;i<Math.min(topP,cand.length);i++){
+   if(performance.now()-t0>budget)break;
+   const m=cand[i];let win=0,cnt=0;
+   for(let s=0;s<per;s++){
+    if(s>2&&performance.now()-t0>budget)break;
+    win+=playout(m.r.b,3-c,m.r.ko,n,nb,moves+1,c);cnt++;
+   }
+   if(cnt)m.total+=(win/cnt-0.5)*(lv>=7?30:lv===6?24:18);
+  }
+  cand.sort((a,b)=>b.total-a.total);
+ }
+ return cand[0].p;
 }
 function drawBoard(cv,b,n,o={}){
  const W=cv.clientWidth;if(!W)return;const d=devicePixelRatio||1;cv.width=cv.height=W*d;const g=cv.getContext('2d');g.scale(d,d);
