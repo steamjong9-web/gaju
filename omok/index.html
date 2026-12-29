@@ -111,6 +111,7 @@ body.login-bg #auth,body.login-bg #signup{background:rgba(17,25,35,.82);backdrop
   <section>
     <div id="lobby" class="panel">
       <h2 id="lobbyText">대국 상대를 찾아보세요</h2>
+      <div id="resume" class="hide"><p id="resumeText"></p><div class="row"><button id="resumeYes" class="main-btn">이어두기</button><button id="resumeNo">새 대국 시작</button></div></div>
       <div id="spin" class="spin hide"><i></i><i></i></div>
       <div class="row">
         <select id="wait" aria-label="대기 시간"><option value="5">5초 대기</option><option value="15">15초 대기</option><option value="30">30초 대기</option></select>
@@ -195,6 +196,46 @@ function evalAt(b,i,c){
   if(four+three>1)total+=four?5e5:5e4;
   return total;
 }
+
+// 학습 모델: 실제 렌주 기보 3,000국(130,644개 국면)으로 착수 예측을 학습한 로지스틱 회귀 가중치.
+// 검증(별도 400국 17,066개 국면): 실제 다음 수 top1 28.5%, top5 53.9%. 전술 점수를 보조하는 용도로만 쓴다.
+const LEARNED_W=[-1.4775,-0.12,0.3543,0.1523,0.246,0.4457,0.6351,0.0029,0.2535,0.0081,0.7658,0.018,0.3389,0.5444,0.0934,0.254,0.3309,0.0507,0.5358,-0.6257,-0.6121,-0.6757,-0.4743];
+function evalFull(b,i,c){ // evalAt과 같은 점수 + 4목/3목 방향 수
+  const x=i%N,y=i/N|0;let total=0,four=0,three=0;
+  for(const[dx,dy]of DIRS){
+    let t='';for(let k=-4;k<=4;k++){const v=k?at(b,x+dx*k,y+dy*k):c;t+=v===c?'X':v===0?'_':'O'}
+    const has=n=>[0,1,2,3,4].some(j=>{const w=t.slice(j,j+5);return !w.includes('O')&&w.split('X').length-1===n});
+    if(t.includes('XXXXX'))return[1e7,9,9];
+    if(t.includes('_XXXX_'))total+=1e6;
+    else if(has(4)){total+=1e5;four++}
+    else if(/_XXX_|_XX_X_|_X_XX_/.test(t)){total+=1e4;three++}
+    else total+=has(3)?800:has(2)?100:10;
+  }
+  if(four+three>1)total+=four?5e5:5e4;
+  return[total,four,three];
+}
+function learnedScore(b,i,c,movenum){
+  const x=i%N,y=i/N|0,[a,af,at3]=evalFull(b,i,c),[d,df,dt3]=evalFull(b,i,3-c);
+  let near1=0,near2=0,own=0,opp=0;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    if(!dx&&!dy)continue;const v=at(b,x+dx,y+dy);if(v<=0)continue;
+    if(Math.max(Math.abs(dx),Math.abs(dy))===1)near1++;else near2++;
+    if(v===c)own++;else opp++;
+  }
+  const longest=col=>{let best=0;for(const[dx,dy]of DIRS){let cnt=1;
+    for(const s of[1,-1])for(let k=1;at(b,x+dx*k*s,y+dy*k*s)===col;k++)cnt++;
+    if(cnt>best)best=cnt}return best};
+  const la=Math.log10(a+1)/7,ld=Math.log10(d+1)/7;
+  const f=[1,la,ld,Math.min(af,2)/2,Math.min(at3,2)/2,Math.min(df,2)/2,Math.min(dt3,2)/2,
+    a>=1e7?1:0,d>=1e7?1:0,a>=1e6?1:0,d>=1e6?1:0,af+at3>1?1:0,df+dt3>1?1:0,
+    near1/8,near2/16,own/10,opp/10,longest(c)/5,longest(3-c)/5,
+    1-Math.abs(x-9)/9,1-Math.abs(y-9)/9,Math.min(movenum,60)/60,la-ld];
+  return f.reduce((sum,v,k)=>sum+v*LEARNED_W[k],0);
+}
+// 종파고 성격: 대국마다 공격형/수비형/균형형 중 하나 (대국 id로 결정해 양쪽 화면이 같다)
+const STYLES=[{name:'공격형',atk:1.28,def:.78},{name:'수비형',atk:.86,def:1.32},{name:'균형형',atk:1,def:1}];
+const styleOf=g=>{let h=0;for(const ch of String(g.id))h=(h*31+ch.charCodeAt(0))>>>0;return STYLES[h%3]};
+
 function cands(b){
   const r=[];
   for(let i=0;i<N*N;i++){
@@ -216,11 +257,15 @@ const BOT=[
   {atk:1.14,def:1.08,pool:1,random:0,  blunder:0,  win:1, block:1,  look:1,reply:.66},// 고수: 쌍위협과 응수까지 계산
   {atk:1.16,def:1.12,pool:1,random:0,  blunder:0,  win:1, block:1,  look:1,reply:.84} // 달인: 더 많은 후보와 상대 응수를 검토
 ];
-function botMove(b,c,lv){
+function botMove(b,c,lv,style,movenum){
   const p=BOT[Math.max(0,Math.min(BOT.length-1,lv|0))];
+  const st=style||STYLES[2];
+  // 상급 이상은 학습 모델 점수를 보조로 더한다 (등급이 높을수록 비중 큼). 약한 등급은 실수 확률 그대로.
+  const learnW=lv>=7?400:lv>=6?250:lv>=5?150:0;
   let list=cands(b).map(i=>{
     const a=evalAt(b,i,c),d=evalAt(b,i,3-c);
-    return{i,a,d,s:a*p.atk+d*p.def-Math.abs(i%N-9)-Math.abs((i/N|0)-9)};
+    const learn=learnW?learnedScore(b,i,c,movenum||0)*learnW:0;
+    return{i,a,d,s:a*p.atk*st.atk+d*p.def*st.def+learn-Math.abs(i%N-9)-Math.abs((i/N|0)-9)};
   });
   const win=list.find(m=>m.a>=1e7), block=list.find(m=>m.d>=1e7);
   if(win){if(Math.random()<p.win)return win.i;list=list.filter(m=>m.a<1e7)}       // 약한 등급은 이기는 수도 가끔 놓친다
@@ -307,11 +352,20 @@ async function auth(join){
   authBusy=false;loginAt=Date.now();
   sessionStorage.setItem('omok-me',id);$('pw').value='';$('pw2').value='';$('pw3').value='';say('');signupMode=false;enter();
 }
-function enter(){
-  const g=Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me)); // 진행 중인 대국 이어하기
-  gid=g?g.id:null;render();
+const openGame=()=>Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me));
+function enter(){gid=null;render();checkResume()}
+function checkResume(){
+  const g=openGame(),box=$('resume');
+  if(!g||gid){box.classList.add('hide');return}
+  const bot=g.lv!==undefined;
+  $('resumeText').textContent=`하던 대국이 있어요 (${bot?'종파고':'온라인'} · ${g.m.length}수). 이어서 둘까요?`+(bot?'':' 새 대국을 시작하면 기권으로 기록돼요.');
+  box.classList.remove('hide');
+  $('resumeYes').onclick=()=>{box.classList.add('hide');gid=g.id;render()};
+  $('resumeNo').onclick=async()=>{box.classList.add('hide');await Store.api('abandon',{gid:g.id});render();checkResume()};
 }
 async function startMatch(){
+  await Store.api('state');
+  if(openGame()){gid=null;render();checkResume();return}
   hideResultFx();gid=null;preview=-1;queued=Date.now();render();
   const j=await Store.api('match');
   if(j.gid){gid=j.gid;queued=0}
@@ -328,7 +382,7 @@ async function tick(){
       const g=game();
       if(g&&!g.over&&g.lv===undefined)await Store.api('heartbeat',{gid});
       else await Store.api('state');
-      if(!gid){const x=Object.values(Store.get().games).find(g=>!g.over&&g.p.includes(me));if(x)gid=x.id}
+      if(!gid&&!queued)checkResume();
     }
   }catch(e){}
   ticking=false;render();
@@ -351,20 +405,20 @@ function render(){
   if(!g)return;
   g.p.forEach((id,k)=>{
     const e=$('p'+k);
-    e.textContent=(k?'⚪ 백 ':'⚫ 흑 ')+nameOf(d,id)+(d.users[id]?' ('+d.users[id].r+'점)':' AI · '+LV[g.lv]+' 등급')+(id===me?' · 나':'');
+    e.textContent=(k?'⚪ 백 ':'⚫ 흑 ')+nameOf(d,id)+(d.users[id]?' ('+d.users[id].r+'점)':' AI · '+LV[g.lv]+' 등급 · '+styleOf(g).name)+(id===me?' · 나':'');
     e.className=!g.over&&g.m.length%2===k?'on':'';
   });
   $('status').textContent=g.over?(g.w<0?'무승부입니다':g.p[g.w]===me?'🎉 승리했습니다!':'패배했습니다. 다시 도전해 보세요.'):myTurn(g)?'내 차례입니다':g.lv===undefined?'상대의 차례입니다':'종파고가 생각 중…';
   $('resign').disabled=!!g.over;
   $('undo').disabled=!!g.over||g.lv===undefined||!g.m.some((_,k)=>g.p[k%2]===me);
-  show('again',g.over);show('exit',g.over);
+  show('again',g.over);show('exit',true);
   if(g.over&&fxShown!==g.id){fxShown=g.id;resultFx(g.w<0?null:g.p[g.w]===me)}
   if(!g.over&&g.lv!==undefined&&!myTurn(g)&&!busy){
     busy=true;const n=g.m.length,id=g.id;
     setTimeout(async()=>{
       const x=Store.get().games[id];
       if(x&&!x.over&&x.m.length===n){
-        const mv=botMove(boardOf(x.m),n%2+1,x.lv);
+        const mv=botMove(boardOf(x.m),n%2+1,x.lv,styleOf(x),n);
         await Store.api('botPlace',{gid:id,i:mv,n});
       }
       busy=false;render();
@@ -490,7 +544,15 @@ $('toSignup').onclick=()=>setMode(true);
 $('toLogin').onclick=()=>setMode(false);
 $('match').onclick=$('again').onclick=startMatch;
 $('cancel').onclick=async()=>{queued=0;await Store.api('cancel');enter()};
-$('exit').onclick=()=>{hideResultFx();gid=null;render()};
+$('exit').onclick=async()=>{
+  const g=game();
+  if(g&&!g.over){
+    const bot=g.lv!==undefined;
+    if(!confirm(bot?'로비로 나가면 이 대국은 기록 없이 사라져요. 나갈까요?':'로비로 나가면 기권으로 기록돼요. 나갈까요?'))return;
+    await Store.api('abandon',{gid:g.id});
+  }
+  hideResultFx();gid=null;render();
+};
 $('resign').onclick=async()=>{
   if(confirm('기권하면 패배로 기록됩니다. 기권할까요?'))
     await Store.api('resign',{gid});
