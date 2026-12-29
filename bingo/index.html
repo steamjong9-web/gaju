@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단빙고단빙고</title>
+<meta name="description" content="주제가 엄청 다양한 빙고 게임. 혼자서도, 교실에서 친구들과도!">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#22223b;--bg:#fff7e6;--card:#fff;--pink:#ff5d8f;--yellow:#ffc53d;--mint:#2ec4b6;--blue:#4361ee;--purple:#8338ec;--orange:#fb8500}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+body{min-height:100dvh;background-image:radial-gradient(circle at 12% 8%,#ffe3ec 0 90px,transparent 91px),radial-gradient(circle at 88% 14%,#d8f3dc 0 110px,transparent 111px),radial-gradient(circle at 90% 88%,#caf0f8 0 100px,transparent 101px),radial-gradient(circle at 6% 92%,#fff3b0 0 90px,transparent 91px)}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+h1{margin:6px 0 2px;text-align:center;font-size:clamp(34px,9vw,54px);letter-spacing:-1px}
+h1 .c1{color:var(--pink)}h1 .c2{color:var(--orange)}h1 .c3{color:var(--mint)}h1 .c4{color:var(--blue)}h1 .c5{color:var(--purple)}
+.sub{text-align:center;margin:0 0 14px;color:#5a5a72;font-weight:700}
+.cat{text-align:center;font-size:30px;line-height:1}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.tabs button{border:3px solid var(--ink);background:#fff;border-radius:16px;padding:12px 4px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.tabs button.on{background:var(--yellow)}
+.tabs button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:16px;box-shadow:0 5px 0 rgba(34,34,59,.9);margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:21px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=search]{flex:1;min-width:140px;border:3px solid var(--ink);border-radius:14px;padding:12px;font-size:17px;font-weight:700;background:#fffdf5}
+button.big{border:3px solid var(--ink);border-radius:16px;padding:13px 18px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink);background:var(--mint);color:#fff}
+button.big:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.big.pink{background:var(--pink)}button.big.blue{background:var(--blue)}button.big.purple{background:var(--purple)}button.big.orange{background:var(--orange)}
+button.big:disabled{opacity:.45;cursor:default}
+button.ghost{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:9px 13px;font-weight:800;cursor:pointer}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:7px 13px;font-weight:800;cursor:pointer}
+.chips button.on{background:var(--ink);color:#fff}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:46dvh;overflow:auto;padding:2px}
+.topic{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:10px 4px;text-align:center;cursor:pointer;font-weight:900;font-size:15px}
+.topic .e{display:block;font-size:28px;margin-bottom:3px}
+.topic small{display:block;color:#888;font-weight:700;font-size:11px;margin-top:2px}
+.topic.on{background:#ffe3ec;outline:3px solid var(--pink)}
+.seg{display:inline-flex;border:3px solid var(--ink);border-radius:14px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:10px 16px;font-weight:900;font-size:16px;cursor:pointer}
+.seg button.on{background:var(--yellow)}
+.board{display:grid;gap:6px;width:min(100%,92dvh);margin:10px auto}
+.cell{position:relative;aspect-ratio:1;border:3px solid var(--ink);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:3px;cursor:pointer;word-break:keep-all;line-height:1.15;overflow:hidden}
+.cell.free{background:#fff3b0;color:#b08900}
+.cell.hit{background:#ffe3ec}
+.cell.hit::after{content:"";position:absolute;inset:12%;border:5px solid var(--pink);border-radius:50%;opacity:.85;transform:rotate(-8deg);pointer-events:none}
+.cell.line{background:linear-gradient(135deg,#ffd60a,#ff8fa3);color:#5c164e;animation:glow .8s ease-in-out infinite alternate}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+.cell.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.cell .sz5{font-size:clamp(13px,3.6vw,20px)}.cell .sz4{font-size:clamp(15px,4.4vw,24px)}.cell .sz3{font-size:clamp(18px,5.4vw,30px)}
+.cell.long{font-size:clamp(10px,2.7vw,14px)}
+.drawn-word{text-align:center;font-size:clamp(30px,8vw,46px);font-weight:900;min-height:1.3em;color:var(--purple)}
+.drawn-word small{display:block;font-size:14px;color:#777}
+.stat{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-weight:900}
+.stat span{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 14px}
+.drawn-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.drawn-list span{background:#eef2ff;border:2px solid #b8c4f5;border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px}
+.drawn-list span.onb{background:#ffe3ec;border-color:var(--pink)}
+.code-big{text-align:center;font-size:clamp(52px,16vw,84px);font-weight:900;letter-spacing:8px;color:var(--blue);margin:4px 0}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:8px}
+.players span{background:#f1faee;border:2px solid #95d5b2;border-radius:12px;padding:7px 9px;font-weight:800;text-align:center}
+.rank{list-style:none;margin:8px 0;padding:0}
+.rank li{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,#fff3b0,#fff);border:3px solid var(--yellow);border-radius:14px;padding:10px 14px;margin-bottom:6px;font-weight:900;font-size:18px}
+.msg{text-align:center;font-weight:800;min-height:1.4em;color:#c9184a}
+.hidden{display:none!important}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.confetti-p{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(720deg);opacity:.9}}
+.banner{text-align:center;font-size:clamp(24px,7vw,38px);font-weight:900;color:var(--pink);min-height:1.3em}
+footer{text-align:center;color:#999;font-weight:700;font-size:13px;margin-top:8px}
+label.lab{font-weight:900;display:block;margin:12px 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cat" aria-hidden="true">🐈‍⬛</div>
+  <h1><span class="c1">단</span><span class="c2">빙</span><span class="c3">고</span><span class="c4">단</span><span class="c5">빙</span><span class="c1">고</span></h1>
+  <p class="sub">주제가 엄청 많은 빙고 게임!</p>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-solo" class="on">🎲 혼자 하기</button>
+    <button id="tab-join">🙋 방 입장</button>
+    <button id="tab-teacher">👩‍🏫 방 만들기</button>
+  </div>
+
+  <!-- 주제 고르기 (혼자/방만들기 공용) -->
+  <section class="card" id="picker">
+    <h2>1. 주제 고르기 <span id="topic-count" style="color:#888;font-size:14px"></span></h2>
+    <div class="row">
+      <input type="search" id="search" placeholder="주제 검색 (예: 동물)">
+      <button class="big orange" id="random-topic">🎰 랜덤 주제</button>
+    </div>
+    <div class="chips" id="cats"></div>
+    <div class="topics" id="topics"></div>
+    <label class="lab">빙고판 크기</label>
+    <div class="row">
+      <div class="seg" id="size-seg">
+        <button data-size="3">3×3</button><button data-size="4">4×4</button><button data-size="5" class="on">5×5</button>
+      </div>
+      <span id="target-wrap" class="hidden">
+        <label class="lab" style="display:inline;margin:0 6px 0 10px">빙고 목표</label>
+        <span class="seg" id="target-seg">
+          <button data-target="1" class="on">1줄</button><button data-target="2">2줄</button><button data-target="3">3줄</button><button data-target="5">5줄</button>
+        </span>
+      </span>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="big pink" id="start-solo" style="flex:1">▶ 빙고 시작!</button>
+      <button class="big purple hidden" id="create-room" style="flex:1">🏫 방 만들기</button>
+    </div>
+    <p class="msg" id="picker-msg"></p>
+  </section>
+
+  <!-- 혼자 하기 -->
+  <section class="card hidden" id="solo">
+    <div class="banner" id="solo-banner"></div>
+    <div class="drawn-word" id="solo-word"><small>단어 뽑기를 눌러 보세요</small></div>
+    <div class="stat"><span id="solo-topic"></span><span id="solo-lines">빙고 0줄</span><span id="solo-left"></span></div>
+    <div class="board" id="solo-board"></div>
+    <div class="row" style="justify-content:center">
+      <button class="big" id="solo-draw">🎲 단어 뽑기</button>
+      <button class="ghost" id="solo-again">↻ 새 판</button>
+      <button class="ghost" id="solo-back">주제 바꾸기</button>
+    </div>
+    <div class="drawn-list" id="solo-drawn"></div>
+  </section>
+
+  <!-- 방 입장 -->
+  <section class="card hidden" id="join">
+    <h2>🙋 교실 방에 입장하기</h2>
+    <label class="lab">방 코드 4자리</label>
+    <input type="text" id="join-code" inputmode="numeric" maxlength="4" placeholder="예: 1234" style="width:100%;font-size:28px;text-align:center;letter-spacing:6px">
+    <label class="lab">내 닉네임</label>
+    <input type="text" id="join-nick" maxlength="10" placeholder="예: 밤이" style="width:100%">
+    <div class="row" style="margin-top:14px"><button class="big blue" id="join-btn" style="flex:1">입장하기</button></div>
+    <p class="msg" id="join-msg"></p>
+  </section>
+
+  <!-- 학생 화면 -->
+  <section class="card hidden" id="student">
+    <div class="banner" id="st-banner"></div>
+    <div class="drawn-word" id="st-word"><small>선생님이 단어를 뽑으면 여기에 나와요</small></div>
+    <div class="stat"><span id="st-topic"></span><span id="st-lines">빙고 0줄</span><span id="st-players"></span></div>
+    <div class="board" id="st-board"></div>
+    <div class="row" style="justify-content:center">
+      <button class="big pink" id="st-bingo" disabled>🎉 빙고!</button>
+      <button class="ghost" id="st-leave">나가기</button>
+    </div>
+    <p class="msg" id="st-msg"></p>
+    <h2 style="margin-top:14px">🏆 완성 순위</h2>
+    <ol class="rank" id="st-rank"></ol>
+    <div class="drawn-list" id="st-drawn"></div>
+  </section>
+
+  <!-- 선생님 화면 -->
+  <section class="card hidden" id="teacher">
+    <h2 style="text-align:center">학생들에게 이 코드를 알려 주세요</h2>
+    <div class="code-big" id="tc-code">----</div>
+    <div class="stat"><span id="tc-topic"></span><span id="tc-players">참가자 0명</span><span id="tc-left"></span></div>
+    <div class="drawn-word" id="tc-word" style="margin-top:8px"><small>단어 뽑기를 눌러 시작하세요</small></div>
+    <div class="row" style="justify-content:center">
+      <button class="big" id="tc-draw">🎲 단어 뽑기</button>
+      <button class="ghost" id="tc-reset">↻ 새 판</button>
+      <button class="ghost" id="tc-close">방 닫기</button>
+    </div>
+    <h2 style="margin-top:16px">🏆 완성 순위</h2>
+    <ol class="rank" id="tc-rank"></ol>
+    <h2 style="margin-top:14px">🙋 참가자</h2>
+    <div class="players" id="tc-player-list"></div>
+    <div class="drawn-list" id="tc-drawn"></div>
+    <p class="msg" id="tc-msg"></p>
+  </section>
+
+  <footer>🐈‍⬛ 밤이와 함께하는 빙고 · 단빙고단빙고</footer>
+</div>
+<div id="confetti"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/*TOPICS_START*/
+const TOPICS=[
+{n:"동물",c:"자연",e:"🦁",w:"사자,호랑이,코끼리,기린,하마,코뿔소,얼룩말,캥거루,코알라,판다,북극곰,펭귄,늑대,여우,토끼,다람쥐,햄스터,고양이,강아지,말,소,돼지,양,염소,닭,오리,거위,원숭이,침팬지,고릴라,치타,표범,재규어,하이에나,미어캣,수달,비버,두더지,박쥐,사슴,순록,낙타,라마,알파카"},
+{n:"바다생물",c:"자연",e:"🐙",w:"문어,오징어,해파리,상어,고래,돌고래,바다거북,해마,불가사리,소라,조개,게,새우,랍스터,전복,굴,홍합,멸치,고등어,참치,연어,광어,우럭,갈치,꽁치,청어,대구,명태,아귀,가오리,복어,해삼,멍게,말미잘,산호,플랑크톤,바다사자,물개,해달,바다뱀,전기뱀장어,실러캔스,개복치,쏠배감펭"},
+{n:"곤충",c:"자연",e:"🦋",w:"나비,벌,개미,잠자리,메뚜기,귀뚜라미,매미,무당벌레,사슴벌레,장수풍뎅이,하늘소,반딧불이,거미,지네,전갈,모기,파리,바퀴벌레,나방,사마귀,대벌레,소금쟁이,물방개,장구애비,하루살이,날도래,흰개미,꿀벌,말벌,호박벌,개미귀신,풍뎅이,딱정벌레,바구미,노린재,진딧물,깍지벌레,좀벌레,집게벌레,그리마,공벌레,쥐며느리,달팽이,민달팽이"},
+{n:"새",c:"자연",e:"🦉",w:"참새,비둘기,까치,까마귀,독수리,매,부엉이,올빼미,펭귄,타조,공작,앵무새,카나리아,제비,갈매기,백조,오리,거위,닭,칠면조,꿩,두루미,황새,왜가리,해오라기,물총새,딱따구리,뻐꾸기,종달새,직박구리,박새,곤줄박이,동고비,오목눈이,꾀꼬리,후투티,벌새,플라밍고,펠리컨,알바트로스,키위,에뮤,화식조,극락조"},
+{n:"과일",c:"음식",e:"🍎",w:"사과,배,포도,복숭아,자두,살구,체리,딸기,블루베리,라즈베리,블랙베리,수박,참외,멜론,바나나,오렌지,귤,한라봉,레몬,라임,자몽,파인애플,망고,키위,아보카도,코코넛,파파야,구아바,리치,용과,두리안,망고스틴,패션프루트,무화과,석류,감,대추,밤,호두,아몬드,땅콩,개암,피스타치오,캐슈너트"},
+{n:"채소",c:"음식",e:"🥕",w:"당근,양파,마늘,파,대파,쪽파,부추,시금치,상추,깻잎,배추,양배추,브로콜리,콜리플라워,감자,고구마,옥수수,완두콩,강낭콩,콩나물,숙주,버섯,표고버섯,팽이버섯,새송이버섯,오이,호박,애호박,가지,피망,파프리카,고추,청양고추,토마토,방울토마토,무,순무,연근,우엉,도라지,더덕,미나리,쑥갓,케일"},
+{n:"음식",c:"음식",e:"🍚",w:"김치찌개,된장찌개,순두부찌개,부대찌개,비빔밥,김밥,떡볶이,순대,튀김,어묵,라면,짜장면,짬뽕,탕수육,볶음밥,덮밥,돈가스,카레,스파게티,피자,햄버거,샌드위치,토스트,샐러드,스테이크,삼겹살,갈비,불고기,닭갈비,찜닭,백숙,삼계탕,냉면,칼국수,수제비,만두,전,부침개,파전,김치전,호떡,붕어빵,계란말이,미역국"},
+{n:"간식·디저트",c:"음식",e:"🍰",w:"케이크,쿠키,초콜릿,사탕,젤리,마카롱,도넛,크루아상,식빵,단팥빵,크림빵,소보로,카스텔라,롤케이크,치즈케이크,티라미수,푸딩,아이스크림,샤베트,빙수,팥빙수,떡,인절미,송편,꿀떡,약과,한과,강정,엿,젤라또,와플,팬케이크,머핀,브라우니,파이,타르트,에클레어,슈크림,츄러스,팝콘,감자칩,과자,감자튀김,나초"},
+{n:"음료",c:"음식",e:"🥤",w:"물,우유,초코우유,딸기우유,바나나우유,두유,요구르트,주스,오렌지주스,포도주스,사과주스,토마토주스,레몬에이드,탄산수,콜라,사이다,탄산음료,밀크티,버블티,커피,아메리카노,라떼,카푸치노,핫초코,녹차,홍차,보리차,옥수수차,둥굴레차,유자차,대추차,생강차,쌍화차,식혜,수정과,미숫가루,스무디,밀크셰이크,에이드,아이스티,매실차,모과차,국화차,허브차"},
+{n:"학교",c:"학교·생활",e:"🏫",w:"교실,운동장,강당,도서관,급식실,교무실,보건실,과학실,음악실,미술실,체육관,수영장,화장실,복도,계단,현관,교문,담장,정원,텃밭,주차장,자전거보관소,방송실,컴퓨터실,가사실,기술실,상담실,행정실,교장실,회의실,창고,옥상,벤치,그네,미끄럼틀,시소,철봉,농구대,축구골대,국기게양대,시계탑,분수,연못"},
+{n:"교실 물건",c:"학교·생활",e:"✏️",w:"연필,볼펜,샤프,지우개,자,각도기,컴퍼스,가위,풀,테이프,스테이플러,클립,압정,책,공책,교과서,문제집,필통,가방,책상,의자,칠판,분필,칠판지우개,전자칠판,프로젝터,스크린,시계,달력,지도,지구본,국기,게시판,사물함,신발장,우산꽂이,휴지통,빗자루,쓰레받기,걸레,대걸레,손소독제,마스크,물병"},
+{n:"직업",c:"세상",e:"🧑‍🚀",w:"의사,간호사,교사,경찰관,소방관,군인,요리사,제빵사,농부,어부,목수,전기기사,배관공,미용사,디자이너,건축가,과학자,연구원,프로그래머,기자,아나운서,배우,가수,화가,작가,시인,운동선수,코치,심판,운전기사,조종사,승무원,선장,우체부,택배기사,판매원,점원,은행원,변호사,판사,검사,대통령,시장,우주비행사,수의사"},
+{n:"운동·스포츠",c:"세상",e:"⚽",w:"축구,농구,야구,배구,탁구,배드민턴,테니스,골프,수영,다이빙,육상,마라톤,사이클,스키,스노보드,스케이트,피겨스케이팅,유도,태권도,검도,복싱,레슬링,역도,체조,양궁,사격,펜싱,승마,조정,카누,서핑,클라이밍,볼링,당구,핸드볼,럭비,미식축구,하키,아이스하키,컬링,봅슬레이,스켈레톤,루지,트라이애슬론"},
+{n:"악기",c:"문화",e:"🎻",w:"피아노,바이올린,비올라,첼로,콘트라베이스,기타,베이스기타,드럼,플루트,클라리넷,오보에,바순,트럼펫,트롬본,호른,튜바,색소폰,하모니카,아코디언,하프,오르간,신시사이저,리코더,단소,대금,소금,피리,태평소,가야금,거문고,해금,아쟁,장구,북,꽹과리,징,실로폰,마림바,탬버린,캐스터네츠,트라이앵글,우쿨렐레,만돌린,밴조"},
+{n:"탈것",c:"세상",e:"🚗",w:"자동차,버스,택시,트럭,승합차,오토바이,자전거,전동킥보드,기차,지하철,고속열차,모노레일,케이블카,곤돌라,비행기,헬리콥터,열기구,글라이더,우주선,로켓,인공위성,배,요트,잠수함,어선,화물선,여객선,구명보트,뗏목,카누,카약,서핑보드,스케이트보드,롤러스케이트,인라인스케이트,썰매,마차,인력거,수레,유모차,휠체어,지게차,굴착기,불도저"},
+{n:"나라",c:"세상",e:"🌍",w:"한국,일본,중국,미국,캐나다,멕시코,브라질,아르헨티나,영국,프랑스,독일,이탈리아,스페인,포르투갈,네덜란드,벨기에,스위스,오스트리아,스웨덴,노르웨이,덴마크,핀란드,러시아,우크라이나,터키,그리스,이집트,남아프리카공화국,케냐,나이지리아,인도,태국,베트남,필리핀,인도네시아,말레이시아,싱가포르,호주,뉴질랜드,몽골,카자흐스탄,우즈베키스탄,사우디아라비아,이란"},
+{n:"한국 도시",c:"세상",e:"🇰🇷",w:"서울,부산,대구,인천,광주,대전,울산,세종,수원,성남,고양,용인,부천,안산,안양,남양주,화성,평택,의정부,시흥,파주,김포,광명,군포,하남,오산,양주,이천,구리,안성,포항,경주,김천,안동,구미,영주,영천,상주,문경,경산,창원,진주,통영,사천"},
+{n:"세계 도시",c:"세상",e:"🗼",w:"도쿄,오사카,교토,베이징,상하이,홍콩,타이베이,방콕,하노이,호찌민,자카르타,싱가포르,쿠알라룸푸르,마닐라,델리,뭄바이,두바이,이스탄불,카이로,나이로비,케이프타운,런던,파리,베를린,뮌헨,로마,베네치아,마드리드,바르셀로나,리스본,암스테르담,브뤼셀,취리히,빈,프라하,바르샤바,스톡홀름,오슬로,코펜하겐,헬싱키,모스크바,뉴욕,시드니,오클랜드"},
+{n:"과학",c:"과학·기술",e:"🔬",w:"원자,분자,세포,DNA,유전자,단백질,효소,바이러스,세균,곰팡이,광합성,호흡,소화,순환,신경,호르몬,면역,진화,화석,지층,화산,지진,해일,대기,기압,습도,온도,열,빛,소리,전기,자기,중력,마찰,속도,가속도,에너지,운동량,파동,렌즈,거울,프리즘,산,염기"},
+{n:"우주",c:"과학·기술",e:"🚀",w:"태양,달,지구,수성,금성,화성,목성,토성,천왕성,해왕성,명왕성,소행성,혜성,유성,운석,별,은하,은하수,블랙홀,성운,초신성,백색왜성,적색거성,중성자별,펄서,퀘이사,우주망원경,인공위성,우주정거장,로켓,우주선,우주복,달착륙선,탐사선,망원경,천문대,일식,월식,오로라,별자리,북극성,시리우스,베가,안드로메다"},
+{n:"날씨·자연현상",c:"자연",e:"🌦️",w:"비,눈,우박,서리,안개,이슬,무지개,번개,천둥,태풍,허리케인,토네이도,폭풍,장마,가뭄,홍수,폭염,한파,미세먼지,황사,구름,적란운,층운,권운,바람,돌풍,회오리,해일,파도,조수,간조,만조,지진,화산폭발,산사태,눈사태,빙하,빙산,오로라,일출,일몰,노을,새벽,황혼"},
+{n:"색깔",c:"문화",e:"🎨",w:"빨강,주황,노랑,초록,파랑,남색,보라,분홍,갈색,검정,하양,회색,금색,은색,동색,하늘색,연두,청록,자주,연보라,연분홍,살구색,복숭아색,레몬색,올리브색,민트색,코랄색,라벤더,베이지,아이보리,카키,버건디,와인색,초콜릿색,커피색,모래색,진주색,옥색,비취색,군청,쪽빛,홍색,미색,먹색"},
+{n:"감정",c:"마음",e:"💛",w:"기쁨,슬픔,화남,놀람,두려움,걱정,불안,안도,행복,사랑,미움,질투,부끄러움,자랑스러움,감사,미안함,그리움,외로움,심심함,지루함,흥미,호기심,기대,실망,후회,용기,자신감,긴장,편안함,상쾌함,뿌듯함,감동,설렘,두근거림,아쉬움,서운함,억울함,답답함,시원함,따뜻함,포근함,짜릿함,몽글몽글,울컥함"},
+{n:"취미",c:"문화",e:"🎮",w:"독서,그림그리기,사진찍기,음악듣기,노래부르기,춤추기,요리,베이킹,뜨개질,자수,목공,도예,정원가꾸기,캠핑,낚시,등산,자전거타기,달리기,수영,요가,명상,보드게임,카드게임,퍼즐,체스,바둑,장기,게임,코딩,로봇만들기,모형만들기,수집,우표수집,동전수집,영화보기,공연보기,여행,맛집탐방,별보기,새관찰,식물관찰,일기쓰기,편지쓰기,봉사활동"},
+{n:"영화·방송",c:"문화",e:"🎬",w:"액션,코미디,드라마,로맨스,공포,스릴러,미스터리,판타지,SF,애니메이션,다큐멘터리,뮤지컬,서부극,전쟁영화,범죄영화,모험영화,가족영화,청춘영화,역사영화,전기영화,주인공,악역,감독,배우,각본,촬영,편집,음악감독,특수효과,자막,더빙,예고편,포스터,개봉,시사회,영화제,수상,흥행,관객,팝콘,영화관,스크린,상영관"},
+{n:"가전제품",c:"학교·생활",e:"📺",w:"냉장고,세탁기,건조기,에어컨,선풍기,히터,텔레비전,전자레인지,오븐,전기밥솥,토스터,커피메이커,믹서기,청소기,로봇청소기,공기청정기,가습기,제습기,다리미,헤어드라이어,전기포트,인덕션,가스레인지,식기세척기,정수기,안마의자,전동칫솔,면도기,체중계,온풍기,전기장판,온수매트,조명,스탠드,시계,라디오,스피커,이어폰,헤드폰,카메라,프린터,복합기,모니터,키보드"},
+{n:"옷·패션",c:"학교·생활",e:"👕",w:"티셔츠,셔츠,블라우스,니트,가디건,후드티,맨투맨,재킷,코트,패딩,점퍼,바지,청바지,반바지,치마,원피스,정장,한복,교복,체육복,잠옷,수영복,모자,캡모자,비니,목도리,장갑,양말,스타킹,운동화,구두,샌들,슬리퍼,부츠,장화,벨트,넥타이,스카프,가방,백팩,지갑,선글라스,안경,시계"},
+{n:"신체",c:"자연",e:"🧠",w:"머리,얼굴,눈,코,입,귀,이마,볼,턱,목,어깨,팔,팔꿈치,손목,손,손가락,엄지,가슴,배,등,허리,엉덩이,다리,허벅지,무릎,종아리,발목,발,발가락,심장,폐,간,위,장,신장,뇌,뼈,근육,피부,혈관,신경,치아,혀,머리카락"},
+{n:"꽃",c:"자연",e:"🌸",w:"장미,튤립,해바라기,국화,벚꽃,매화,목련,진달래,철쭉,개나리,민들레,데이지,코스모스,백합,수선화,히아신스,라벤더,수국,동백,무궁화,연꽃,수련,아이리스,프리지아,카네이션,안개꽃,거베라,알스트로메리아,리시안셔스,작약,모란,해당화,찔레꽃,아카시아,라일락,유채꽃,양귀비,팬지,제비꽃,할미꽃,봉숭아,채송화,나팔꽃,금잔화,메리골드"},
+{n:"나무·식물",c:"자연",e:"🌳",w:"소나무,잣나무,전나무,가문비나무,향나무,은행나무,단풍나무,벚나무,매화나무,감나무,밤나무,참나무,떡갈나무,느티나무,플라타너스,버드나무,포플러,자작나무,오동나무,대나무,야자수,바나나나무,사과나무,배나무,복숭아나무,자두나무,살구나무,포도나무,귤나무,레몬나무,올리브나무,월계수,동백나무,목련나무,아카시아나무,느릅나무,물푸레나무,산수유,개나리,진달래,철쭉,수국,라일락,무궁화"},
+{n:"명절·기념일",c:"문화",e:"🎉",w:"설날,추석,대보름,단오,동지,한식,삼짇날,칠석,백중,어린이날,어버이날,스승의날,광복절,개천절,한글날,현충일,삼일절,제헌절,성탄절,새해,생일,결혼기념일,입학식,졸업식,운동회,축제,불꽃놀이,카운트다운,세배,차례,성묘,송편,떡국,윷놀이,제기차기,연날리기,팽이치기,널뛰기,그네뛰기,씨름,강강술래,달맞이,부럼,오곡밥"},
+{n:"속담",c:"문화",e:"💬",w:"가는 말이 고와야 오는 말이 곱다,티끌 모아 태산,백지장도 맞들면 낫다,원숭이도 나무에서 떨어진다,등잔 밑이 어둡다,소 잃고 외양간 고친다,호랑이도 제 말 하면 온다,꿩 먹고 알 먹고,누워서 떡 먹기,식은 죽 먹기,그림의 떡,하늘의 별 따기,우물 안 개구리,바늘 도둑이 소 도둑 된다,세 살 버릇 여든까지 간다,될성부른 나무는 떡잎부터 알아본다,고래 싸움에 새우 등 터진다,가는 날이 장날,공든 탑이 무너지랴,돌다리도 두들겨 보고 건너라,아는 길도 물어 가라,열 번 찍어 안 넘어가는 나무 없다,시작이 반이다,천 리 길도 한 걸음부터,낮말은 새가 듣고 밤말은 쥐가 듣는다,말 한마디로 천 냥 빚 갚는다,웃는 얼굴에 침 못 뱉는다,똥 묻은 개가 겨 묻은 개 나무란다,빈 수레가 요란하다,벼는 익을수록 고개를 숙인다,호미로 막을 것을 가래로 막는다,개구리 올챙이 적 생각 못 한다,믿는 도끼에 발등 찍힌다,울며 겨자 먹기,발 없는 말이 천 리 간다,손바닥으로 하늘 가리기,새 발의 피,도토리 키 재기,미운 놈 떡 하나 더 준다,가는 정이 있어야 오는 정이 있다,고생 끝에 낙이 온다,젊어서 고생은 사서도 한다,하늘이 무너져도 솟아날 구멍이 있다"},
+{n:"기술·가정",c:"학교·생활",e:"🧵",w:"재봉틀,바늘,실,단추,지퍼,천,뜨개바늘,털실,가위,줄자,다리미,세탁,건조,요리,칼,도마,냄비,프라이팬,국자,뒤집개,집게,앞치마,오븐장갑,식재료,영양소,탄수화물,단백질,지방,비타민,무기질,식품표시,유통기한,주거,평면도,가구,조명,환기,단열,에너지절약,재활용,분리수거,가정경제,예산,저축,소비"},
+{n:"컴퓨터·인터넷",c:"과학·기술",e:"💻",w:"컴퓨터,노트북,태블릿,스마트폰,마우스,키보드,모니터,프린터,스캐너,웹캠,마이크,스피커,이어폰,충전기,배터리,케이블,USB,하드디스크,SSD,메모리,CPU,GPU,메인보드,운영체제,프로그램,앱,브라우저,검색엔진,이메일,메신저,동영상,스트리밍,다운로드,업로드,클라우드,백업,비밀번호,보안,바이러스,해킹,와이파이,블루투스,데이터,서버"},
+{n:"인공지능·미래기술",c:"과학·기술",e:"🤖",w:"인공지능,머신러닝,딥러닝,신경망,데이터,알고리즘,챗봇,음성인식,얼굴인식,이미지생성,번역,추천,자율주행,로봇,드론,스마트홈,웨어러블,가상현실,증강현실,메타버스,3D프린터,사물인터넷,센서,빅데이터,클라우드컴퓨팅,양자컴퓨터,블록체인,암호화폐,전기차,수소차,태양광,풍력발전,배터리기술,우주여행,화성탐사,유전자편집,맞춤의료,원격의료,스마트팜,자동화,디지털트윈,생성형AI,프롬프트"},
+{n:"환경",c:"자연",e:"🌱",w:"지구온난화,기후변화,온실가스,이산화탄소,메탄,탄소중립,재활용,재사용,줄이기,분리수거,플라스틱,미세플라스틱,해양오염,대기오염,수질오염,토양오염,산성비,오존층,미세먼지,황사,산림파괴,사막화,생물다양성,멸종위기,보호종,국립공원,습지,갯벌,산호초,빙하,해수면상승,태양광,풍력,수력,지열,바이오매스,전기차,대중교통,자전거,텃밭,도시숲,옥상정원,빗물재활용"},
+{n:"안전",c:"학교·생활",e:"⛑️",w:"횡단보도,신호등,안전벨트,헬멧,구명조끼,소화기,화재경보기,비상구,대피소,응급처치,심폐소생술,자동심장충격기,119,112,경찰서,소방서,병원,약국,구급차,소방차,경찰차,안전모,보호안경,장갑,마스크,손씻기,소독,예방접종,지진대피,화재대피,홍수대피,태풍대비,폭염대비,한파대비,물놀이안전,등산안전,자전거안전,교통안전,식품안전,전기안전,가스안전,놀이터안전,학교안전"},
+{n:"지형·자연",c:"자연",e:"🏔️",w:"산,강,바다,호수,폭포,계곡,협곡,동굴,섬,반도,곶,만,해협,해안,해변,갯벌,습지,늪,사막,초원,숲,정글,빙하,화산,분화구,고원,평원,분지,언덕,절벽,바위,모래언덕,산호초,환초,삼각주,하구,상류,하류,지류,본류,댐,저수지,운하,항구"},
+{n:"공구·재료",c:"학교·생활",e:"🔨",w:"망치,드라이버,펜치,니퍼,렌치,스패너,톱,대패,끌,줄,송곳,드릴,전동드릴,글루건,본드,목공풀,나사,못,볼트,너트,와셔,경첩,자물쇠,열쇠,사다리,줄자,수평계,각도기,연필,사포,붓,롤러,페인트,니스,목재,합판,MDF,아크릴,플라스틱,금속,철,알루미늄,구리,유리"},
+{n:"수학",c:"과학·기술",e:"➗",w:"덧셈,뺄셈,곱셈,나눗셈,분수,소수,퍼센트,비율,방정식,함수,그래프,좌표,원,삼각형,사각형,오각형,육각형,정다각형,각도,직각,예각,둔각,평행,수직,대칭,합동,닮음,넓이,둘레,부피,겉넓이,원주율,반지름,지름,현,호,접선,확률,평균,중앙값,최빈값,표준편차,집합,소인수"},
+{n:"여행",c:"문화",e:"✈️",w:"여권,비행기표,호텔,펜션,게스트하우스,캠핑장,해변,산,온천,시장,박물관,미술관,동물원,수족관,놀이공원,테마파크,전망대,케이블카,유람선,기차여행,로드트립,배낭여행,패키지여행,자유여행,가이드,지도,나침반,카메라,선크림,모자,선글라스,수영복,타월,세면도구,충전기,보조배터리,간식,물병,우산,여행가방,캐리어,기념품,엽서,사진"},
+{n:"음악",c:"문화",e:"🎵",w:"멜로디,리듬,박자,템포,화음,코드,음계,장조,단조,높은음,낮은음,소프라노,알토,테너,베이스,합창,독창,중창,오케스트라,밴드,재즈,클래식,팝,록,힙합,발라드,트로트,민요,국악,동요,캐럴,자장가,행진곡,왈츠,탱고,블루스,컨트리,레게,일렉트로닉,어쿠스틱,라이브,앨범,싱글,콘서트"}
+];
+TOPICS.forEach(t=>t.words=t.w.split(","));
+/*TOPICS_END*/
+
+// ---------- 공통 ----------
+let mode="solo", selTopic=TOPICS[0], selSize=5, selTarget=1, selCat="전체";
+function linesOf(size,marked){
+  const m=new Set(marked),lines=[];
+  const chk=cells=>{if(cells.every(i=>m.has(i)))lines.push(cells)};
+  for(let r=0;r<size;r++)chk(Array.from({length:size},(_,c)=>r*size+c));
+  for(let c=0;c<size;c++)chk(Array.from({length:size},(_,r)=>r*size+c));
+  chk(Array.from({length:size},(_,i)=>i*size+i));
+  chk(Array.from({length:size},(_,i)=>i*size+(size-1-i)));
+  return lines;
+}
+function makeBoard(pool,size){
+  const words=shuffle(pool).slice(0,size*size);
+  if(size%2===1)words[(size*size-1)/2]="FREE";
+  return words;
+}
+function renderBoard(el,board,size,marked,drawnSet,onTap){
+  const lines=linesOf(size,marked),inLine=new Set(lines.flat());
+  el.style.gridTemplateColumns=`repeat(${size},1fr)`;
+  el.innerHTML="";
+  board.forEach((w,i)=>{
+    const d=document.createElement("div");
+    d.className="cell"+(w==="FREE"?" free":"")+(marked.has(i)?" hit":"")+(inLine.has(i)?" line":"");
+    const s=document.createElement("span");
+    s.className=(w.length>7?"long":"sz"+size);
+    s.textContent=w==="FREE"?"⭐ FREE":w;
+    d.appendChild(s);
+    d.onclick=()=>onTap(i,d);
+    el.appendChild(d);
+  });
+  return lines.length;
+}
+function confetti(n=90){
+  const box=$("confetti"),colors=["#ff5d8f","#ffc53d","#2ec4b6","#4361ee","#8338ec","#fb8500"];
+  for(let i=0;i<n;i++){
+    const p=document.createElement("div");p.className="confetti-p";
+    p.style.left=Math.random()*100+"vw";
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.6+Math.random()*1.6)+"s";
+    p.style.animationDelay=(Math.random()*.5)+"s";
+    box.appendChild(p);setTimeout(()=>p.remove(),3800);
+  }
+}
+let audioCtx=null;
+function beep(freqs,dur=.16){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type="triangle";o.frequency.value=f;
+      g.gain.setValueAtTime(.18,audioCtx.currentTime+i*dur);
+      g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*dur+dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+i*dur);o.stop(audioCtx.currentTime+i*dur+dur);
+    });
+  }catch(e){}
+}
+const fanfare=()=>{beep([523,659,784,1047],.18);if(navigator.vibrate)navigator.vibrate([80,40,120])};
+const pop=()=>beep([880],.08);
+function celebrate(lines,prev,bannerEl){
+  for(const t of [5,3,1]){
+    if(lines>=t&&prev<t){
+      bannerEl.textContent=t===1?"🎉 빙고 1줄 완성!":`🎉🎉 빙고 ${t}줄 완성!!`;
+      confetti(t===1?70:t===3?120:200);fanfare();
+      return;
+    }
+  }
+  if(lines>prev){bannerEl.textContent=`빙고 ${lines}줄!`;confetti(50);fanfare()}
+}
+
+// ---------- 주제 고르기 ----------
+function renderCats(){
+  const cats=["전체",...new Set(TOPICS.map(t=>t.c))];
+  $("cats").innerHTML="";
+  cats.forEach(c=>{
+    const b=document.createElement("button");b.textContent=c;
+    if(c===selCat)b.className="on";
+    b.onclick=()=>{selCat=c;renderCats();renderTopics()};
+    $("cats").appendChild(b);
+  });
+}
+function renderTopics(){
+  const q=$("search").value.trim();
+  const list=TOPICS.filter(t=>(selCat==="전체"||t.c===selCat)&&(!q||t.n.includes(q)||t.c.includes(q)));
+  $("topic-count").textContent=`(주제 ${TOPICS.length}개)`;
+  $("topics").innerHTML=list.length?"":"<p style='grid-column:1/-1;text-align:center;font-weight:800;color:#888'>찾는 주제가 없어요</p>";
+  list.forEach(t=>{
+    const d=document.createElement("div");
+    d.className="topic"+(t===selTopic?" on":"");
+    d.innerHTML=`<span class="e">${t.e}</span>${t.n}<small>${t.c} · 단어 ${t.words.length}개</small>`;
+    d.onclick=()=>{selTopic=t;pop();renderTopics()};
+    $("topics").appendChild(d);
+  });
+}
+$("search").oninput=renderTopics;
+$("random-topic").onclick=()=>{
+  selTopic=TOPICS[Math.random()*TOPICS.length|0];selCat="전체";$("search").value="";
+  renderCats();renderTopics();pop();
+  $("picker-msg").style.color="#2a9d8f";
+  $("picker-msg").textContent=`🎰 '${selTopic.n}' 주제가 뽑혔어요!`;
+};
+$("size-seg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  selSize=+b.dataset.size;
+  $("size-seg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+});
+$("target-seg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  selTarget=+b.dataset.target;
+  $("target-seg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+});
+
+// ---------- 탭 ----------
+function show(id){
+  ["picker","solo","join","student","teacher"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+}
+function setMode(m){
+  mode=m;stopPoll();
+  $("tab-solo").classList.toggle("on",m==="solo");
+  $("tab-join").classList.toggle("on",m==="join");
+  $("tab-teacher").classList.toggle("on",m==="teacher");
+  $("start-solo").classList.toggle("hidden",m!=="solo");
+  $("create-room").classList.toggle("hidden",m!=="teacher");
+  $("target-wrap").classList.toggle("hidden",m!=="teacher");
+  show(m==="join"?"join":"picker");
+}
+$("tab-solo").onclick=()=>setMode("solo");
+$("tab-join").onclick=()=>setMode("join");
+$("tab-teacher").onclick=()=>setMode("teacher");
+
+// ---------- 혼자 하기 ----------
+let solo=null;
+function startSolo(){
+  const pool=shuffle(selTopic.words);
+  solo={topic:selTopic,size:selSize,board:makeBoard(selTopic.words,selSize),
+        marked:new Set(selSize%2?[ (selSize*selSize-1)/2 ]:[]),
+        bag:pool,drawn:[],lines:0};
+  $("solo-banner").textContent="";
+  $("solo-word").innerHTML="<small>단어 뽑기를 눌러 보세요</small>";
+  show("solo");drawSolo();
+}
+function drawSolo(){
+  const lines=renderBoard($("solo-board"),solo.board,solo.size,solo.marked,new Set(solo.drawn),(i,el)=>{
+    const w=solo.board[i];
+    if(w==="FREE")return;
+    if(solo.marked.has(i)){solo.marked.delete(i)}
+    else if(solo.drawn.includes(w)){solo.marked.add(i);pop();if(navigator.vibrate)navigator.vibrate(30)}
+    else{el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),350);return}
+    const prev=solo.lines;drawSolo();
+    celebrate(solo.lines,prev,$("solo-banner"));
+  });
+  solo.lines=lines;
+  $("solo-topic").textContent=`${solo.topic.e} ${solo.topic.n}`;
+  $("solo-lines").textContent=`빙고 ${lines}줄`;
+  $("solo-left").textContent=`남은 단어 ${solo.bag.length}개`;
+  $("solo-draw").disabled=!solo.bag.length;
+  $("solo-drawn").innerHTML=solo.drawn.map(w=>
+    `<span class="${solo.board.includes(w)?"onb":""}">${w}</span>`).join("");
+}
+$("start-solo").onclick=startSolo;
+$("solo-again").onclick=startSolo;
+$("solo-back").onclick=()=>show("picker");
+$("solo-draw").onclick=()=>{
+  if(!solo.bag.length)return;
+  const w=solo.bag.pop();solo.drawn.push(w);
+  $("solo-word").innerHTML=`${w}<small>${solo.board.includes(w)?"내 판에 있어요! 눌러서 표시하세요 ⭐":"내 판에는 없어요"}</small>`;
+  pop();drawSolo();
+};
+
+// ---------- 교실 모드 ----------
+async function api(body){
+  const r=await fetch("/api/bingo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  return r.json();
+}
+let room=null,pollTimer=null;
+function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+function rankHtml(winners){
+  if(!winners||!winners.length)return"<li style='background:#f4f4f8;border-color:#ccc'>아직 완성한 친구가 없어요</li>";
+  const medal=["🥇","🥈","🥉"];
+  return winners.map(w=>`<li>${medal[w.rank-1]||"🏅"} ${w.rank}등 · ${w.nick} <small style="color:#888">${w.lines}줄 · 단어 ${w.drawn}개 만에</small></li>`).join("");
+}
+function drawnHtml(drawn,board){
+  return drawn.map(w=>`<span class="${board&&board.includes(w)?"onb":""}">${w}</span>`).join("");
+}
+
+// 학생
+let st=null;
+$("join-btn").onclick=async()=>{
+  const code=$("join-code").value.trim(),nick=$("join-nick").value.trim();
+  $("join-msg").textContent="";
+  if(!/^\d{4}$/.test(code)){$("join-msg").textContent="방 코드 4자리를 입력해 주세요.";return}
+  if(!nick){$("join-msg").textContent="닉네임을 입력해 주세요.";return}
+  $("join-btn").disabled=true;
+  try{
+    const r=await api({a:"join",code,nick});
+    if(!r.ok){$("join-msg").textContent=r.error;return}
+    st={code,me:r.meId,board:r.me.board,marked:new Set(r.size%2?[(r.size*r.size-1)/2]:[]),
+        drawn:[],size:r.size,target:r.target,topic:r.topic,lines:0,rank:0,lastWord:""};
+    $("st-banner").textContent="";$("st-msg").textContent="";
+    show("student");applyStudent(r);
+    stopPoll();pollTimer=setInterval(pollStudent,2000);
+  }catch(e){$("join-msg").textContent="연결이 안 돼요. 잠시 뒤 다시 해 주세요."}
+  finally{$("join-btn").disabled=false}
+};
+async function pollStudent(){
+  if(!st)return;
+  try{
+    const r=await api({a:"state",code:st.code,me:st.me});
+    if(!r.ok){$("st-msg").textContent=r.error;stopPoll();return}
+    applyStudent(r);
+  }catch(e){}
+}
+function applyStudent(r){
+  // 새 판이 시작되면(뽑힌 단어가 줄거나 판이 바뀌면) 표시 초기화
+  const newBoard=r.me&&r.me.board;
+  if(newBoard&&JSON.stringify(newBoard)!==JSON.stringify(st.board)){
+    st.board=newBoard;st.marked=new Set(r.size%2?[(r.size*r.size-1)/2]:[]);
+    st.lines=0;st.rank=0;$("st-banner").textContent="↻ 새 판이 시작됐어요!";
+  }
+  st.drawn=r.drawn;st.size=r.size;st.target=r.target;st.topic=r.topic;
+  const last=r.drawn[r.drawn.length-1];
+  if(last&&last!==st.lastWord){
+    st.lastWord=last;pop();
+    $("st-word").innerHTML=`${last}<small>${st.board.includes(last)?"내 판에 있어요! 눌러서 표시하세요 ⭐":"내 판에는 없어요"}</small>`;
+  }else if(!last){
+    st.lastWord="";
+    $("st-word").innerHTML="<small>선생님이 단어를 뽑으면 여기에 나와요</small>";
+  }
+  drawStudent();
+  $("st-topic").textContent=`${r.topic} · 목표 ${r.target}줄`;
+  $("st-players").textContent=`참가자 ${r.players.length}명`;
+  $("st-rank").innerHTML=rankHtml(r.winners);
+  $("st-drawn").innerHTML=drawnHtml(r.drawn,st.board);
+  if(r.me&&r.me.rank&&!st.rank){
+    st.rank=r.me.rank;
+    $("st-banner").textContent=`🏆 ${st.rank}등으로 빙고 완성!`;
+    confetti(160);fanfare();
+  }
+}
+function drawStudent(){
+  const lines=renderBoard($("st-board"),st.board,st.size,st.marked,new Set(st.drawn),(i,el)=>{
+    const w=st.board[i];
+    if(w==="FREE")return;
+    if(st.marked.has(i))st.marked.delete(i);
+    else if(st.drawn.includes(w)){st.marked.add(i);pop();if(navigator.vibrate)navigator.vibrate(30)}
+    else{el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),350);return}
+    const prev=st.lines;drawStudent();
+    celebrate(st.lines,prev,$("st-banner"));
+  });
+  st.lines=lines;
+  $("st-lines").textContent=`빙고 ${lines}줄 / 목표 ${st.target}줄`;
+  $("st-bingo").disabled=!(lines>=st.target&&!st.rank);
+  $("st-bingo").textContent=st.rank?`🏆 ${st.rank}등 완성!`:"🎉 빙고!";
+}
+$("st-bingo").onclick=async()=>{
+  $("st-bingo").disabled=true;
+  try{
+    const r=await api({a:"claim",code:st.code,me:st.me,marked:[...st.marked]});
+    if(!r.ok){$("st-msg").textContent=r.error;drawStudent();return}
+    if(r.me&&r.me.rank){applyStudent(r)}
+    else{$("st-msg").textContent=`아직 ${r.verified}줄이에요. ${st.target}줄이 되면 눌러 주세요!`;drawStudent()}
+  }catch(e){$("st-msg").textContent="연결이 안 돼요. 다시 눌러 주세요.";drawStudent()}
+};
+$("st-leave").onclick=()=>{stopPoll();st=null;setMode("join")};
+
+// 선생님
+let tc=null;
+$("create-room").onclick=async()=>{
+  $("picker-msg").textContent="";
+  $("create-room").disabled=true;
+  try{
+    const r=await api({a:"create",topic:selTopic.n,size:selSize,target:selTarget,pool:selTopic.words});
+    if(!r.ok){$("picker-msg").style.color="#c9184a";$("picker-msg").textContent=r.error;return}
+    tc={code:r.code,tk:r.tk};
+    $("tc-code").textContent=r.code;
+    $("tc-word").innerHTML="<small>단어 뽑기를 눌러 시작하세요</small>";
+    show("teacher");applyTeacher(r);
+    stopPoll();pollTimer=setInterval(pollTeacher,2000);
+  }catch(e){$("picker-msg").style.color="#c9184a";$("picker-msg").textContent="연결이 안 돼요. 잠시 뒤 다시 해 주세요."}
+  finally{$("create-room").disabled=false}
+};
+async function pollTeacher(){
+  if(!tc)return;
+  try{
+    const r=await api({a:"state",code:tc.code});
+    if(r.ok)applyTeacher(r);
+  }catch(e){}
+}
+function applyTeacher(r){
+  $("tc-topic").textContent=`${r.topic} · ${r.size}×${r.size} · 목표 ${r.target}줄`;
+  $("tc-players").textContent=`참가자 ${r.players.length}명`;
+  $("tc-left").textContent=`남은 단어 ${r.poolLeft}개`;
+  $("tc-rank").innerHTML=rankHtml(r.winners);
+  $("tc-player-list").innerHTML=r.players.length
+    ?r.players.map(p=>`<span>${p.rank?"🏆"+p.rank+"등 ":""}${p.nick}</span>`).join("")
+    :"<span>아직 아무도 없어요</span>";
+  $("tc-drawn").innerHTML=drawnHtml(r.drawn,null);
+  $("tc-draw").disabled=r.poolLeft<=0;
+}
+$("tc-draw").onclick=async()=>{
+  $("tc-draw").disabled=true;
+  try{
+    const r=await api({a:"draw",code:tc.code,tk:tc.tk});
+    if(!r.ok){$("tc-msg").textContent=r.error;pollTeacher();return}
+    $("tc-msg").textContent="";
+    $("tc-word").innerHTML=`${r.word}<small>뽑힌 단어 ${r.drawn.length}개째</small>`;
+    pop();applyTeacher(r);
+  }catch(e){$("tc-msg").textContent="연결이 안 돼요."}
+  finally{$("tc-draw").disabled=false}
+};
+$("tc-reset").onclick=async()=>{
+  if(!confirm("새 판을 시작할까요? 뽑힌 단어와 순위가 초기화되고 학생들 판이 새로 만들어져요."))return;
+  const r=await api({a:"reset",code:tc.code,tk:tc.tk});
+  if(r.ok){$("tc-word").innerHTML="<small>새 판! 단어 뽑기를 눌러 시작하세요</small>";applyTeacher(r)}
+};
+$("tc-close").onclick=async()=>{
+  if(!confirm("방을 닫을까요?"))return;
+  await api({a:"close",code:tc.code,tk:tc.tk}).catch(()=>{});
+  stopPoll();tc=null;setMode("teacher");
+};
+
+renderCats();renderTopics();
+</script>
+</body>
+</html>
