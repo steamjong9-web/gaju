@@ -6,15 +6,22 @@ export async function onRequestOptions(){return new Response(null,{status:204,he
 const KEY="chess:db", LVR=[600,800,950,1100,1150,1350,1600,1900]; // 새내기~달인 기준 점수
 const norm=v=>{v=v||{};v.users=v.users||{};v.q=v.q||{};v.games=v.games||{};v.sessions=v.sessions||{};return v};
 // 저장소는 D1(무료 하루 쓰기 10만 행)을 우선 쓴다. KV는 하루 쓰기 1,000회라 수마다 쓰면 금방 찬다.
-async function load(env){
-  if(env.DB){const r=await env.DB.prepare("SELECT v FROM store WHERE k=?1").bind(KEY).first();return norm(JSON.parse(r?r.v:"null"))}
-  return norm(JSON.parse(await env.COUNTER.get(KEY)||"null"));
+async function loadRaw(env){
+  if(env.DB){const r=await env.DB.prepare("SELECT v FROM store WHERE k=?1").bind(KEY).first();return r?r.v:null}
+  return await env.COUNTER.get(KEY);
 }
-async function save(env,d){
+async function load(env){return norm(JSON.parse(await loadRaw(env)||"null"))}
+// 전체 DB를 한 행에 저장하므로, 동시 요청이 서로 덮어쓰지 않게 읽은 값 그대로일 때만 쓰고 충돌하면 다시 처리한다.
+async function save(env,d,raw){
   try{
-    if(env.DB)await env.DB.prepare("INSERT INTO store(k,v) VALUES(?1,?2) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(KEY,JSON.stringify(d)).run();
-    else await env.COUNTER.put(KEY,JSON.stringify(d));
-  }catch(e){throw Error("지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.")}
+    if(env.DB){
+      const v=JSON.stringify(d);
+      const r=raw===null
+        ?await env.DB.prepare("INSERT INTO store(k,v) VALUES(?1,?2) ON CONFLICT(k) DO NOTHING").bind(KEY,v).run()
+        :await env.DB.prepare("UPDATE store SET v=?2 WHERE k=?1 AND v=?3").bind(KEY,v,raw).run();
+      if(!r.meta||r.meta.changes===0){const e=Error("conflict");e.conflict=true;throw e}
+    }else await env.COUNTER.put(KEY,JSON.stringify(d));
+  }catch(e){if(e.conflict)throw e;throw Error("지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.")}
 }
 function view(d,me){
   const users={};for(const[id,u]of Object.entries(d.users))users[id]={r:u.r,w:u.w,l:u.l,d:u.d,nick:u.nick||''};
@@ -121,9 +128,19 @@ export async function onRequestGet({env}){
 }
 export async function onRequestPost({env,request}){
   if(!env.DB&&!env.COUNTER)return json({ok:false,error:"서버 저장소가 연결되지 않았습니다"},503);
-  try{
-    const q=await request.json(), me=String(q.me||"");
-    const d=await load(env);
+  let q;
+  try{q=await request.json()}catch(e){return json({ok:false,error:"잘못된 요청입니다"})}
+  for(let attempt=0;;attempt++){
+    try{return await handlePost(env,q)}
+    catch(err){
+      if(err.conflict&&attempt<8)continue;
+      return json({ok:false,error:err.conflict?"지금은 기록을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.":err.message});
+    }
+  }
+}
+async function handlePost(env,q){
+    const me=String(q.me||"");
+    const raw=await loadRaw(env), d=norm(JSON.parse(raw||"null"));
     if(q.a==="join"||q.a==="login"){
       const pw=String(q.pw||"");
       if(!/^\d{5}$/.test(me))throw Error("학번은 숫자 5자리로 입력하세요.");
@@ -139,7 +156,7 @@ export async function onRequestPost({env,request}){
         if(!u||await hashPw(pw,u.salt)!==u.hash)throw Error("학번 또는 비밀번호가 맞지 않습니다.");
       }
       const token=await signToken(me,d.users[me]);
-      if(q.a==="join")await save(env,d); // 로그인은 KV에 쓰지 않아 전파 지연에 걸리지 않는다
+      if(q.a==="join")await save(env,d,raw); // 로그인은 KV에 쓰지 않아 전파 지연에 걸리지 않는다
       return json({...view(d,me),token});
     }
     if(!me||!d.users[me]||!await validToken(d,me,q.token))return json({ok:false,error:"로그인이 필요합니다",auth:true},401);
@@ -156,7 +173,7 @@ export async function onRequestPost({env,request}){
         if(other){delete d.q[other];delete d.q[me];gid=newGame(d,me,other);dirty=true}
         else if(q.a==="match"){d.q[me]=Date.now();dirty=true}
         else if(Date.now()-Number(q.queued||0)>=Number(q.wait||15000)){
-          extra={bot:true,lv:rollLv()}; // 종파고 대국은 클라이언트에서 진행, 결과만 1회 기록
+          if(d.q[me]){delete d.q[me];dirty=true}extra={bot:true,lv:rollLv()}; // 종파고 대국은 클라이언트에서 진행, 결과만 1회 기록
         }else if(!d.q[me]){d.q[me]=Date.now();dirty=true}
       }
     }else if(q.a==="botGame"){
@@ -219,7 +236,6 @@ export async function onRequestPost({env,request}){
       if(d.q[me]){delete d.q[me];dirty=true}
       if(d.sessions[q.token]){delete d.sessions[q.token];dirty=true}
     }else throw Error("알 수 없는 요청입니다");
-    if(dirty)await save(env,d);
+    if(dirty)await save(env,d,raw);
     return json({...view(d,me),gid,...extra});
-  }catch(err){return json({ok:false,error:err.message})}
 }
