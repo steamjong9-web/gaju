@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- build:20261229d -->
 <!-- 오목 · 종파고: 학번 로그인, 랜덤 온라인 매칭, 상대 없으면 AI 종파고, 실시간 랭킹. 홈페이지 서버(/api/omok) 연결. -->
 <html lang="ko">
 <head>
@@ -129,6 +130,7 @@ body.login-bg #auth,body.login-bg #signup{background:rgba(17,25,35,.82);backdrop
       <div class="row">
         <select id="wait" aria-label="대기 시간"><option value="5">5초 대기</option><option value="15" selected>15초 대기</option><option value="30">30초 대기</option></select>
         <button id="match" class="main-btn">랜덤 매칭 시작</button>
+        <button id="botBtn">종파고와 바로 대국</button>
         <button id="cancel" class="hide">매칭 취소</button>
       </div>
     </div>
@@ -170,9 +172,14 @@ const Store={
   async init(cb){this.cb=cb},
   get(){return this.cache},
   async api(a,extra={}){
-    const r=await fetch('/api/omok',{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({a,me,token:sessionStorage.getItem('omok-token'),...extra})});
-    const j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
+    let j;
+    try{
+      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000); // 멈춘 요청이 매칭을 영원히 막지 않게
+      const r=await fetch('/api/omok',{method:'POST',headers:{'content-type':'application/json'},signal:ctl.signal,
+        body:JSON.stringify({a,me,token:sessionStorage.getItem('omok-token'),...extra})});
+      clearTimeout(tm);
+      j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
+    }catch(e){return{ok:false,error:'서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.'}}
       if(j.error&&/limit exceeded|KV put/i.test(j.error))j.error='지금은 기록을 저장할 수 없어요. 종파고 대국은 그대로 둘 수 있어요.';
     // 가입 직후에는 서버 저장 전파가 늦어 옛 상태(내 계정 없음)가 올 수 있다.
     // 로그인 후 90초 안에는 그런 응답으로 로그아웃시키지 않고 다음 조회에서 다시 받는다.
@@ -400,7 +407,23 @@ function checkResume(){
   $('resumeYes').onclick=()=>{box.classList.add('hide');gid=g.id;render()};
   $('resumeNo').onclick=async()=>{box.classList.add('hide');await Store.api('abandon',{gid:g.id});render();checkResume()};
 }
+const BUILD='20261229d';let buildChecked=false;
+async function checkBuild(){ // 옛 탭이 옛 코드로 매칭을 시도하면 새 파일로 갈아탄다
+  if(buildChecked)return;buildChecked=true;
+  try{const t=await(await fetch(location.pathname+'?bc='+Date.now(),{cache:'no-store'})).text();
+    const m=t.match(/build:([a-z0-9]+)/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}
+}
+const rollLv=()=>{const r=Math.random()*100;return r<10?0:r<25?1:r<42?2:r<57?3:r<72?4:r<86?5:r<95?6:7};
+async function startBot(){
+  await checkBuild();
+  await Store.api('state');
+  if(openGame()){gid=null;render();checkResume();return}
+  hideResultFx();preview=-1;
+  if(queued){queued=0;Store.api('cancel')}
+  enterLocalBot(rollLv()); // 서버를 거치지 않아 무조건 종파고가 잡힌다
+}
 async function startMatch(){
+  await checkBuild();
   await Store.api('state');
   if(openGame()){gid=null;render();checkResume();return}
   hideResultFx();gid=null;preview=-1;queued=Date.now();render();
@@ -413,9 +436,11 @@ async function tick(){
   ticking=true;
   try{
     if(queued){
-      const j=await Store.api('tickQueue',{queued,wait:$('wait').value*1000});
+      const wait=$('wait').value*1000;
+      const j=await Store.api('tickQueue',{queued,wait});
       if(j.gid&&queued){gid=j.gid;queued=0}
       else if(j.bot&&queued){queued=0;enterLocalBot(j.lv)} // 서버가 이미 대기열에서 뺐다. cancel 응답이 로컬 대국을 덮으면 안 된다
+      else if(queued&&Date.now()-queued>wait+5000){queued=0;enterLocalBot(rollLv());Store.api('cancel')} // 서버 전환이 늦거나 실패해도 종파고는 무조건 잡힌다
     }else{
       const g=game();
       if(g&&!g.over&&g.lv===undefined)await Store.api('heartbeat',{gid});
@@ -447,7 +472,7 @@ function render(){
   $('meName').textContent=nameOf(d,me)+' ('+me+')';
   const g=gid&&d.games[gid];
   document.body.classList.toggle('playing',!!g);
-  show('lobby',!g);show('game',g);show('spin',queued);show('cancel',queued);show('match',!queued);
+  show('lobby',!g);show('game',g);show('spin',queued);show('cancel',queued);show('match',!queued);show('botBtn',!queued);
   $('lobbyText').textContent=queued?'상대를 찾는 중… '+Math.floor((Date.now()-queued)/1000)+'초':'대국 상대를 찾아보세요';
   $('logout').disabled=!!(g&&!g.over);
   const sortedUsers=Object.entries(d.users).sort((a,b)=>b[1].r-a[1].r||b[1].w-a[1].w);
@@ -470,12 +495,14 @@ function render(){
   if(!g.over&&g.lv!==undefined&&!myTurn(g)&&!busy){
     busy=true;const n=g.m.length,id=g.id;
     setTimeout(async()=>{
-      const x=Store.get().games[id];
-      if(x&&!x.over&&x.m.length===n){
-        const mv=botMove(boardOf(x.m),n%2+1,x.lv,styleOf(x),n);
-        if(x.local||x.lv!==undefined)localPlace(x,mv); // 종파고 대국은 클라이언트 진행, 결과만 1회 기록
-        else await Store.api('botPlace',{gid:id,i:mv,n});
-      }
+      try{
+        const x=Store.get().games[id];
+        if(x&&!x.over&&x.m.length===n){
+          const mv=botMove(boardOf(x.m),n%2+1,x.lv,styleOf(x),n);
+          if(x.local||x.lv!==undefined)localPlace(x,mv); // 종파고 대국은 클라이언트 진행, 결과만 1회 기록
+          else await Store.api('botPlace',{gid:id,i:mv,n});
+        }
+      }catch(e){}
       busy=false;render();
     },600);
   }
@@ -598,6 +625,7 @@ $('signup').onsubmit=e=>{e.preventDefault();auth(true)};
 $('toSignup').onclick=()=>setMode(true);
 $('toLogin').onclick=()=>setMode(false);
 $('match').onclick=$('again').onclick=startMatch;
+$('botBtn').onclick=startBot;
 $('cancel').onclick=async()=>{queued=0;await Store.api('cancel');enter()};
 $('exit').onclick=async()=>{
   const g=game();

@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- build:20261229d -->
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>체스 · 종파고</title>
@@ -103,9 +104,14 @@ tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
 const $=id=>document.getElementById(id);
 /* ===== 저장 계층: 홈페이지 서버(/api/chess) 온라인 연결 ===== */
 let cache={users:{},q:{},games:{}},loginAt=0;
+const BUILD='20261229d';let buildChecked=false;
+async function checkBuild(){if(buildChecked)return;buildChecked=true;try{const t=await(await fetch(location.pathname+'?bc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/build:([a-z0-9]+)/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
+const rollLv=()=>{const r=Math.random()*100;return r<10?0:r<25?1:r<42?2:r<57?3:r<72?4:r<86?5:r<95?6:7};
 async function api(a,extra={}){
- const r=await fetch('/api/chess',{method:'POST',headers:{'content-type':'application/json'},
+ let r;try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+ r=await fetch('/api/chess',{method:'POST',headers:{'content-type':'application/json'},signal:ctl.signal,
   body:JSON.stringify({a,me:me?me.id:extra.me,token:sessionStorage.getItem('chess-token'),...extra})});
+ clearTimeout(tm)}catch(e){return{ok:false,error:'서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.'}}
  const j=await r.json().catch(()=>({ok:false,error:'서버 응답을 읽을 수 없습니다'}));
  if(j.error&&/limit exceeded|KV put/i.test(j.error))j.error='지금은 기록을 저장할 수 없어요. 종파고 대국은 그대로 둘 수 있어요.';
  // 가입 직후에는 서버 저장 전파가 늦어 옛 상태가 올 수 있어 90초 안에는 로그아웃시키지 않는다.
@@ -162,12 +168,12 @@ async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp'
  if(p!==$('sp2').value)return m.textContent='비밀번호 확인이 다릅니다.';
  try{await API.signup(id,n,p);$('li').value=id;['si','sn','sp','sp2'].forEach(i=>$(i).value='');m.textContent='';show('login');$('lm').textContent='가입 완료! 로그인하세요.'}catch(e){m.textContent=e}}
 let queuedAt=0,pollT=null,beatAt=0;
-async function match(){if(await guardResume())return;show('wait');queuedAt=Date.now();
+async function match(){await checkBuild();if(await guardResume())return;show('wait');queuedAt=Date.now();
  const tick=()=>{const s=Math.max(0,15-Math.floor((Date.now()-queuedAt)/1000));$('wt').textContent=`남은 시간 ${s}초. 상대가 없으면 종파고가 나옵니다.`};tick();
  let j=await api('match');if(j.gid)return enterGame(j.gid);
  clearInterval(waitT);
  waitT=setInterval(async()=>{tick();j=await api('tickQueue',{queued:queuedAt,wait:15000});
-  if(j.gid){clearInterval(waitT);enterGame(j.gid)}else if(j.bot){clearInterval(waitT);enterLocalBot(j.lv)}},1500)}
+  if(j.gid){clearInterval(waitT);enterGame(j.gid)}else if(j.bot){clearInterval(waitT);enterLocalBot(j.lv)}else if(Date.now()-queuedAt>20000){clearInterval(waitT);enterLocalBot(rollLv());api('cancel')}},1500)}
 async function cancelMatch(){clearInterval(waitT);await api('cancel');show('home')}
 async function doLogout(){await api('logout');me=null;sessionStorage.removeItem('chess-me');sessionStorage.removeItem('chess-token');show('login')}
 function rematch(){if(G&&G.online)match();else start()}
@@ -250,7 +256,7 @@ function paint(el,S,o={}){const{flip,sel,moves=[],last,play}=o;const xy=i=>{cons
  S.b.forEach((p,i)=>{if(p)h+=`<div class="pc" data-p="${i}" style="${pos(i)}">${svg(p)}</div>`});el.innerHTML=h;
  if(o.anim&&last){for(const[f,t]of[[last.f,last.t],[last.rf,last.rt]]){if(f==null)continue;const[a,b]=xy(f),[c,d]=xy(t);el.querySelector(`[data-p="${t}"]`)?.animate([{transform:`translate(${(a-c)*100}%,${(b-d)*100}%)`},{transform:'none'}],{duration:280,easing:'ease-out'})}}}
 document.querySelectorAll('.deco').forEach(e=>paint(e,START()));
-async function start(){if(await guardResume())return;const j=await api('botGame');if(j.gid)enterGame(j.gid);else if(j.bot)enterLocalBot(j.lv);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
+async function start(){await checkBuild();if(await guardResume())return;const j=await api('botGame');if(j.gid)enterGame(j.gid);else if(j.bot)enterLocalBot(j.lv);else enterLocalBot(rollLv())} // 서버가 안 돼도 종파고는 무조건 잡힌다
 function enterLocalBot(lv){
  const you=Math.random()<.5?0:1,gid='local'+Date.now()+Math.random().toString(36).slice(2,7);
  cache.games[gid]={id:gid,p:you?[ '종파고',me.id]:[me.id,'종파고'],m:[],over:0,lv,local:true};

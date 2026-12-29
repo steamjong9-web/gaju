@@ -161,7 +161,7 @@ async function handlePost(env,q){
     }
     if(!me||!d.users[me]||!await validToken(d,me,q.token))return json({ok:false,error:"로그인이 필요합니다",auth:true},401);
     let dirty=false, gid=null, extra={};
-    const cleanQ=()=>{const now=Date.now();for(const[id,t]of Object.entries(d.q))if(now-t>45000)delete d.q[id]};
+    const cleanQ=()=>{const now=Date.now();for(const[id,t]of Object.entries(d.q))if(now-t>12000)delete d.q[id]}; // 탭을 닫은 유령 대기자와 매칭되지 않게
     if(q.a==="state"){
       // 읽기 전용
     }else if(q.a==="match"||q.a==="tickQueue"){
@@ -169,12 +169,12 @@ async function handlePost(env,q){
       const g=myGame(d,me);
       if(g){if(d.q[me]){delete d.q[me];dirty=true}gid=g.id}
       else{
-        const other=Object.keys(d.q).find(id=>id!==me&&d.users[id]&&Date.now()-d.q[id]<45000);
+        const other=Object.keys(d.q).find(id=>id!==me&&d.users[id]&&Date.now()-d.q[id]<12000);
         if(other){delete d.q[other];delete d.q[me];gid=newGame(d,me,other);dirty=true}
         else if(q.a==="match"){d.q[me]=Date.now();dirty=true}
         else if(Date.now()-Number(q.queued||0)>=Number(q.wait||15000)){
           if(d.q[me]){delete d.q[me];dirty=true}extra={bot:true,lv:rollLv()}; // 종파고 대국은 클라이언트에서 진행, 결과만 1회 기록
-        }else if(!d.q[me]){d.q[me]=Date.now();dirty=true}
+        }else if(!d.q[me]||Date.now()-d.q[me]>4000){d.q[me]=Date.now();dirty=true} // 대기 중 생존 신호
       }
     }else if(q.a==="botGame"){
       const g=myGame(d,me);
