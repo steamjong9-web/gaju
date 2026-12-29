@@ -5,21 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>단빙고단빙고</title>
 <meta name="description" content="주제가 엄청 다양한 빙고 게임. 혼자서도, 친구들과 방 만들어서도!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--ink:#22223b;--pink:#ff5d8f;--yellow:#ffc53d;--mint:#2ec4b6;--blue:#4361ee;--purple:#8338ec;--orange:#fb8500;--theme:#ff5d8f;--theme2:#ffc53d}
-html,body{margin:0;padding:0;color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
-body{min-height:100dvh;background:linear-gradient(160deg,#ffe3ec,#fff7e6 35%,#d8f3dc 70%,#caf0f8);background-size:220% 220%;animation:bgmove 16s ease-in-out infinite alternate}
-@keyframes bgmove{from{background-position:0% 0%}to{background-position:100% 100%}}
+:root{--h:265;--ink:#22223b;--pink:#ff5d8f;--yellow:#ffc53d;--mint:#2ec4b6;--blue:#4361ee;--purple:#8338ec;--orange:#fb8500;--theme:#ff5d8f;--theme2:#ffc53d}
+html,body{margin:0;padding:0;color:var(--ink);font-family:Jua,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+body{min-height:100dvh;background:linear-gradient(160deg,hsl(var(--h) 80% 55%),hsl(calc(var(--h) + 60) 85% 45%),hsl(calc(var(--h) + 120) 70% 30%));transition:background .5s}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
-h1{margin:2px 0;text-align:center;font-size:clamp(40px,11vw,64px);letter-spacing:-2px;text-shadow:0 3px 0 #fff,0 6px 14px rgba(34,34,59,.25)}
+h1{margin:2px 0;text-align:center;font-size:clamp(40px,11vw,64px);letter-spacing:-2px;text-shadow:0 4px 0 rgba(0,0,0,.35),0 6px 14px rgba(34,34,59,.35)}
 h1 span{display:inline-block;animation:bob 1.6s ease-in-out infinite}
 h1 span:nth-child(2){animation-delay:.12s}h1 span:nth-child(3){animation-delay:.24s}h1 span:nth-child(4){animation-delay:.36s}h1 span:nth-child(5){animation-delay:.48s}h1 span:nth-child(6){animation-delay:.6s}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
 h1 .c1{color:var(--pink)}h1 .c2{color:var(--orange)}h1 .c3{color:var(--mint)}h1 .c4{color:var(--blue)}h1 .c5{color:var(--purple)}
-.sub{text-align:center;margin:0 0 12px;color:#5a5a72;font-weight:800}
-.cat{text-align:center;font-size:38px;line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25));animation:catbob 2.2s ease-in-out infinite}
-@keyframes catbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) rotate(-3deg)}}
+.sub{text-align:center;margin:0 0 12px;color:#fff;font-weight:800;text-shadow:0 2px 3px rgba(0,0,0,.35)}
+.cat{width:96px;margin:0 auto;display:block;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25));animation:catbob 2s ease-in-out infinite}
+@keyframes catbob{50%{transform:translateY(-6px) rotate(3deg)}}
 #mute{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:60;border:3px solid var(--ink);background:#fff;border-radius:999px;width:46px;height:46px;font-size:20px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
 .tabs button{border:3px solid var(--ink);background:#fff;border-radius:16px;padding:12px 4px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
@@ -41,31 +42,31 @@ button.ghost:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .chips button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:7px 13px;font-weight:800;cursor:pointer}
 .chips button.on{background:var(--ink);color:#fff}
 .topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:46dvh;overflow:auto;padding:2px}
-.topic{border:3px solid var(--ink);border-radius:16px;background:linear-gradient(160deg,#fff,#fff8ec);padding:10px 4px;text-align:center;cursor:pointer;font-weight:900;font-size:15px;box-shadow:0 3px 0 rgba(34,34,59,.7);transition:transform .12s}
+.topic{--t:265;border:3px solid rgba(255,255,255,.65);border-radius:16px;background:linear-gradient(145deg,hsl(var(--t) 90% 65%),hsl(var(--t) 75% 42%));color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.4);padding:10px 4px;text-align:center;cursor:pointer;font-weight:900;font-size:15px;box-shadow:0 6px 0 hsl(var(--t) 70% 28%);transition:transform .12s}
 .topic:active{transform:scale(.95)}
 .topic .e{display:block;font-size:28px;margin-bottom:3px}
-.topic small{display:block;color:#888;font-weight:700;font-size:11px;margin-top:2px}
-.topic.on{background:linear-gradient(160deg,#ffe3ec,#ffd6e4);outline:3px solid var(--pink);transform:scale(1.03)}
+.topic small{display:block;color:rgba(255,255,255,.85);font-weight:700;font-size:11px;margin-top:2px}
+.topic.on{outline:4px solid #fff;transform:scale(1.05)}
 .seg{display:inline-flex;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff}
 .seg button{border:0;background:#fff;padding:10px 14px;font-weight:900;font-size:16px;cursor:pointer}
 .seg button.on{background:linear-gradient(135deg,var(--yellow),#ffe29a)}
 .board{display:grid;gap:7px;width:min(100%,92dvh);margin:12px auto;padding:10px;border:4px solid var(--ink);border-radius:22px;background:linear-gradient(150deg,var(--theme),var(--theme2));box-shadow:0 8px 0 rgba(34,34,59,.85),inset 0 2px 0 rgba(255,255,255,.6)}
 .cell{position:relative;aspect-ratio:1;border:3px solid var(--ink);border-radius:16px;background:linear-gradient(160deg,#ffffff,#fdf6e9);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:3px;cursor:pointer;word-break:keep-all;line-height:1.15;overflow:hidden;box-shadow:0 4px 0 rgba(34,34,59,.55);transition:transform .1s}
 .cell:active{transform:scale(.94)}
-.cell.free{background:linear-gradient(160deg,#fff3b0,#ffd60a);color:#8a6500}
-.cell.hit{background:linear-gradient(160deg,#ffe3ec,#ffc2d4)}
-.cell.hit::after{content:"";position:absolute;inset:10%;border:6px solid var(--pink);border-radius:50%;opacity:.9;transform:rotate(-8deg);pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
-.cell.stamp-new::after{animation:stamp .45s cubic-bezier(.2,2.2,.4,1)}
-@keyframes stamp{0%{transform:rotate(-30deg) scale(2.4);opacity:0}60%{opacity:1}100%{transform:rotate(-8deg) scale(1)}}
+.cell.hit{background:linear-gradient(145deg,#ffd1e3,#ff8ab8)}
+.cell.hit::after{content:"🐾";position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(30px,9vw,56px);opacity:.55;transform:rotate(-18deg);pointer-events:none}
+.cell.stamp-new::after{animation:stamp .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp{from{transform:scale(3) rotate(20deg);opacity:0}}
 .cell.reach{animation:reach .7s ease-in-out infinite alternate;border-color:#e63946}
 @keyframes reach{from{box-shadow:0 4px 0 rgba(34,34,59,.55),0 0 0 0 rgba(230,57,70,.0)}to{box-shadow:0 4px 0 rgba(34,34,59,.55),0 0 18px 4px rgba(230,57,70,.75);transform:scale(1.05)}}
-.cell.line{background:linear-gradient(135deg,#ffd60a,#ff8fa3);color:#5c164e;animation:glow .7s ease-in-out infinite alternate}
-@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.22)}}
+.cell.line{background:linear-gradient(120deg,#fff27a,#ff9ad5,#8ee7ff,#fff27a);background-size:300%;color:#5c164e;animation:shine 1.5s linear infinite}
+@keyframes shine{to{background-position:300%}}
 .cell.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .cell .sz5{font-size:clamp(13px,3.6vw,20px)}.cell .sz4{font-size:clamp(15px,4.4vw,24px)}.cell .sz3{font-size:clamp(18px,5.4vw,30px)}
 .cell.long{font-size:clamp(10px,2.7vw,14px)}
-.drawn-word{text-align:center;font-size:clamp(32px,9vw,50px);font-weight:900;min-height:1.35em;color:var(--purple);text-shadow:0 2px 0 #fff}
+.drawn-word{text-align:center;font-size:clamp(32px,9vw,50px);font-weight:900;min-height:1.35em;color:#35206b;background:#fff;border:5px solid #ffd23f;border-radius:20px;padding:6px;margin-bottom:10px}
+.drawn-word.roll .slot{filter:blur(.6px);color:#e0447c}
 .drawn-word small{display:block;font-size:14px;color:#777;text-shadow:none}
 .drawn-word .slot{display:inline-block;min-width:3em}
 .drawn-word.pop-in .slot{animation:popin .5s cubic-bezier(.2,2,.4,1)}
@@ -90,7 +91,7 @@ button.ghost:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .banner{text-align:center;font-size:clamp(24px,7vw,38px);font-weight:900;color:var(--pink);min-height:1.3em;text-shadow:0 2px 0 #fff}
 .toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);z-index:70;background:linear-gradient(135deg,#ffd60a,#ff8fa3);border:3px solid var(--ink);border-radius:999px;padding:12px 22px;font-weight:900;font-size:18px;box-shadow:0 5px 0 var(--ink);opacity:0;pointer-events:none;transition:all .3s;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#bigwin{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(34,34,59,.55);backdrop-filter:blur(3px)}
+#bigwin{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(21,8,51,.88);backdrop-filter:blur(3px)}
 #bigwin .trophy{font-size:110px;animation:trophybob .8s ease-in-out infinite alternate;filter:drop-shadow(0 10px 18px rgba(0,0,0,.4))}
 @keyframes trophybob{from{transform:translateY(0) rotate(-5deg) scale(1)}to{transform:translateY(-16px) rotate(5deg) scale(1.08)}}
 #bigwin .win-text{color:#fff;font-size:clamp(34px,10vw,56px);font-weight:900;text-shadow:0 3px 0 var(--pink),0 6px 16px rgba(0,0,0,.5);text-align:center;padding:0 16px}
@@ -98,7 +99,7 @@ body.shake{animation:bodyshake .5s}
 @keyframes bodyshake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .waiting{text-align:center;font-weight:900;font-size:19px;color:var(--purple);animation:waitpulse 1.2s ease-in-out infinite}
 @keyframes waitpulse{0%,100%{opacity:.55}50%{opacity:1}}
-footer{text-align:center;color:#999;font-weight:700;font-size:13px;margin-top:8px}
+footer{text-align:center;color:rgba(255,255,255,.85);font-weight:700;font-size:13px;margin-top:8px}
 label.lab{font-weight:900;display:block;margin:12px 0 6px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
@@ -108,7 +109,7 @@ label.lab{font-weight:900;display:block;margin:12px 0 6px}
 <body>
 <button id="mute" aria-label="소리 켜기/끄기">🔊</button>
 <div class="wrap">
-  <div class="cat" aria-hidden="true">🐈‍⬛</div>
+  <svg class="cat" viewBox="0 0 100 90" aria-hidden="true"><path d="M15 45L18 5 42 22H58L82 5 85 45C92 98 8 98 15 45" fill="#17121f"/><g fill="#ffe45c"><ellipse cx="35" cy="48" rx="9" ry="11"/><ellipse cx="65" cy="48" rx="9" ry="11"/></g><path d="M35 40v16M65 40v16" stroke="#000" stroke-width="5"/><path d="M45 64h10l-5 5z" fill="#ff8ab8"/><path d="M28 66L4 62M28 72L6 78M72 66l24-4M72 72l22 6" stroke="#fff"/></svg>
   <h1><span class="c1">단</span><span class="c2">빙</span><span class="c3">고</span><span class="c4">단</span><span class="c5">빙</span><span class="c1">고</span></h1>
   <p class="sub">주제가 엄청 많은 빙고 게임! 친구들과 방 만들어서 놀아요 🎉</p>
 
@@ -278,6 +279,7 @@ let mode="solo", selTopic=TOPICS[0], selSize=5, selTarget=1, selCat="전체";
 const THEMES={"자연":["#2ec4b6","#95d5b2"],"음식":["#fb8500","#ffc53d"],"학교·생활":["#4361ee","#90caf9"],"마음":["#ff5d8f","#ffc2d4"],"문화":["#8338ec","#c77dff"],"세상":["#0096c7","#90e0ef"],"과학·기술":["#3a0ca3","#4cc9f0"]};
 function setTheme(topic){
   const t=THEMES[topic&&topic.c]||["#ff5d8f","#ffc53d"];
+  document.documentElement.style.setProperty("--h",(TOPICS.indexOf(topic)*47)%360);
   document.documentElement.style.setProperty("--theme",t[0]);
   document.documentElement.style.setProperty("--theme2",t[1]);
 }
@@ -386,13 +388,13 @@ $("bigwin").onclick=()=>$("bigwin").classList.add("hidden");
 // 슬롯머신처럼 굴러가다 멈추는 단어 표시
 function slotWord(el,word,sub,pool){
   const words=(pool&&pool.length>3)?pool:[word,"🎲","⭐","🎉","🐈‍⬛"];
-  el.classList.remove("pop-in");
-  if(reduced){el.innerHTML=`<span class="slot">${word}</span><small>${sub}</small>`;el.classList.add("pop-in");return}
+  el.classList.remove("pop-in");el.classList.add("roll");
+  if(reduced){el.classList.remove("roll");el.innerHTML=`<span class="slot">${word}</span><small>${sub}</small>`;el.classList.add("pop-in");return}
   let n=0;const total=11;
   const iv=setInterval(()=>{
     n++;tick();
     if(n>=total){
-      clearInterval(iv);
+      clearInterval(iv);el.classList.remove("roll");
       el.innerHTML=`<span class="slot">${word}</span><small>${sub}</small>`;
       el.classList.add("pop-in");ding();
     }else{
@@ -434,6 +436,7 @@ function renderTopics(){
   list.forEach(t=>{
     const d=document.createElement("div");
     d.className="topic"+(t===selTopic?" on":"");
+    d.style.setProperty("--t",(TOPICS.indexOf(t)*47)%360);
     d.innerHTML=`<span class="e">${t.e}</span>${t.n}<small>${t.c} · 단어 ${t.words.length}개</small>`;
     d.onclick=()=>{selTopic=t;setTheme(t);pop();renderTopics()};
     $("topics").appendChild(d);
