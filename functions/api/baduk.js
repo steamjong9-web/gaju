@@ -86,12 +86,12 @@ function placeMove(d,g,p){
   }
   return true;
 }
-function newGame(d,a,b,sz,lv){
+function newGame(d,a,b,sz,lv,ps){
   for(const[k,g]of Object.entries(d.games))if(Date.now()-g.t>864e5&&g.over)delete d.games[k];
   const id="g"+Date.now()+Math.random().toString(36).slice(2,7);
   const p=Math.random()<.5?[a,b]:[b,a];
   d.games[id]={id,p,sz,m:[],over:0,t:Date.now(),seen:{[a]:Date.now(),[b]:Date.now()}};
-  if(lv!==undefined)d.games[id].lv=lv;
+  if(lv!==undefined){d.games[id].lv=lv;d.games[id].ps=ps===undefined?Math.random()*5|0:ps}
   return id;
 }
 const rollLv=()=>{const r=Math.random()*100;return r<10?0:r<25?1:r<42?2:r<57?3:r<72?4:r<86?5:r<95?6:7};
