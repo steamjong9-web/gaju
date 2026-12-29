@@ -84,7 +84,7 @@ tr.me{color:var(--gold);font-weight:700}
 <section id="rank" class="screen"><h1>실시간 랭킹</h1><div class="card"><table id="tbl"></table></div><button onclick="show('home')">홈으로</button></section>
 
 <section id="game" class="screen"><div class="bar"><b id="opp"></b><span class="taken" id="t0"></span></div><div id="wrap"><div class="board" id="board"></div></div><div class="bar"><b id="mine"></b><span class="taken" id="t1"></span></div><p id="status"></p>
-<div id="ctl"><button class="sub" onclick="offerDraw()">무승부 제안</button><button class="sub" onclick="resign()">기권</button></div><div id="after"><button onclick="rematch()">재대국</button><button class="sub" onclick="show('home')">홈으로</button></div></section>
+<div id="ctl"><button class="sub" onclick="offerDraw()">무승부 제안</button><button class="sub" onclick="resign()">기권</button><button class="sub" onclick="leaveGame()">로비로</button></div><div id="after"><button onclick="rematch()">재대국</button><button class="sub" onclick="show('home')">홈으로</button></div></section>
 <div id="fx"></div><div id="modal"><div class="card" id="mbox"></div></div>
 
 <script>
@@ -116,7 +116,7 @@ function show(n){document.querySelectorAll('.screen').forEach(e=>e.classList.tog
 async function drawRank(){const L=await API.ranking(),t=$('tbl');t.innerHTML='<tr><th>순위<th>닉네임<th>점수<th>승/패/무<th>승률</tr>';
  L.forEach((u,i)=>{const r=t.insertRow();if(me&&u.id===me.id)r.className='me';const n=u.w+u.l+u.d;[i+1,u.nick,u.pts,u.w+'/'+u.l+'/'+u.d,n?Math.round(u.w/n*100)+'%':'-'].forEach(v=>r.insertCell().textContent=v)})}
 addEventListener('storage',()=>{if($('rank').classList.contains('on'))drawRank()});
-async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home')}catch(e){$('lm').textContent=e}}
+async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');checkResume()}catch(e){$('lm').textContent=e}}
 async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp').value,m=$('sm');
  if(!/^\d{5}$/.test(id))return m.textContent='학번은 숫자 5자리입니다.';
  if(n.length<2)return m.textContent='닉네임은 2자 이상입니다.';
@@ -124,7 +124,7 @@ async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp'
  if(p!==$('sp2').value)return m.textContent='비밀번호 확인이 다릅니다.';
  try{await API.signup(id,n,p);$('li').value=id;['si','sn','sp','sp2'].forEach(i=>$(i).value='');m.textContent='';show('login');$('lm').textContent='가입 완료! 로그인하세요.'}catch(e){m.textContent=e}}
 let queuedAt=0,pollT=null,beatAt=0;
-async function match(){show('wait');queuedAt=Date.now();
+async function match(){if(await guardResume())return;show('wait');queuedAt=Date.now();
  const tick=()=>{const s=Math.max(0,15-Math.floor((Date.now()-queuedAt)/1000));$('wt').textContent=`남은 시간 ${s}초. 상대가 없으면 종파고가 나옵니다.`};tick();
  let j=await api('match');if(j.gid)return enterGame(j.gid);
  clearInterval(waitT);
@@ -212,7 +212,7 @@ function paint(el,S,o={}){const{flip,sel,moves=[],last,play}=o;const xy=i=>{cons
  S.b.forEach((p,i)=>{if(p)h+=`<div class="pc" data-p="${i}" style="${pos(i)}">${svg(p)}</div>`});el.innerHTML=h;
  if(o.anim&&last){for(const[f,t]of[[last.f,last.t],[last.rf,last.rt]]){if(f==null)continue;const[a,b]=xy(f),[c,d]=xy(t);el.querySelector(`[data-p="${t}"]`)?.animate([{transform:`translate(${(a-c)*100}%,${(b-d)*100}%)`},{transform:'none'}],{duration:280,easing:'ease-out'})}}}
 document.querySelectorAll('.deco').forEach(e=>paint(e,START()));
-async function start(){const j=await api('botGame');if(j.gid)enterGame(j.gid);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
+async function start(){if(await guardResume())return;const j=await api('botGame');if(j.gid)enterGame(j.gid);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
 function enterGame(gid){const g=cache.games[gid];if(!g)return;
  const you=g.p[0]===me.id?'w':'b',online=g.lv===undefined;
  const oppId=g.p[you==='w'?1:0];
@@ -261,6 +261,16 @@ async function move(m){const S=G.S,cap=m.ep!=null?S.b[m.ep]:S.b[m.t],mine=S.t===
 
 function botTurn(){if(G.over||G.S.t===G.you)return;const id=G.id;setTimeout(()=>{if(G.id===id&&!G.over)move(think(G.S,G.lv))},450)}
 function ask(title,btns){const b=$('mbox');b.innerHTML=`<p>${title}</p>`;btns.forEach(([h,fn,c])=>{const x=document.createElement('button');x.innerHTML=h;x.className=c||'';x.onclick=()=>{$('modal').style.display='none';fn&&fn()};b.append(x)});$('modal').style.display='grid'}
+
+const openGame=()=>Object.values(cache.games).find(g=>!g.over&&g.p.includes(me.id));
+function checkResume(){const g=openGame();if(!g)return;
+ const bot=g.lv===undefined?false:true;
+ ask(`하던 대국이 있어요 (${bot?'종파고':'온라인'} · ${g.m.length}수). 이어서 둘까요?${bot?'':' 새 대국을 시작하면 기권으로 기록돼요.'}`,
+  [['이어두기',()=>enterGame(g.id)],['새 대국 시작',async()=>{await api('abandon',{gid:g.id});show('home');checkResume()},'sub']]);}
+async function guardResume(){await api('state');if(openGame()){show('home');checkResume();return true}return false}
+function leaveGame(){if(!G||G.over)return show('home');
+ ask(G.online?'로비로 나가면 기권으로 기록돼요. 나갈까요?':'로비로 나가면 이 대국은 기록 없이 사라져요. 나갈까요?',
+  [['로비로 나가기',async()=>{await api('abandon',{gid:G.gid});G=null;show('home')}],['계속 두기',null,'sub']]);}
 function resign(){ask('기권할까요? 패배로 기록됩니다.',[['기권',async()=>{if(!G.over){await api('resign',{gid:G.gid});end('l','기권')}}],['계속 두기',null,'sub']])}
 async function offerDraw(){if(G.over)return;
  if(G.online){await api('drawOffer',{gid:G.gid});$('status').textContent='무승부를 제안했어요. 상대 답을 기다리는 중…';return}
@@ -280,5 +290,5 @@ async function end(r,why){if(G.over)return;G.over=true;clearInterval(pollT);G.se
 (async()=>{const id=sessionStorage.getItem('chess-me');
  if(id&&sessionStorage.getItem('chess-token')){me={id,nick:id};loginAt=Date.now();
   const j=await api('state');const u=cache.users[id];
-  if(j.ok&&u){me.nick=u.nick;show('home')}else{me=null;show('login')}}})();
+  if(j.ok&&u){me.nick=u.nick;show('home');checkResume()}else{me=null;show('login')}}})();
 </script></body></html>

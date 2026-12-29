@@ -146,6 +146,13 @@ export async function onRequestPost({env,request}){
         while(n>=0&&n%2!==k)n--;
         if(n>=0){g.m.length=n;dirty=true}
       }
+    }else if(q.a==="abandon"){
+      const g=d.games[q.gid];
+      if(g&&!g.over&&g.p.includes(me)){
+        if(g.lv!==undefined)delete d.games[q.gid]; // 종파고 대국은 기록 없이 버린다
+        else finish(d,g,1-g.p.indexOf(me)); // 온라인 대국은 상대 승리 기록
+        dirty=true;
+      }
     }else if(q.a==="cancel"){
       if(d.q[me]){delete d.q[me];dirty=true}
     }else if(q.a==="logout"){

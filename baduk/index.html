@@ -55,7 +55,7 @@ tr.me{color:var(--gold);font-weight:700}
 
 <section id="game" class="screen"><div class="bar"><span id="pb"></span><span id="pw"></span></div>
 <canvas id="board" class="board"></canvas><p id="status"></p>
-<div id="ctl"><button class="sub" onclick="passMove()">패스</button><button class="sub" onclick="resign()">기권</button></div>
+<div id="ctl"><button class="sub" onclick="passMove()">패스</button><button class="sub" onclick="resign()">기권</button><button class="sub" onclick="leaveGame()">로비로</button></div>
 <div id="after" style="display:none"><button onclick="rematch()">재대국</button><button class="sub" onclick="show('home')">홈으로</button></div></section>
 <div id="fx"></div><div id="modal"><div class="card" id="mbox"></div></div>
 
@@ -85,7 +85,7 @@ function show(n){document.querySelectorAll('.screen').forEach(e=>e.classList.tog
  if(n==='rank'){drawRank();rankT=setInterval(drawRank,3000)}}
 async function drawRank(){const L=await API.ranking(),t=$('tbl');t.innerHTML='<tr><th>순위<th>닉네임<th>점수<th>승/패<th>승률</tr>';
  L.forEach((u,i)=>{const r=t.insertRow();if(me&&u.id===me.id)r.className='me';const n=u.w+u.l;[i+1,u.nick,u.pts,u.w+'/'+u.l,n?Math.round(u.w/n*100)+'%':'-'].forEach(v=>r.insertCell().textContent=v)})}
-async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home')}catch(e){$('lm').textContent=e}}
+async function doLogin(){try{me=await API.login($('li').value,$('lp').value);$('lp').value=$('lm').textContent='';show('home');checkResume()}catch(e){$('lm').textContent=e}}
 async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp').value,m=$('sm');
  if(!/^\d{5}$/.test(id))return m.textContent='학번은 숫자 5자리입니다.';
  if(n.length<2)return m.textContent='닉네임은 2자 이상입니다.';
@@ -93,7 +93,7 @@ async function doSignup(){const id=$('si').value,n=$('sn').value.trim(),p=$('sp'
  if(p!==$('sp2').value)return m.textContent='비밀번호 확인이 다릅니다.';
  try{await API.signup(id,n,p);$('li').value=id;['si','sn','sp','sp2'].forEach(i=>$(i).value='');m.textContent='';show('login');$('lm').textContent='가입 완료! 로그인하세요.'}catch(e){m.textContent=e}}
 const selSz=()=>+$('size').value;
-async function match(){show('wait');queuedAt=Date.now();
+async function match(){if(await guardResume())return;show('wait');queuedAt=Date.now();
  const tick=()=>{const s=Math.max(0,15-Math.floor((Date.now()-queuedAt)/1000));$('wt').textContent=`남은 시간 ${s}초. 상대가 없으면 종파고가 나옵니다.`};tick();
  let j=await api('match',{sz:selSz()});if(j.gid)return enterGame(j.gid);
  clearInterval(waitT);
@@ -102,7 +102,7 @@ async function match(){show('wait');queuedAt=Date.now();
 async function cancelMatch(){clearInterval(waitT);await api('cancel');show('home')}
 async function doLogout(){await api('logout');me=null;sessionStorage.removeItem('baduk-me');sessionStorage.removeItem('baduk-token');show('login')}
 function rematch(){if(G&&G.online)match();else start()}
-async function start(){const j=await api('botGame',{sz:selSz()});if(j.gid)enterGame(j.gid);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
+async function start(){if(await guardResume())return;const j=await api('botGame',{sz:selSz()});if(j.gid)enterGame(j.gid);else $('hello').textContent=j.error||'대국을 만들지 못했습니다.'}
 
 
 const KOMI=6.5;
@@ -284,6 +284,16 @@ function botTurn(){
  const id=G.id;
  setTimeout(async()=>{if(!G||G.id!==id||G.over)return;const p=aiMove();if(!(await play(p,false)))await play(-1,false)},500);
 }
+
+const openGame=()=>Object.values(cache.games).find(g=>!g.over&&g.p.includes(me.id));
+function checkResume(){const g=openGame();if(!g)return;
+ const bot=g.lv!==undefined;
+ ask(`하던 대국이 있어요 (${bot?'종파고':'온라인'} · ${g.m.length}수). 이어서 둘까요?${bot?'':' 새 대국을 시작하면 기권으로 기록돼요.'}`,
+  [['이어두기',()=>enterGame(g.id)],['새 대국 시작',async()=>{await api('abandon',{gid:g.id});show('home');checkResume()},'sub']]);}
+async function guardResume(){await api('state');if(openGame()){show('home');checkResume();return true}return false}
+function leaveGame(){if(!G||G.over)return show('home');
+ ask(G.online?'로비로 나가면 기권으로 기록돼요. 나갈까요?':'로비로 나가면 이 대국은 기록 없이 사라져요. 나갈까요?',
+  [['로비로 나가기',async()=>{await api('abandon',{gid:G.gid});G=null;show('home')}],['계속 두기',null,'sub']]);}
 function passMove(){
  if(!G||G.over||G.rep.turn!==G.you)return;
  ask('패스할까요? 두 번 연속 패스하면 계가합니다.',[['패스',()=>play(-1,true)],['계속 두기',null,'sub']]);
@@ -318,5 +328,5 @@ addEventListener('resize',()=>{if(G&&$('game').classList.contains('on')){fit();r
 (async()=>{const id=sessionStorage.getItem('baduk-me');
  if(id&&sessionStorage.getItem('baduk-token')){me={id,nick:id};loginAt=Date.now();
   const j=await api('state');const u=cache.users[id];
-  if(j.ok&&u){me.nick=u.nick;show('home')}else{me=null;show('login')}}})();
+  if(j.ok&&u){me.nick=u.nick;show('home');checkResume()}else{me=null;show('login')}}})();
 </script></body></html>
