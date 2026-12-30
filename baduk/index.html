@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build:20261230a -->
+<!-- build:20261230b -->
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>바둑 · 종파고</title>
@@ -75,7 +75,7 @@ tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
 <script>
 const $=id=>document.getElementById(id);
 let cache={users:{},q:{},games:{}},loginAt=0,me=null,waitT,rankT,pollT=null,beatAt=0,queuedAt=0,G=null,ac=null;
-const BUILD='20261230a';let buildChecked=false;
+const BUILD='20261230b';let buildChecked=false;
 async function checkBuild(){if(buildChecked)return;buildChecked=true;try{const t=await(await fetch(location.pathname+'?bc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/build:([a-z0-9]+)/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
 const rollLv=()=>{const r=Math.random()*100;return r<10?0:r<25?1:r<42?2:r<57?3:r<72?4:r<86?5:r<95?6:7};
 async function api(a,extra={}){
@@ -454,6 +454,55 @@ function prepare(){
 async function aiMove(){
  const r=prepare();if(!r.job)return r.p;
  const out=await think(r.job);return out?out.p:r.p;
+}
+function drawBoard(cv,b,n,o={}){
+ const W=cv.clientWidth;if(!W)return;const d=devicePixelRatio||1;cv.width=cv.height=W*d;const g=cv.getContext('2d');g.scale(d,d);
+ const gr=g.createLinearGradient(0,0,W,W);gr.addColorStop(0,'#edc57c');gr.addColorStop(1,'#c9933f');g.fillStyle=gr;g.fillRect(0,0,W,W);
+ g.strokeStyle='#8a5a2230';for(let i=0;i<40;i++){g.beginPath();const x=i*W/39;g.moveTo(x,0);g.bezierCurveTo(x+Math.sin(i)*14,W*.3,x-Math.cos(i*2)*14,W*.7,x,W);g.stroke()}
+ const s=W/(n+.5),m=s*.75,at=i=>m+i*s;
+ g.strokeStyle='#4a2f10';g.lineWidth=1;for(let i=0;i<n;i++){g.beginPath();g.moveTo(at(0),at(i));g.lineTo(at(n-1),at(i));g.moveTo(at(i),at(0));g.lineTo(at(i),at(n-1));g.stroke()}
+ const star=n===19?[3,9,15]:n===13?[3,6,9]:[2,4,6];g.fillStyle='#4a2f10';for(const i of star)for(const j of star){g.beginPath();g.arc(at(i),at(j),s*.11,0,7);g.fill()}
+ const stone=(p,c,a=1)=>{
+  const x=at(p%n),y=at(p/n|0),R=s*.47;
+  g.globalAlpha=a*.4;g.fillStyle='#000';g.beginPath();g.ellipse(x+s*.09,y+s*.13,s*.46,s*.43,0,0,7);g.fill();
+  g.globalAlpha=a;const h=g.createRadialGradient(x-R*.35,y-R*.4,R*.05,x,y,R);
+  (c===1?['#cfd6e0','#3a3f48','#000']:['#fff','#f1eee6','#b9b3a5']).forEach((col,i)=>h.addColorStop([0,.35,1][i],col));
+  g.fillStyle=h;g.beginPath();g.arc(x,y,R,0,7);g.fill();g.globalAlpha=1;
+ };
+ b.forEach((c,p)=>c&&stone(p,c));
+ if(o.ghost>=0)stone(o.ghost,o.turn,.5);
+ if(o.last>=0&&b[o.last]){g.strokeStyle='#e5402f';g.lineWidth=2;g.beginPath();g.arc(at(o.last%n),at(o.last/n|0),s*.22,0,7);g.stroke()}
+}
+function hero(){const b=new Array(81).fill(0);[20,24,40,58,31].forEach(p=>b[p]=1);[22,42,56,49,60].forEach(p=>b[p]=2);drawBoard($('hero'),b,9)}
+function fit(){const s=Math.max(280,Math.min(innerWidth-4,innerHeight-170,880));$('board').style.width=$('board').style.height=s+'px'}
+function enterGame(gid){
+ const g=cache.games[gid];if(!g)return;
+ const you=g.p[0]===me.id?1:2,online=g.lv===undefined;
+ const oppId=g.p[you===1?1:0];
+ const oppName=online?(cache.users[oppId]?cache.users[oppId].nick:oppId):`종파고 (${LV[g.lv][0]} · ${PS[g.ps||0][0]})`;
+ G={id:Date.now()+Math.random(),gid,sz:g.sz,you,online,local:!online,lv:g.lv,ps:g.ps||0,oppName,oppId,n:0,moves:(g.m||[]).slice(),rep:replay(g.sz,[]),over:false,ghost:-1};
+ show('game');fit();$('ctl').style.display='';$('after').style.display='none';
+ syncGame(g);
+ clearInterval(pollT);
+ if(online)pollT=setInterval(pollGame,2000);
+ botTurn();
+}
+function syncGame(g){
+ G.n=g.m.length;G.rep=replay(g.sz,g.m);
+ render();
+ if(g.over&&!G.over)end(g.w===(G.you-1)?'w':'l',g.why||'종료');
+ else if(!G.over){
+  const myTurn=G.rep.turn===G.you;
+  $('status').textContent=G.rep.passes?`패스 ${G.rep.passes}번. 한 번 더 패스하면 계가합니다.`:(myTurn?'당신 차례입니다.':'상대 차례입니다.');
+ }
+}
+function render(){
+ drawBoard($('board'),G.rep.b,G.sz,{last:G.rep.last,ghost:G.ghost,turn:G.rep.turn});
+ for(const[c,id]of[[1,'pb'],[2,'pw']]){const e=$(id);
+  const name=G.you===c?me.nick:G.oppName;
+  const bdg=G.online||G.you===c?badgeEmoji(rankOfId(G.you===c?me.id:G.oppId)):'';
+  e.textContent=`${c===1?'⚫':'⚪'} ${bdg}${name} · 잡은 돌 ${G.rep.caps[c]}${c===2?' · 덤 6.5':''}`;
+  e.className=G.rep.turn===c&&!G.over?'turn':''}
 }
 async function pollGame(){
  if(!G||!G.gid||G.over)return;
