@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build:20261229d -->
+<!-- build:20261230a -->
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>바둑 · 종파고</title>
@@ -75,7 +75,7 @@ tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
 <script>
 const $=id=>document.getElementById(id);
 let cache={users:{},q:{},games:{}},loginAt=0,me=null,waitT,rankT,pollT=null,beatAt=0,queuedAt=0,G=null,ac=null;
-const BUILD='20261229d';let buildChecked=false;
+const BUILD='20261230a';let buildChecked=false;
 async function checkBuild(){if(buildChecked)return;buildChecked=true;try{const t=await(await fetch(location.pathname+'?bc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/build:([a-z0-9]+)/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
 const rollLv=()=>{const r=Math.random()*100;return r<10?0:r<25?1:r<42?2:r<57?3:r<72?4:r<86?5:r<95?6:7};
 async function api(a,extra={}){
@@ -346,103 +346,114 @@ function playout(b0,c0,ko0,n,nb,moves0,rootC){
  const diff=rootC===1?s[0]-s[1]-KOMI:s[1]+KOMI-s[0];
  return diff>0?1:diff<0?0:.5;
 }
-function aiMove(){
- const n=G.sz,nb=G.rep.nb,b=G.rep.b,c=G.rep.turn,ko=G.rep.ko,lv=G.lv,moves=G.n;
- const ps=PS[G.ps||0];
- const mw=lv>=7?11:lv===6?8:lv===5?5:0;
- const ms=mw?modelScores(b,c,n,moves,G.rep.last):null;
- const{list,own,noise}=scoreMoves(b,c,ko,n,nb,moves,G.rep.last,lv,ps,ms);
- if(!list.length)return-1;
- // 패스 판정: 집이 정리됐거나 둘 만한 수가 없으면 패스해 계가로 종료
- const bestV=list[0].v;
- const profitable=list.some(m=>m.r.cap.length>1||(!own[m.p]&&m.v>18));
- if(G.rep.passes){
-  const s=score(b,nb),winning=c===1?s[0]>s[1]+KOMI:s[1]+KOMI>s[0];
-  if(moves>n*n*.3&&winning)return-1;
-  if(moves>n*n*.4&&!profitable)return-1;
-  if(moves>n*n*.45&&bestV<20)return-1;
- }else if(moves>n*n*.7&&bestV<9&&!profitable)return-1;
- if(lv<5){
-  if(Math.random()<noise){const a=moves>n?list.filter(m=>!own[m.p]||m.r.cap.length):list;return a.length?a[Math.random()*a.length|0].p:-1}
-  return list[0].v<-3?-1:list[0].p;
- }
- // 강한 등급: 깊이 탐색 + 플레이아웃 결합
- if(list[0].v<-3)return-1;
- const t0=performance.now();
- const budget=lv>=7?1900:lv===6?1300:800;
- const depth=lv>=7?4:3;
- const K=lv>=7?(n<=9?12:10):lv===6?(n<=9?10:8):7;
- const cand=list.slice(0,K);
- for(const m of cand){
-  m.search=-negamax(m.r.b,3-c,m.r.ko,n,nb,moves+1,m.p,depth-1,lv,ps,-1e9,1e9,t0+budget*0.55);
-  m.total=m.search*2.6+m.v*0.45;
- }
- cand.sort((a,b)=>b.total-a.total);
- // 상위 후보만 플레이아웃으로 검증 (시간 예산 안에서)
- const topP=lv>=7?(n<=9?8:6):lv===6?5:4;
- if(topP>0){
-  const per=lv>=7?(n<=9?60:n<=13?24:12):lv===6?(n<=9?36:12):8;
-  for(let i=0;i<Math.min(topP,cand.length);i++){
-   if(performance.now()-t0>budget)break;
-   const m=cand[i];let win=0,cnt=0;
-   for(let s=0;s<per;s++){
-    if(s>2&&performance.now()-t0>budget)break;
-    win+=playout(m.r.b,3-c,m.r.ko,n,nb,moves+1,c);cnt++;
-   }
-   if(cnt)m.total+=(win/cnt-0.5)*(lv>=7?30:lv===6?24:18);
+function mcts(job){
+ const n=job.n,N=n*n,b=Int8Array.from(job.b),komi=6.5,NB=[],DG=[],seen=new Int32Array(N),st=new Int16Array(N),lseen=new Int32Array(N);
+ let mark=0,ko=job.ko,size=0,libs=0,lib=-1;
+ for(let p=0;p<N;p++){const x=p%n,y=p/n|0,a=[],d=[];for(const[i,j]of[[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(i>=0&&j>=0&&i<n&&j<n)a.push(j*n+i);for(const[i,j]of[[x-1,y-1],[x+1,y-1],[x-1,y+1],[x+1,y+1]])if(i>=0&&j>=0&&i<n&&j<n)d.push(j*n+i);NB.push(a);DG.push(d)}
+ // 연결된 돌의 크기와 활로. 활로가 max개면 조기 종료
+ function group(p,max){const c=b[p];mark++;st[0]=p;seen[p]=mark;size=1;libs=0;
+  for(let i=0;i<size;i++)for(const q of NB[st[i]]){const v=b[q];
+   if(!v){if(lseen[q]!==mark){lseen[q]=mark;lib=q;if(++libs>=max)return}}
+   else if(v===c&&seen[q]!==mark){seen[q]=mark;st[size++]=q}}}
+ function play(p,c){
+  if(b[p]||p===ko)return false;
+  b[p]=c;let cap=0,cp=-1;
+  for(const q of NB[p])if(b[q]===3-c){group(q,1);if(!libs){for(let i=0;i<size;i++)b[st[i]]=0;cap+=size;cp=q}}
+  group(p,2);
+  if(!libs){b[p]=0;return false}
+  ko=(cap===1&&size===1&&libs===1)?cp:-1;return true}
+ function eye(p,c){for(const q of NB[p])if(b[q]!==c)return false;let bad=NB[p].length<4?1:0;for(const q of DG[p])if(b[q]===3-c)bad++;return bad<2}
+ const bak=new Int8Array(N);
+ // 시험 착수: 눈 메우기와 (두 점 이상) 자충은 거부
+ function tryPlay(p,c){
+  if(p<0||b[p]||p===ko||eye(p,c))return false;
+  bak.set(b);const k=ko;
+  if(!play(p,c))return false;
+  group(p,2);if(libs<2&&size>1){b.set(bak);ko=k;return false}
+  return true}
+ function playoutMove(c,last){
+  if(last>=0&&b[last]){
+   group(last,2);if(libs===1&&tryPlay(lib,c))return lib; // 따냄
+   for(const q of NB[last])if(b[q]===c){group(q,2);if(libs===1){const l=lib;if(tryPlay(l,c))return l}} // 단수 탈출
+   if(Math.random()<.75){const x=last%n,y=last/n|0,a=[];
+    for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const u=x+i,v=y+j;if(u<0||v<0||u>=n||v>=n)continue;const q=v*n+u;if(b[q])continue;
+     let m=0;for(const r of NB[q])m|=b[r];for(const r of DG[q])m|=b[r];if(m===3)a.push(q)}
+    if(a.length){const q=a[Math.random()*a.length|0];if(tryPlay(q,c))return q}}
   }
-  cand.sort((a,b)=>b.total-a.total);
+  const s=Math.random()*N|0,step=Math.random()<.5?1:N-1;
+  for(let i=0,p=s;i<N;i++,p=(p+step)%N)if(!b[p]&&tryPlay(p,c))return p;
+  return -1}
+ function winner(){let s=0;mark++;
+  for(let p=0;p<N;p++){if(b[p]){s+=b[p]===1?1:-1;continue}if(seen[p]===mark)continue;
+   let h=0,t=1,m=0;st[0]=p;seen[p]=mark;
+   for(;h<t;h++)for(const q of NB[st[h]]){if(b[q])m|=b[q];else if(seen[q]!==mark){seen[q]=mark;st[t++]=q}}
+   if(m===1)s+=t;else if(m===2)s-=t}
+  return s>komi?1:2}
+ const node=(m,rw)=>({m,n:0,w:0,rn:20,rw:20*rw,P:0,k:null});
+ const root=node(-1,.5),tot=job.cand.reduce((a,m)=>a+m.P,0)||1;
+ root.k=job.cand.map(m=>{const k=node(m.p,.5);k.P=m.P/tot;return k});
+ function expand(nd,last){const a=[];
+  for(let p=0;p<N;p++){if(b[p]||p===ko)continue;const x=p%n,y=p/n|0;let near=false;
+   for(let j=-2;j<=2&&!near;j++)for(let i=-2;i<=2;i++){const u=x+i,v=y+j;if(u>=0&&v>=0&&u<n&&v<n&&b[v*n+u]){near=true;break}}
+   if(near||(x>1&&y>1&&x<n-2&&y<n-2&&Math.random()<.15)){const d=last<0?9:Math.max(Math.abs(x-last%n),Math.abs(y-(last/n|0)));a.push(node(p,d<2?.62:d<3?.55:.45))}}
+  nd.k=a}
+ const b0=b.slice(),ko0=ko,first=new Int8Array(N),end=Date.now()+job.ms;
+ let done=0;
+ while(done<job.max&&(done<20||Date.now()<end)){
+  b.set(b0);ko=ko0;first.fill(0);
+  let c=job.c,nd=root,last=job.last,depth=0;const path=[root],moves=[];
+  for(;;){
+   if(!nd.k){if(nd.n<8)break;expand(nd,last)}
+   let best=null,bv=-1e9;const sq=Math.sqrt(nd.n+1);
+   for(const k of nd.k){const beta=k.rn/(k.rn+k.n+k.rn*k.n/900);
+    let v=k.n?(1-beta)*k.w/k.n+beta*k.rw/k.rn:k.rw/k.rn;
+    v+=nd===root?1.4*k.P*sq/(1+k.n):.15/Math.sqrt(1+k.n)+Math.random()*.02;
+    if(v>bv){bv=v;best=k}}
+   if(!best)break;
+   if(!play(best.m,c)){nd.k.splice(nd.k.indexOf(best),1);continue}
+   if(!first[best.m])first[best.m]=c;moves.push(best.m);last=best.m;nd=best;path.push(nd);c=3-c;depth++}
+  let passes=0;
+  for(let t=0;t<N*2&&passes<2;t++){const p=playoutMove(c,last);
+   if(p<0){passes++;ko=-1}else{passes=0;if(!first[p])first[p]=c}
+   last=p;c=3-c}
+  const win=winner();done++;
+  for(let d=0;d<path.length;d++){const x=path[d],toPlay=d%2?3-job.c:job.c;x.n++;if(win!==toPlay)x.w++;
+   if(x.k)for(const k of x.k)if(first[k.m]===toPlay){k.rn++;if(win===toPlay)k.rw++}}
  }
- return cand[0].p;
+ let best=root.k[0],bv=-1e9;
+ for(const k of root.k){const v=k.n+k.P*30+(k.n?k.w/k.n*done*.05:0);if(v>bv){bv=v;best=k}}
+ return{p:best?best.m:-1,done}
 }
-function drawBoard(cv,b,n,o={}){
- const W=cv.clientWidth;if(!W)return;const d=devicePixelRatio||1;cv.width=cv.height=W*d;const g=cv.getContext('2d');g.scale(d,d);
- const gr=g.createLinearGradient(0,0,W,W);gr.addColorStop(0,'#edc57c');gr.addColorStop(1,'#c9933f');g.fillStyle=gr;g.fillRect(0,0,W,W);
- g.strokeStyle='#8a5a2230';for(let i=0;i<40;i++){g.beginPath();const x=i*W/39;g.moveTo(x,0);g.bezierCurveTo(x+Math.sin(i)*14,W*.3,x-Math.cos(i*2)*14,W*.7,x,W);g.stroke()}
- const s=W/(n+.5),m=s*.75,at=i=>m+i*s;
- g.strokeStyle='#4a2f10';g.lineWidth=1;for(let i=0;i<n;i++){g.beginPath();g.moveTo(at(0),at(i));g.lineTo(at(n-1),at(i));g.moveTo(at(i),at(0));g.lineTo(at(i),at(n-1));g.stroke()}
- const star=n===19?[3,9,15]:n===13?[3,6,9]:[2,4,6];g.fillStyle='#4a2f10';for(const i of star)for(const j of star){g.beginPath();g.arc(at(i),at(j),s*.11,0,7);g.fill()}
- const stone=(p,c,a=1)=>{
-  const x=at(p%n),y=at(p/n|0),R=s*.47;
-  g.globalAlpha=a*.4;g.fillStyle='#000';g.beginPath();g.ellipse(x+s*.09,y+s*.13,s*.46,s*.43,0,0,7);g.fill();
-  g.globalAlpha=a;const h=g.createRadialGradient(x-R*.35,y-R*.4,R*.05,x,y,R);
-  (c===1?['#cfd6e0','#3a3f48','#000']:['#fff','#f1eee6','#b9b3a5']).forEach((col,i)=>h.addColorStop([0,.35,1][i],col));
-  g.fillStyle=h;g.beginPath();g.arc(x,y,R,0,7);g.fill();g.globalAlpha=1;
- };
- b.forEach((c,p)=>c&&stone(p,c));
- if(o.ghost>=0)stone(o.ghost,o.turn,.5);
- if(o.last>=0&&b[o.last]){g.strokeStyle='#e5402f';g.lineWidth=2;g.beginPath();g.arc(at(o.last%n),at(o.last/n|0),s*.22,0,7);g.stroke()}
+// 등급별 [생각 시간(ms), 최대 플레이아웃, 후보 흔들기 확률]
+const POWER=[[500,150,.3],[700,400,.18],[900,900,.08],[1200,2500,0],[1500,6000,0],[1800,15000,0],[2100,40000,0],[2300,1e6,0]];
+let worker=null;
+function think(job){return new Promise(res=>{
+ const fail=()=>{clearTimeout(t);if(worker){worker.terminate();worker=null}res(null)};
+ const t=setTimeout(fail,job.ms+600);
+ try{
+  if(!worker)worker=new Worker(URL.createObjectURL(new Blob([mcts.toString()+';onmessage=e=>postMessage(mcts(e.data))'],{type:'text/javascript'})));
+  worker.onmessage=e=>{clearTimeout(t);res(e.data)};worker.onerror=fail;worker.postMessage(job);
+ }catch(e){fail()}
+})}
+function prepare(){
+ const n=G.sz,{nb,b,turn:c,ko,last,passes}=G.rep,moves=G.n,lv=G.lv,ps=PS[G.ps||0];
+ const{list,own}=scoreMoves(b,c,ko,n,nb,moves,last,7,ps,modelScores(b,c,n,moves,last));
+ if(!list.length)return{p:-1};
+ // 패스 판정(기존 규칙 유지)
+ const bestV=list[0].v,profitable=list.some(m=>m.r.cap.length>1||(!own[m.p]&&m.v>18));
+ if(passes){const s=score(b,nb),winning=c===1?s[0]>s[1]+KOMI:s[1]+KOMI>s[0];
+  if((moves>n*n*.3&&winning)||(moves>n*n*.4&&!profitable)||(moves>n*n*.45&&bestV<20))return{p:-1}}
+ else if(moves>n*n*.7&&bestV<9&&!profitable)return{p:-1};
+ if(list[0].v<-3)return{p:-1};
+ const[ms,max,wob]=POWER[lv];
+ if(Math.random()<wob){const a=list.slice(0,6);return{p:a[Math.random()*a.length|0].p}}
+ const K=n<=9?30:n<=13?22:16;
+ const cand=list.slice(0,K).filter(m=>m.v>=-3).map(m=>({p:m.p,P:Math.exp((m.v-bestV)/12)+.02}));
+ return{p:list[0].p,job:{n,b,c,ko,last,cand,ms,max}};
 }
-function hero(){const b=new Array(81).fill(0);[20,24,40,58,31].forEach(p=>b[p]=1);[22,42,56,49,60].forEach(p=>b[p]=2);drawBoard($('hero'),b,9)}
-function fit(){const s=Math.max(280,Math.min(innerWidth-4,innerHeight-170,880));$('board').style.width=$('board').style.height=s+'px'}
-function enterGame(gid){
- const g=cache.games[gid];if(!g)return;
- const you=g.p[0]===me.id?1:2,online=g.lv===undefined;
- const oppId=g.p[you===1?1:0];
- const oppName=online?(cache.users[oppId]?cache.users[oppId].nick:oppId):`종파고 (${LV[g.lv][0]} · ${PS[g.ps||0][0]})`;
- G={id:Date.now()+Math.random(),gid,sz:g.sz,you,online,local:!online,lv:g.lv,ps:g.ps||0,oppName,oppId,n:0,moves:(g.m||[]).slice(),rep:replay(g.sz,[]),over:false,ghost:-1};
- show('game');fit();$('ctl').style.display='';$('after').style.display='none';
- syncGame(g);
- clearInterval(pollT);
- if(online)pollT=setInterval(pollGame,2000);
- botTurn();
-}
-function syncGame(g){
- G.n=g.m.length;G.rep=replay(g.sz,g.m);
- render();
- if(g.over&&!G.over)end(g.w===(G.you-1)?'w':'l',g.why||'종료');
- else if(!G.over){
-  const myTurn=G.rep.turn===G.you;
-  $('status').textContent=G.rep.passes?`패스 ${G.rep.passes}번. 한 번 더 패스하면 계가합니다.`:(myTurn?'당신 차례입니다.':'상대 차례입니다.');
- }
-}
-function render(){
- drawBoard($('board'),G.rep.b,G.sz,{last:G.rep.last,ghost:G.ghost,turn:G.rep.turn});
- for(const[c,id]of[[1,'pb'],[2,'pw']]){const e=$(id);
-  const name=G.you===c?me.nick:G.oppName;
-  const bdg=G.online||G.you===c?badgeEmoji(rankOfId(G.you===c?me.id:G.oppId)):'';
-  e.textContent=`${c===1?'⚫':'⚪'} ${bdg}${name} · 잡은 돌 ${G.rep.caps[c]}${c===2?' · 덤 6.5':''}`;
-  e.className=G.rep.turn===c&&!G.over?'turn':''}
+async function aiMove(){
+ const r=prepare();if(!r.job)return r.p;
+ const out=await think(r.job);return out?out.p:r.p;
 }
 async function pollGame(){
  if(!G||!G.gid||G.over)return;
@@ -472,7 +483,7 @@ async function play(p,mine){
 function botTurn(){
  if(!G||G.over||G.online||G.rep.turn===G.you)return;
  const id=G.id;
- setTimeout(async()=>{if(!G||G.id!==id||G.over)return;const p=aiMove();if(!(await play(p,false)))await play(-1,false)},500);
+ setTimeout(async()=>{if(!G||G.id!==id||G.over)return;const at=G.n,p=await aiMove();if(!G||G.id!==id||G.over||G.n!==at)return;if(!(await play(p,false)))await play(-1,false)},300);
 }
 
 const openGame=()=>Object.values(cache.games).find(g=>!g.over&&g.p.includes(me.id));
