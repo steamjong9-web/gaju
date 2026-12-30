@@ -764,10 +764,11 @@ function renderSite(){
 }
 
 function renderGames(){
-  const tags = [...new Set(D.games.flatMap(g=>g.tags||[]))];
+  const visible = D.games.filter(g=>isAdmin()||!isLocked(g));
+  const tags = [...new Set(visible.flatMap(g=>g.tags||[]))];
   if (tag !== '전체' && !tags.includes(tag)) tag = '전체';
   tabs($('#gameTabs'), tags, tag, v=>{tag=v;renderGames()});
-  const items = D.games.filter(g=>tag==='전체'||(g.tags||[]).includes(tag)).sort(byDate);
+  const items = visible.filter(g=>tag==='전체'||(g.tags||[]).includes(tag)).sort(byDate);
   $('#gameGrid').replaceChildren(...items.map(g=>{
     const tile = el('a',{class:'tile',href:g.play||'#',target:'_blank',rel:'noopener','aria-label':`${g.title} 열기`});
     tile.onclick = e => guard(e, g);
