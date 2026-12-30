@@ -30,7 +30,7 @@
   },
   "games": [
     {
-      "title": "진격의 기술가정",
+      "title": "기술가정 대작전",
       "play": "tech22/",
       "lock": {
         "enabled": false,
