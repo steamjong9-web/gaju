@@ -31,14 +31,14 @@
   "games": [
     {
       "title": "진격의 기술가정",
-      "desc": "벽 위의 수업 · 거인과 싸우며 기술·가정 지식을 배우는 RPG",
       "play": "tech22/",
-      "img": "images/tech22-title.webp",
       "lock": {
         "enabled": false,
         "hash": "d81428d4ac13987d63b3c1fca2b3518b6b106fa7f9532164b6ecff6e926ca9cd"
       },
-      "emoji": "⚔️"
+      "emoji": "⚔️",
+      "image": "images/tech22-title.webp",
+      "description": "벽 위의 수업 · 거인과 싸우며 기술·가정 지식을 배우는 RPG"
     },
     {
       "title": "치킨 배달 대작전",
