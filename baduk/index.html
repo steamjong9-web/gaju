@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- build:20261230b -->
+<!-- build:20261230c -->
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>바둑 · 종파고</title>
@@ -75,7 +75,7 @@ tr.top3 td{background:linear-gradient(90deg,#cd7f3226,transparent 75%)}
 <script>
 const $=id=>document.getElementById(id);
 let cache={users:{},q:{},games:{}},loginAt=0,me=null,waitT,rankT,pollT=null,beatAt=0,queuedAt=0,G=null,ac=null;
-const BUILD='20261230b';let buildChecked=false;
+const BUILD='20261230c';let buildChecked=false;
 async function checkBuild(){if(buildChecked)return;buildChecked=true;try{const t=await(await fetch(location.pathname+'?bc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/build:([a-z0-9]+)/);if(m&&m[1]!==BUILD)location.reload()}catch(e){}}
 const rollLv=()=>{const r=Math.random()*100;return r<10?0:r<25?1:r<42?2:r<57?3:r<72?4:r<86?5:r<95?6:7};
 async function api(a,extra={}){
@@ -513,11 +513,15 @@ async function pollGame(){
  if(G.n>before)beep([330],.07);
 }
 async function play(p,mine){
+ G.ghost=-1; // 미리보기 돌은 착수·패스 때 지운다
  if(G.local){ // 종파고 대국은 클라이언트에서 진행하고 결과만 서버에 1회 기록한다
   G.moves.push(p);G.n=G.moves.length;G.rep=replay(G.sz,G.moves);beep([p<0?220:440],.08);render();
   if(G.rep.passes>=2){const[bk,wt]=score(G.rep.b,G.rep.nb),w=bk>wt+KOMI?1:2;
    end(w===G.you?'w':'l',`흑 ${bk}집 : 백 ${wt}+6.5집`);recordBot('계가')}
-  else{$('status').textContent=G.rep.passes?'패스 1번. 한 번 더 패스하면 계가합니다.':(G.rep.turn===G.you?'당신 차례입니다.':'상대 차례입니다.');botTurn()}
+  else{const my=G.rep.turn===G.you;
+    $('status').textContent=G.rep.passes?(my?'종파고가 패스했습니다. 나도 패스하면 계가합니다.':'패스했습니다. 종파고 차례입니다.')
+     :my?(G.moves[G.n-2]===-1?'내 패스 뒤 종파고가 돌을 두었습니다(빨간 원). 당신 차례입니다.':'당신 차례입니다.'):'상대 차례입니다.';
+    botTurn()}
   return true;
  }
  const n=G.n;
@@ -546,6 +550,7 @@ function leaveGame(){if(!G||G.over)return show('home');
   [['로비로 나가기',async()=>{if(!G.local)await api('abandon',{gid:G.gid});delete cache.games[G.gid];G=null;show('home')}],['계속 두기',null,'sub']]);}
 function passMove(){
  if(!G||G.over||G.rep.turn!==G.you)return;
+ G.ghost=-1;render();$('status').textContent='당신 차례입니다.';
  ask('패스할까요? 두 번 연속 패스하면 계가합니다.',[['패스',()=>play(-1,true)],['계속 두기',null,'sub']]);
 }
 function resign(){if(G&&!G.over)ask('기권할까요? 패배로 기록됩니다.',[['기권',async()=>{if(G.local){end('l','기권');recordBot('기권')}else{await api('resign',{gid:G.gid});end('l','기권')}}],['계속 두기',null,'sub']])}
