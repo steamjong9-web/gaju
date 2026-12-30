@@ -3,15 +3,15 @@ const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const keep=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const D=load('aid2.data',{seen:{},wrong:{},daily:{},streak:{last:'',n:0}});
+let D=load('aid2.data.none',{seen:{},wrong:{},daily:{},streak:{last:'',n:0}});
 const PACKS={all:'전체',school:'학교',science:'과학',daily:'일상',food:'음식'};
-const MODES={full:'20분 풀코스',quick:'빠른 수사',daily:'오늘의 사건',retry:'오답 다시 풀기'};
+const MODES={full:'30분 풀코스',quick:'빠른 수사',daily:'오늘의 사건',retry:'오답 다시 풀기'};
 const AI='AI가 쓴 예시',HU='사람이 쓴 예시';
 let Q=[],by={},R=null,timer=0,pack='all';
 
 function norm(q,i){
  const sub=String(q.subtype||'').toLowerCase(),type=String(q.type||'').toLowerCase();
- const image=q.image||'',lines=q.lines||q.dialogue||q.messages;
+ const image=q.image||'',lines=q.dialogue||q.messages;
  const p=String(q.pack||q.category||q.theme||'').toLowerCase();
  const pk=/school|학교/.test(p)?'school':/sci|과학/.test(p)?'science':/food|음식/.test(p)?'food':'daily';
  let ai=null;
@@ -23,15 +23,15 @@ function norm(q,i){
  const raw=q.hotspots||q.points||[];
  const spots=Array.isArray(raw)?raw:[];
  const t=image?'image':(lines||/dial|chat|대화/.test(type))?'talk':/headline|review|caption/.test(sub)?'new':'text';
- let body=q.prompt||q.text||q.body||q.content||'';
+ let body=q.text||q.body||q.content||'';
  const talk=Array.isArray(lines)?lines:Array.isArray(body)?body:null;
  if(talk)body=talk.map(m=>typeof m==='string'?m:`${m.speaker||m.name||m.role||''}: ${m.text||m.content||m.message||''}`).join('\n');
  const d=q.difficulty;
- return{id:String(q.id??'q'+i),i,pack:pk,type:t,ai,image,spots,body:String(body),title:q.title||q.headline||({headline:'뉴스 헤드라인',review:'가상 리뷰',caption:'SNS 캡션'}[sub]||''),
+ return{id:String(q.id??'q'+i),i,pack:pk,type:t,ai,image,spots,body:String(body),title:q.title||q.headline||'',
   hard:+d>=3||/hard|어려|상/i.test(d),
   clues:[].concat(q.clues||[]).map(c=>typeof c==='string'?c:c.text||c.phrase||c.clue||'').filter(Boolean),
   hints:[].concat(q.hints||[]).map(h=>typeof h==='string'?h:h.text||''),
-  note:q.explain||q.explanation||'',caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
+  note:q.explanation||'',practice:q.practice,caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
 }
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);
  return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
@@ -45,23 +45,26 @@ function pick(mode,pk,seed,fresh){
  const take=(n,f,back=f)=>{const out=[];for(const test of[f,back])for(const q of pool)if(out.length<n&&!used.has(q.id)&&test(q)){used.add(q.id);out.push(q)}return out};
  if(mode!=='full')return shuffle(take(mode==='daily'?5:10,()=>true),r);
  const is=t=>q=>q.type===t,text=is('text'),talk=is('talk');
- const hard=take(4,q=>text(q)&&q.hard,text),img=take(6,is('image'));
- const s1=shuffle([...take(8,q=>text(q)&&!q.hard,text),...take(2,talk)],r);
- const s2=shuffle([...take(6,is('new')),...take(2,text),...take(2,talk)],r);
+ const hard=take(8,q=>text(q)&&q.hard,text),img=[...take(6,q=>is('image')(q)&&!q.pair,is('image')),...take(4,q=>!!q.pair,is('image'))];
+ const s1=shuffle([...take(12,q=>text(q)&&!q.hard,text),...take(4,talk)],r);
+ const s2=shuffle([...take(10,is('new')),...take(3,text),...take(3,talk)],r);
  return[...s1,...s2,...shuffle([...img,...hard],r)];
 }
-const limit=(q,i)=>R.mode==='full'?(i<10?30:i<20?50:q.type==='image'?60:q.hard?55:45):q.type==='image'?60:q.type==='new'?50:30;
+const limit=(q,i)=>R.mode==='full'?(i<16?30:i<32?40:q.type==='image'?50:45):q.type==='image'?60:q.type==='new'?50:30;
 const today=(off=0)=>new Date(Date.now()+off*864e5).toLocaleDateString('sv-SE');
 const streak=()=>D.streak.last>=today(-1)?D.streak.n:0;
 const maxScore=n=>[...Array(n)].reduce((s,_,i)=>s+100+bonus(i+1),0);
 const bonus=c=>c<3?0:Math.min(30,10+(c-3)*5);
 function grade(score,n=R.ids.length){
- const cuts=R&&R.mode==='full'&&n===30?[2843,2085,1327]:R&&R.mode==='quick'?[900,650,400]:[.75,.55,.35].map(x=>x*maxScore(n));
+ const cuts=R&&R.mode==='full'&&n===50?[4793,3515,2237]:R&&R.mode==='quick'?[900,650,400]:[.75,.55,.35].map(x=>x*maxScore(n));
  return['명탐정','추리왕','견습 탐정'][cuts.findIndex(c=>score>=c)]||'새내기 탐정';
 }
 const title=()=>{const n=Object.keys(D.seen).length;return n>=160?'전설의 탐정':n>=80?'수석 수사관':n>=40?'단서 수집가':n>=10?'현장 요원':'수습생'};
 
+const saveKey=()=>'aid3.save.'+(U?.sid||'none');
+function setUser(u){U=u;keep('aid2.user',u);D=load('aid2.data.'+(u?.sid||'none'),{seen:{},wrong:{},daily:{},streak:{last:'',n:0}})}
 function start(mode,o={}){
+ if(!U)return loginView('학번을 먼저 입력해야 게임을 시작할 수 있어요.');
  const pk=mode==='daily'?'all':o.pack||pack;
  const seed=mode==='daily'?'daily-'+today():o.seed||`${mode}-${pk}-${Math.random().toString(36).slice(2,8)}`;
  const list=o.list||pick(mode,pk,seed,o.fresh);
@@ -78,7 +81,7 @@ function fromCode(c){
  home();
 }
 function reset(){const q=by[R.ids[R.i]];R.left=limit(q,R.i);R.hint=0;R.res=null;R.phase='q'}
-const save=()=>{if(R)keep('aid2.save',R)};
+const save=()=>{if(R)keep(saveKey(),R)};
 function stop(){clearInterval(timer)}
 function tick(){
  stop();let last=Date.now();
@@ -88,39 +91,15 @@ function render(html){app.innerHTML=html;app.focus();window.scrollTo(0,0)}
 const btn=(act,label,v='',cls='')=>`<button class="${cls}" data-act="${act}" data-v="${esc(v)}">${label}</button>`;
 
 function home(){
- stop();R=null;const s=load('aid2.save',null),n=Object.keys(D.seen).filter(id=>by[id]).length,pct=Math.round(n/160*100);
- const pi={all:'🗂',school:'🏫',science:'🔬',daily:'🌆',food:'🍜'};
- const done=today() in D.daily;
- render(`<section class="hero">
-  <div class="hero-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg></div>
-  <h1>AI 탐정단</h1>
-  <div class="hero-hook">이 글, AI가 쓴 걸까 사람이 쓴 걸까?</div>
-  <p class="hero-honesty">AI가 쓴 글을 100% 가려낼 수는 없어요. 단서를 모아 추리하는 연습, 시작해 볼까요?</p>
- </section>
- ${s?`<button class="btn-resume" data-act="resume">▶ 이어하기 (${MODES[s.mode]} ${s.i+1}/${s.ids.length})</button>`:''}
- <div class="panel">
-  <div class="panel-label"><span>사건 파일 팩 고르기</span><span>${Object.keys(PACKS).length}개 분야</span></div>
-  <div class="pack-row" role="group" aria-label="팩 선택">${Object.entries(PACKS).map(([k,v])=>`<button data-act="pack" data-v="${k}" aria-pressed="${k===pack}" class="pack-btn ${k===pack?'active':''}">${pi[k]||''} ${v}</button>`).join('')}</div>
- </div>
- <button class="btn-hero" data-act="mode" data-v="full"><span>🕵️ 20분 풀코스 시작</span><small>30문제 · 3단계 스테이지 · 만점 3,790점</small></button>
- <div class="mode-grid">
-  <button class="mode-card" data-act="mode" data-v="quick"><strong>⚡ 빠른 수사</strong><span>10문제 · 3~4분</span></button>
-  <button class="mode-card ${done?'daily-done':''}" data-act="mode" data-v="daily"><strong>${done?'✅ 오늘 완료':'📅 오늘의 사건'}</strong><span>매일 5문제 · 도장</span></button>
- </div>
- <div class="panel">
-  <div class="stat-grid">
-   <div class="stat-box"><div class="stat-val amber">${n}<small style="font-size:.75em;color:#94a3b8">/160</small></div><div class="stat-lbl">푼 문제</div></div>
-   <div class="stat-box"><div class="stat-val">${title()}</div><div class="stat-lbl">현재 칭호</div></div>
-   <div class="stat-box"><div class="stat-val mint">${streak()}일</div><div class="stat-lbl">연속 도전</div></div>
-  </div>
-  <div class="prog-wrap" aria-label="진행률 ${pct}%"><div class="prog-fill" style="width:${pct}%"></div></div>
- </div>
- <div class="chip-grid">
-  <button class="chip-btn" data-act="records">📒 도감·오답 수첩</button>
-  <button class="chip-btn" data-act="info">❓ AI 탐지기란?</button>
-  <button class="chip-btn" data-act="login">${U?'👤 '+esc(U.nick):'🎓 학번 로그인'}</button>
-  <button class="chip-btn" data-act="rank" data-v="full">🏆 교실 랭킹</button>
- </div>`);
+ stop();R=null;const s=load(saveKey(),null),n=Object.keys(D.seen).filter(id=>by[id]).length;
+ render(`<h1>AI 탐정단</h1><p><b>이 글, AI가 쓴 걸까 사람이 쓴 걸까?</b></p><p>AI가 쓴 글을 100% 가려낼 수는 없어요. 단서를 모아 추리하는 연습, 시작해 볼까요?</p><p><small>글 속 '사람이 쓴 예시'는 연습용으로 구성한 예시입니다.</small></p>
+ <div class="row" role="group" aria-label="팩 선택">${Object.entries(PACKS).map(([k,v])=>`<button data-act="pack" data-v="${k}" aria-pressed="${k===pack}" class="${k===pack?'go':''}">${v}</button>`).join('')}</div>
+ ${s?btn('resume',`이어하기 (${MODES[s.mode]} ${s.i+1}/${s.ids.length})`,'','big'):''}
+ ${btn('mode','30분 풀코스','full','big go')}
+ <div class="row">${btn('mode','빠른 수사','quick')}${btn('mode','오늘의 사건'+(today() in D.daily?' ✅ 완료':''),'daily')}</div>
+ <p>진행률 ${n}/${Q.length}, 칭호 ${title()}, 연속 ${streak()}일</p><progress max="${Q.length}" value="${n}" aria-label="진행률"></progress>
+ <div class="row">${btn('records','탐정 도감·오답 수첩')}${btn('info','탐정 수첩 · AI 탐지기란?')}</div>
+ <div class="row">${btn('login',U?esc(U.nick)+' (로그아웃)':'학번 입력 (필수)')}${btn('rank','교실 랭킹','daily')}</div>`);
 }
 function marked(q,on){
  if(!on)return esc(q.body);
@@ -134,205 +113,35 @@ const clicky=q=>q.type==='image'&&q.spots.length&&q.ai!==false;
 function show(){
  stop();save();
  if(R.card)return stageCard();
- const q=by[R.ids[R.i]],res=R.res,pct=Math.round((R.i+(res?1:0))/R.ids.length*100);
- const tmap={text:'글 추리',talk:'대화 추리',image:'그림 단서',new:'신유형'};
- const stg=R.mode==='full'?`${Math.floor(R.i/10)+1}단계 · `:'';
- const top=`<header class="hud">
-  <div class="hud-left"><span class="hud-mode">${stg}${MODES[R.mode]}</span><span class="hud-qnum">사건 ${R.i+1} / ${R.ids.length}</span></div>
-  <div class="hud-stats"><span class="hud-pill">${R.score}점</span>${R.combo>=2?`<span class="hud-pill combo">🔥${R.combo}</span>`:''}${res?'':`<span class="hud-timer" id="time" role="timer" aria-live="off">${Math.ceil(R.left)}</span>`}</div>
- </header><div class="step-bar"><div class="step-fill" style="width:${pct}%"></div></div>`;
- const head=`<div class="case-head"><div class="case-tags"><span class="badge badge-pack">${PACKS[q.pack]||''}</span><span class="badge badge-type">${tmap[q.type]||'사건'}</span>${q.hard?'<span class="badge badge-diff-hard">어려움</span>':''}</div><span style="font-size:.78rem;color:#64748b;font-weight:700">#${R.i+1}</span></div>`;
- const titleEl=q.title?`<h2 class="case-title">${esc(q.title)}</h2>`:'';
- const media=q.type==='image'?`<div class="pic-wrap"><div class="zoom-bar" aria-label="그림 확대 조절"><span class="zoom-hint">🤏 두 손가락·더블탭 확대</span><div class="zoom-controls"><button type="button" class="zoom-btn" id="zOut" aria-label="축소">－</button><span class="zoom-lbl" id="zLbl">100%</span><button type="button" class="zoom-btn" id="zIn" aria-label="확대">＋</button><button type="button" class="zoom-btn" id="zToggle">↺</button></div></div><div class="pic-viewport" id="picVP"><div class="pic" id="pic" ${res||!clicky(q)?'':'tabindex="0" role="button" aria-label="그림에서 AI 단서 지점 고르기. 방향키로 이동, 엔터로 선택"'}><img id="img" src="${esc(q.image)}" alt="판별할 그림" draggable="false"></div><div class="zoom-badge" id="zBadge">100%</div></div>${clicky(q)&&!res?'<p class="pic-ask">🔍 자유롭게 확대·이동해 살펴본 뒤, 어색한 곳을 콕 눌러 주세요!</p>':''}</div>`:'';
- const body=q.body?`<div class="case-body ${q.type==='talk'?'talk-box':''}">${marked(q,res||R.hint>=2)}</div>`:'';
- const card=`<article class="case-card">${head}${titleEl}${media}${body}</article>`;
- const clueChips=res&&q.clues.length?`<div class="clue-row">${q.clues.map(c=>`<span class="clue-chip">#${esc(c)}</span>`).join('')}</div>`:'';
- const foot=res?`<section class="result-box" role="status">
-  <div class="result-head ${res.ok?'ok':'bad'}"><h2>${res.ok?'🎯 추리 성공!':res.why||'😅 아쉬워요!'}</h2><span class="result-pts">+${res.got}점${res.bonus?` (콤보 +${res.bonus})`:''}</span></div>
-  <div class="result-body"><span class="ans-pill ${q.ai?'ai':'hu'}">${q.ai===null?'':q.ai?'🤖 '+AI:'🧑 '+HU}</span>${clueChips}<p class="explain-txt">${esc(q.note)}</p></div>
- </section><button class="btn-hero" data-act="next"><span>${R.i+1>=R.ids.length?'결과 보기 →':'다음 사건 →'}</span></button>`
-  :`${clicky(q)?'':`<div class="ans-grid"><button class="btn-ai" data-act="ans" data-v="1"><span>🤖 AI가 쓴 예시</span><small>키보드 1</small></button><button class="btn-hu" data-act="ans" data-v="0"><span>🧑 사람이 쓴 예시</span><small>키보드 2</small></button></div>`}<button class="btn-hint" data-act="hint">💡 힌트 보기 (${R.hint}/3 · 단계당 −20점)</button>`;
- render(`${top}${card}${foot}<div class="foot-actions"><button data-act="save">💾 저장하고 나가기</button><button data-act="quit">포기</button></div>`);
- if(q.type==='image')setupPic(q,res);
+ const q=by[R.ids[R.i]],res=R.res;
+ const top=`<p>${MODES[R.mode]} ${R.i+1}/${R.ids.length}, 점수 ${R.score}, 콤보 ${R.combo}${res?'':`, 남은 시간 <b id="time" role="timer" aria-live="off">${Math.ceil(R.left)}</b>초`}</p>`;
+ const media=q.pair?`<p>둘 중 AI가 만든 그림은 어느 쪽일까요?</p><div class="row pair">${q.pair.map((p,k)=>`<button data-act="side" data-v="${k}" ${res?'disabled':''}><img src="${esc(p.image)}" alt="그림 ${'AB'[k]}">그림 ${'AB'[k]}${res?': '+(p.ai?AI:HU):''}</button>`).join('')}</div>`:q.type==='image'?`<div class="pic" id="pic" ${res||!clicky(q)?'':'tabindex="0" role="button" aria-label="그림에서 AI 단서 지점 고르기. 방향키로 이동, 엔터로 선택"'}><img id="img" src="${esc(q.image)}" alt="판별할 그림"></div>`:'';
+ const body=q.body?`<div class="case">${marked(q,res||R.hint>=2)}</div>`:'';
+ const ask=clicky(q)&&!res?'<p>AI의 흔적으로 보이는 곳을 눌러 주세요.</p>':'';
+ const foot=res?`<section class="case" role="status"><h2>${res.ok?'추리 성공':res.why||'아쉬워요'}</h2>
+  <b>${q.pair?'AI가 만든 쪽: 그림 '+(q.pair[0].ai?'A':'B'):lab(q)}</b>${q.clues.length?`\n단서: ${esc(q.clues.join(', '))}`:''}\n${esc(q.note)}\n획득 ${res.got}점 (콤보 보너스 ${res.bonus}점, 콤보 ${R.combo})</section>${btn('next','다음','','big go')}`
+  :`${clicky(q)||q.pair?'':`<div class="row">${btn('ans',AI,'1','big')}${btn('ans',HU,'0','big')}</div>`}${btn('hint',`힌트 ${R.hint}/3 (단계당 -20점)`)}`;
+ render(`${top}<h2>${esc(q.title)}</h2>${media}${body}${ask}${foot}${btn('save','저장하고 처음으로')} ${btn('quit','포기')}`);
+ if(q.type==='image'&&!q.pair)setupPic(q,res);
  if(!res)tick();
 }
 function setupPic(q,res){
- const vp=$('#picVP'),pic=$('#pic'),img=$('#img');
- const zOut=$('#zOut'),zIn=$('#zIn'),zTog=$('#zToggle'),zLbl=$('#zLbl'),zBadge=$('#zBadge');
- let cx=.5,cy=.5;
- let scale=1,tx=0,ty=0;
- const MIN_S=1,MAX_S=4;
- const box=()=>{
-  const b=pic.getBoundingClientRect(),w=img.naturalWidth||4,h=img.naturalHeight||3,k=Math.min(b.width/w,b.height/h);
-  return{b,w:w*k,h:h*k,x:(b.width-w*k)/2,y:(b.height-h*k)/2,nw:w,nh:h};
- };
- const geo=s=>{
-  const m=box(),big=[s.x,s.y,s.w,s.h,s.r,s.width,s.radius].some(v=>v>100),pct=!big&&[s.x,s.y,s.w,s.h,s.r,s.width,s.radius].some(v=>v>1);
+ const pic=$('#pic'),img=$('#img');let cx=.5,cy=.5;
+ const box=()=>{const b=pic.getBoundingClientRect(),w=img.naturalWidth||4,h=img.naturalHeight||3,k=Math.min(b.width/w,b.height/h);return{b,w:w*k,h:h*k,x:(b.width-w*k)/2,y:(b.height-h*k)/2,nw:w,nh:h}};
+ const geo=s=>{const m=box(),big=[s.x,s.y,s.w,s.h,s.r,s.width,s.radius].some(v=>v>100),pct=!big&&[s.x,s.y,s.w,s.h,s.r,s.width,s.radius].some(v=>v>1);
   const X=v=>big?v/m.nw:pct?v/100:v,Y=v=>big?v/m.nh:pct?v/100:v;
   const w=s.w??s.width,h=s.h??s.height;
   if(w!=null)return{x:X(s.x)+X(w)/2,y:Y(s.y)+Y(h)/2,hit:(a,b)=>a>=X(s.x)&&a<=X(s.x)+X(w)&&b>=Y(s.y)&&b<=Y(s.y)+Y(h)};
   const x=X(s.x),y=Y(s.y),r=X(s.r??s.radius??(big?m.nw*.08:pct?8:.08));
-  return{x,y,hit:(a,b)=>Math.hypot((a-x)*m.w,(b-y)*m.h)<=r*m.w};
- };
- const dot=(x,y,t='')=>{
-  const m=box();
-  pic.insertAdjacentHTML('beforeend',`<i class="dot" style="left:${(m.x+x*m.w)/m.b.width*100}%;top:${(m.y+y*m.h)/m.b.height*100}%">${t?`<span>${esc(t)}</span>`:''}</i>`);
- };
- const clamp=(ns,nx,ny)=>{
-  const vw=vp.clientWidth||1,vh=vp.clientHeight||1;
-  const cw=pic.offsetWidth*ns,ch=pic.offsetHeight*ns;
-  const minX=Math.min(0,vw-cw),minY=Math.min(0,vh-ch);
-  return{
-   s:ns,
-   x:cw<=vw?(vw-cw)/2:Math.max(minX,Math.min(0,nx)),
-   y:ch<=vh?(vh-ch)/2:Math.max(minY,Math.min(0,ny))
-  };
- };
- const renderT=(anim=false)=>{
-  pic.classList.toggle('anim',anim);
-  pic.style.transform=`translate3d(${tx}px,${ty}px,0) scale(${scale})`;
-  pic.classList.toggle('zoomed',scale>1.02);
-  const txt=Math.round(scale*100)+'%';
-  if(zLbl)zLbl.textContent=txt;
-  if(zTog)zTog.classList.toggle('active',scale>1.02);
-  if(zBadge){zBadge.textContent=txt;zBadge.classList.toggle('show',scale>1.02);}
- };
- const zoomTo=(nextS,px,py,anim=true)=>{
-  const ns=Math.max(MIN_S,Math.min(MAX_S,nextS));
-  const vr=vp.getBoundingClientRect();
-  const ox=px!=null?px-vr.left:(vp.clientWidth||0)/2;
-  const oy=py!=null?py-vr.top:(vp.clientHeight||0)/2;
-  const ix=(ox-tx)/scale,iy=(oy-ty)/scale;
-  const c=clamp(ns,ox-ix*ns,oy-iy*ns);
-  scale=c.s;tx=c.x;ty=c.y;
-  renderT(anim);
- };
- const resetZ=(anim=true)=>{scale=1;tx=0;ty=0;renderT(anim);};
-
- if(zOut)zOut.onclick=e=>{e.stopPropagation();zoomTo(scale<=1.35?1:scale/1.45,null,null,true)};
- if(zIn)zIn.onclick=e=>{e.stopPropagation();zoomTo(scale>=2.8?MAX_S:scale*1.55,null,null,true)};
- if(zTog)zTog.onclick=e=>{e.stopPropagation();resetZ(true)};
-
- // Draw answer dots immediately if already answered
- if(res){
-  const draw=()=>q.spots.forEach(s=>{const g=geo(s);dot(g.x,g.y,s.label||s.name||q.caption)});
-  img.complete?draw():img.onload=draw;
- }
-
- const canPick=!res&&clicky(q);
+  return{x,y,hit:(a,b)=>Math.hypot((a-x)*m.w,(b-y)*m.h)<=r*m.w}};
+ const dot=(x,y,t='')=>{const m=box();pic.insertAdjacentHTML('beforeend',`<i class="dot" style="left:${(m.x+x*m.w)/m.b.width*100}%;top:${(m.y+y*m.h)/m.b.height*100}%">${t?`<span>${esc(t)}</span>`:''}</i>`)};
+ if(res){const draw=()=>q.spots.forEach(s=>{const g=geo(s);dot(g.x,g.y,s.label||s.name||q.caption)});img.complete?draw():img.onload=draw;return}
+ if(!clicky(q))return;
  const choose=()=>{if(img.naturalWidth)answer(q.spots.some(s=>geo(s).hit(cx,cy)))};
-
- // Unified gesture engine: pinch + drag-pan + double-tap + safe single-tap
- const ptrs=new Map();
- let pinching=false,pinchDist0=0,pinchS0=1,pinchMid0={x:0,y:0},pinchImg0={x:0,y:0};
- let dragStart={x:0,y:0,tx:0,ty:0},moved=false,hadMulti=false;
- let lastTapTime=0,lastTapX=0,lastTapY=0,singleTimer=null;
-
- const clearSingle=()=>{if(singleTimer){clearTimeout(singleTimer);singleTimer=null;}};
-
- vp.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.zoom-bar'))return;
-  e.preventDefault();
-  try{vp.setPointerCapture(e.pointerId)}catch(_){}
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size===1){
-   dragStart={x:e.clientX,y:e.clientY,tx,ty};
-   moved=false;
-   hadMulti=false;
-   if(scale>1.02)pic.classList.add('grabbing');
-  }else if(ptrs.size===2){
-   clearSingle();
-   pinching=true;
-   hadMulti=true;
-   moved=true;
-   const [a,b]=[...ptrs.values()];
-   const vr=vp.getBoundingClientRect();
-   pinchDist0=Math.max(10,Math.hypot(b.x-a.x,b.y-a.y));
-   pinchS0=scale;
-   pinchMid0={x:(a.x+b.x)/2-vr.left,y:(a.y+b.y)/2-vr.top};
-   pinchImg0={x:(pinchMid0.x-tx)/scale,y:(pinchMid0.y-ty)/scale};
-  }
- },{passive:false});
-
- vp.addEventListener('pointermove',e=>{
-  if(!ptrs.has(e.pointerId))return;
-  e.preventDefault();
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinching&&ptrs.size===2){
-   const [a,b]=[...ptrs.values()];
-   const vr=vp.getBoundingClientRect();
-   const d=Math.max(10,Math.hypot(b.x-a.x,b.y-a.y));
-   const ns=Math.max(MIN_S,Math.min(MAX_S,pinchS0*(d/pinchDist0)));
-   const mx=(a.x+b.x)/2-vr.left,my=(a.y+b.y)/2-vr.top;
-   const c=clamp(ns,mx-pinchImg0.x*ns,my-pinchImg0.y*ns);
-   scale=c.s;tx=c.x;ty=c.y;
-   renderT(false);
-  }else if(!pinching&&ptrs.size===1){
-   const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
-   if(Math.hypot(dx,dy)>8)moved=true;
-   if(scale>1.02){
-    const c=clamp(scale,dragStart.tx+dx,dragStart.ty+dy);
-    tx=c.x;ty=c.y;
-    renderT(false);
-   }
-  }
- },{passive:false});
-
- const endPtr=e=>{
-  if(!ptrs.has(e.pointerId))return;
-  ptrs.delete(e.pointerId);
-  pic.classList.remove('grabbing');
-  if(ptrs.size<2)pinching=false;
-  if(ptrs.size===1){
-   const [rem]=[...ptrs.values()];
-   dragStart={x:rem.x,y:rem.y,tx,ty};
-   return;
-  }
-  if(hadMulti||moved){
-   if(scale<1.06)resetZ(true);
-   return;
-  }
-  // Clean tap (no drag, no pinch)
-  const now=Date.now(),x=e.clientX,y=e.clientY;
-  const isDouble=now-lastTapTime<300&&Math.hypot(x-lastTapX,y-lastTapY)<28;
-  if(isDouble){
-   clearSingle();
-   lastTapTime=0;
-   if(scale<1.5)zoomTo(2.5,x,y,true);
-   else resetZ(true);
-   return;
-  }
-  lastTapTime=now;lastTapX=x;lastTapY=y;
-  if(canPick){
-   clearSingle();
-   const m=box();
-   const rx=(x-m.b.left-m.x)/m.w,ry=(y-m.b.top-m.y)/m.h;
-   if(rx>=0&&rx<=1&&ry>=0&&ry<=1){
-    singleTimer=setTimeout(()=>{
-     singleTimer=null;
-     cx=rx;cy=ry;
-     choose();
-    },260);
-   }
-  }
- };
- vp.addEventListener('pointerup',endPtr);
- vp.addEventListener('pointercancel',endPtr);
-
- // Desktop mouse-wheel zoom support (Chromebook/PC)
- vp.addEventListener('wheel',e=>{
-  e.preventDefault();
-  const factor=e.deltaY<0?1.2:1/1.2;
-  zoomTo(scale*factor,e.clientX,e.clientY,false);
- },{passive:false});
-
- if(canPick){
-  pic.onkeydown=e=>{
-   const d={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[e.key];
-   if(d){e.preventDefault();cx=Math.min(1,Math.max(0,cx+d[0]));cy=Math.min(1,Math.max(0,cy+d[1]));pic.querySelector('.dot')?.remove();dot(cx,cy)}
-   else if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}
-  };
- }
+ pic.onclick=e=>{const m=box();cx=(e.clientX-m.b.left-m.x)/m.w;cy=(e.clientY-m.b.top-m.y)/m.h;if(cx>=0&&cx<=1&&cy>=0&&cy<=1)choose()};
+ pic.onkeydown=e=>{const d={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[e.key];
+  if(d){e.preventDefault();cx=Math.min(1,Math.max(0,cx+d[0]));cy=Math.min(1,Math.max(0,cy+d[1]));pic.querySelector('.dot')?.remove();dot(cx,cy)}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};
 }
 function answer(ok,why){
  if(!R||R.res||R.card)return;stop();
@@ -340,49 +149,38 @@ function answer(ok,why){
  R.combo=ok?R.combo+1:0;
  const b=ok?bonus(R.combo):0,got=ok?Math.max(0,100-20*R.hint)+b:0;
  R.score+=got;R.res={ok,why,got,bonus:b};
- D.seen[q.id]=1;ok?delete D.wrong[q.id]:D.wrong[q.id]=1;keep('aid2.data',D);
+ D.seen[q.id]=1;ok?delete D.wrong[q.id]:D.wrong[q.id]=1;keep('aid2.data.'+U.sid,D);
  if(U)api('answer',{...U,qid:q.id,ok:!!ok});
  show();
 }
 function next(){
  if(++R.i>=R.ids.length)return finish();
- R.card=R.mode==='full'&&R.i%10===0?1:0;reset();show();
+ R.card=R.mode==='full'&&(R.i===16||R.i===32)?1:0;reset();show();
 }
 function stageCard(){
- const g=grade(R.score*maxScore(30)/maxScore(R.i),30);
- render(`<section class="celebrate-card"><div class="celebrate-emoji">🎉</div><h1>${R.i/10}단계 수사 완료!</h1><div class="big-score">${R.score}<small>점</small></div><p class="sub-note">현재 콤보 🔥 ${R.combo} · 중간 칭호 <b>${g}</b></p><button class="btn-hero" data-act="stage"><span>다음 단계로 →</span></button><button class="btn-secondary" data-act="save">💾 저장하고 처음으로</button></section>`);
+ render(`<h1>${R.i/16}단계 수사 완료</h1><p>점수 ${R.score}, 콤보 ${R.combo}</p><p>중간 칭호: ${grade(R.score*maxScore(50)/maxScore(R.i),50)}</p>${btn('stage','다음 단계','','big go')}${btn('save','저장하고 처음으로')}`);
 }
 function finish(){
- stop();keep('aid2.save',null);R.i=R.ids.length;
+ stop();keep(saveKey(),null);R.i=R.ids.length;
  let note='';
  if(R.mode==='daily'){
   if(R.date in D.daily)note=`<p>연습 기록입니다. 그날의 첫 점수는 ${D.daily[R.date]}점입니다.</p>`;
-  else{D.daily[R.date]=R.score;if(R.date>D.streak.last)D.streak={n:D.streak.last===new Date(Date.parse(R.date)-864e5).toISOString().slice(0,10)?D.streak.n+1:1,last:R.date};keep('aid2.data',D);note='<p>✅ 오늘의 사건 완료 도장!</p>'}
+  else{D.daily[R.date]=R.score;if(R.date>D.streak.last)D.streak={n:D.streak.last===new Date(Date.parse(R.date)-864e5).toISOString().slice(0,10)?D.streak.n+1:1,last:R.date};keep('aid2.data.'+U.sid,D);note='<p>✅ 오늘의 사건 완료 도장!</p>'}
  }
- const g=grade(R.score),em=g==='명탐정'?'🏆':g==='추리왕'?'🥇':g==='견습 탐정'?'🕵️':'🔎';
- if(R.mode==='full'||R.mode==='quick'||R.mode==='daily'){
-  D.best=D.best||{};
-  const bk=R.mode;
-  if(R.score>(D.best[bk]||0)){D.best[bk]=R.score;keep('aid2.data',D);}
- }
- if(U&&(R.mode==='full'||R.mode==='quick')){
-  const ps=load('aid2.pend_s',[]).filter(x=>!(x.sid===U.sid&&x.mode===R.mode));
-  ps.push({sid:U.sid,nick:U.nick,mode:R.mode,score:R.score});
-  keep('aid2.pend_s',ps);
- }
- render(`<section class="celebrate-card"><div class="celebrate-emoji">${em}</div><h1>${g}</h1><div class="big-score">${R.score}<small> / ${maxScore(R.ids.length)}점</small></div><div class="sub-note">${note}</div><p id="msg" role="status" class="sub-note"></p><p id="net" role="status" class="sub-note"></p><button class="btn-hero" data-act="fresh"><span>🔥 바로 다음 판 (새 문제 우선)</span></button><button class="btn-secondary" data-act="rank" data-v="${R.mode==='full'||R.mode==='quick'||R.mode==='daily'?R.mode:'full'}|${U?parseCls(U.sid):'all'}">🏆 우리 반 랭킹 보기</button>${R.mode==='retry'?'':'<button class="btn-secondary" data-act="copy">📋 결과·공유 링크 복사</button>'}<button class="btn-secondary" data-act="home">처음으로</button></section>`);
- if(R.mode==='daily'&&U){
-  const p=load('aid2.pend',[]);
-  if(!p.some(x=>x.sid===U.sid&&x.day===R.date))keep('aid2.pend',[...p,{...U,day:R.date,score:R.score}]);
-  flush();
- }
+ render(`<h1>${grade(R.score)}</h1><p><b>${R.score}점 / ${maxScore(R.ids.length)}점</b></p>${note}
+ ${R.mode==='retry'?'':btn('copy','결과 복사','','big')}<p id="msg" role="status"></p><p id="net" role="status"></p>${btn('rank','랭킹 보기',R.mode==='retry'?'daily':R.mode,'big')}${btn('fresh','바로 다음 판(안 푼 문제 우선)','','big go')}${btn('home','처음으로')}`);
+  const mode=R.mode;
+ if({full:50,quick:10,daily:5}[mode]!==R.ids.length){$('#net').textContent='이 판은 랭킹 대상이 아니에요.';return}
+ keep('aid3.pend',[...load('aid3.pend',[]),{id:Date.now()+'-'+Math.random(),action:mode==='daily'?'daily':'score',...U,mode,day:R.date,score:R.score}]);
+ $('#net').textContent='랭킹에 등록하는 중…';
+ flush().then(err=>{const el=$('#net');if(!el)return;el.textContent=err?`랭킹 등록 대기 중: ${err} (랭킹 화면을 열면 다시 보냅니다)`:'랭킹에 등록했어요!';if(!err)rankView(mode+':')});
 }
 function modal(t,html){$('#dt').textContent=t;$('#db').innerHTML=html;dlg.showModal()}
 function records(){
  const seen=Q.filter(q=>D.seen[q.id]),wrong=Q.filter(q=>D.wrong[q.id]);
  const count=(k,v)=>`${seen.filter(q=>q[k]===v).length}/${Q.filter(q=>q[k]===v).length}`;
- const item=q=>`<li>${esc(q.title||q.body.slice(0,30)||q.id)}: ${q.ai===null?'':q.ai?AI:HU}</li>`;
- modal('탐정 도감',`<p>칭호 ${title()}, 연속 ${streak()}일, 푼 문제 ${seen.length}/160</p>
+ const item=q=>`<li>${esc(q.title||q.body.slice(0,30)||q.id)}: ${lab(q)}</li>`;
+ modal('탐정 도감',`<p>칭호 ${title()}, 연속 ${streak()}일, 푼 문제 ${seen.length}/${Q.length}</p>
  <p>${Object.entries(PACKS).slice(1).map(([k,v])=>`${v} ${count('pack',k)}`).join(', ')}</p>
  <p>${[['text','글'],['talk','대화'],['image','그림'],['new','새 유형']].map(([k,v])=>`${v} ${count('type',k)}`).join(', ')}</p>
  <details><summary>푼 문제 보기</summary><ul>${seen.map(item).join('')}</ul></details>
@@ -394,19 +192,20 @@ document.addEventListener('click',e=>{
  const v=el.dataset.v;
  const acts={
   pack:()=>{pack=v;home()},
-  mode:()=>{if(load('aid2.save',null)&&el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='저장된 판이 지워져요. 한 번 더 누르면 시작';return}start(v)},
-  resume:()=>{const s=load('aid2.save',null);if(s&&s.ids.every(id=>by[id])){R=s;show()}else{keep('aid2.save',null);home()}},
+  mode:()=>{if(load(saveKey(),null)&&el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='저장된 판이 지워져요. 한 번 더 누르면 시작';return}start(v)},
+  resume:()=>{if(!U)return loginView();const s=load(saveKey(),null);if(s&&s.ids.every(id=>by[id])){R=s;show()}else{keep(saveKey(),null);home()}},
   ans:()=>{const q=by[R.ids[R.i]];answer(q.ai===(v==='1'))},
   hint:()=>{const q=by[R.ids[R.i]];if(R.hint<3)R.hint++;
    const base=['누가, 왜 쓴 것인지 상황을 떠올려 보세요.','표시된 부분과 구체적인 경험이 있는지 살펴보세요.','한 가지 단서로 단정하지 말고 여러 단서를 함께 비교하세요.'];
    show();modal('힌트',Array.from({length:R.hint},(_,i)=>`<p>${i+1}. ${esc(q.hints[i]||base[i])}</p>`).join(''))},
   next,stage:()=>{R.card=0;show()},
   save:()=>{save();home()},
-  quit:()=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='한 번 더 누르면 포기';return}keep('aid2.save',null);home()},
+  quit:()=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='한 번 더 누르면 포기';return}keep(saveKey(),null);home()},
   home,records,
+  side:()=>answer(by[R.ids[R.i]].pair[+v].ai===true),
   login:()=>loginView(),dologin:()=>doLogin(el),
-  logout:()=>{U=null;keep('aid2.user',null);dlg.close();home()},
-  rank:()=>{const [t,c]=(v||'full|all').split('|');rankView(t||'full',c||RANK_CLS||'all')},
+  logout:()=>{setUser(null);dlg.close();home()},
+  rank:()=>rankView(v),
   retry:()=>{dlg.close();start('retry',{list:shuffle(Q.filter(q=>D.wrong[q.id]),Math.random)})},
   fresh:()=>start(R.mode==='full'?'full':'quick',{pack:R.pack,fresh:true}),
   copy:async()=>{const u=location.origin+location.pathname+'?set='+encodeURIComponent(R.code),t=`AI 탐정단 ${R.score}/${maxScore(R.ids.length)}점, ${grade(R.score)}\n${u}`;
@@ -416,144 +215,76 @@ document.addEventListener('click',e=>{
  acts[el.dataset.act]?.();
 });
 const API='/api/aidetective';
-let U=load('aid2.user',null);
+let U=load('aid2.user',null),shared='';
+if(!/^\d{5}$/.test(U?.sid))U=null;
+setUser(U);
 async function api(action,body,query=''){
  try{
   const r=await fetch(`${API}?action=${action}${query}`,{signal:AbortSignal.timeout(6000),...body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}});
   const j=await r.json();return{ok:r.ok&&j.ok,status:r.status,data:j};
  }catch{return{ok:false,status:0,data:{}}}
 }
-let RANK_CLS='all';
-function parseCls(sid=''){
- sid=String(sid).trim();
- if(/^\d{4}$/.test(sid))return `${+sid[0]}-${+sid.slice(1,2)}`;
- if(/^\d{5}$/.test(sid))return `${+sid[0]}-${+sid.slice(1,3)}`;
- if(/^\d{6}$/.test(sid))return `${+sid.slice(0,2)}-${+sid.slice(2,4)}`;
- return '기타';
-}
-function fmtCls(c){
- if(!c||c==='all')return '전체 반';
- if(c==='기타')return '기타';
- const [g,cl]=c.split('-');
- return `${g}학년 ${cl}반`;
-}
 async function flush(){
- for(const p of load('aid2.pend',[])){
-  const r=await api('daily',p);
-  if(r.ok||r.status===400||r.status===409)keep('aid2.pend',load('aid2.pend',[]).filter(x=>x.sid!==p.sid||x.day!==p.day));
-  if(p.sid===U?.sid&&p.day===today()){const el=$('#net');if(el)el.textContent=r.ok?`랭킹 점수: ${r.data.score}점 (오늘 처음 제출한 점수 유지)`:r.data.error||'서버에 연결하지 못해 이 기기에만 저장했어요.'}
+ let err='';
+ for(const p of load('aid3.pend',[])){
+  const r=await api(p.action,p);
+  if(r.ok||r.status===400||r.status===409)keep('aid3.pend',load('aid3.pend',[]).filter(x=>x.id!==p.id));
+  if(!r.ok&&p.sid===U?.sid)err=r.data.error||'서버에 연결하지 못했어요';
  }
- for(const p of load('aid2.pend_s',[])){
-  const r=await api('score',p);
-  if(r.ok||r.status===400||r.status===409)keep('aid2.pend_s',load('aid2.pend_s',[]).filter(x=>!(x.sid===p.sid&&x.mode===p.mode)));
-  if(p.sid===U?.sid&&R?.mode===p.mode){const el=$('#net');if(el)el.textContent=r.ok?`최고 기록 반영: ${r.data.score}점 (${fmtCls(parseCls(U.sid))})`:r.data.error||'서버에 연결하지 못해 이 기기에만 저장했어요.'}
- }
+ return err;
 }
 function loginView(msg=''){
- modal('학번 로그인 (선택)',U?`<p>${esc(U.sid)} · <b>${fmtCls(parseCls(U.sid))}</b> · ${esc(U.nick)}</p><p role="status">${esc(msg)}</p>${btn('logout','로그아웃')}`
- :`<p>실명과 비밀번호는 입력하지 마세요.<br><small>학번으로 반이 자동 구분돼요! (예: 11005 → 1학년 10반)</small></p><p><label>학번 <input id="sid" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="예: 11005"></label></p><p><label>닉네임 <input id="nick" maxlength="12" autocomplete="off" placeholder="한글·영문·숫자 2~12자"></label></p><p role="alert">${esc(msg)}</p>${btn('dologin','로그인','','go')}`);
+ modal('학번 입력 (필수)',U?`<p>${esc(U.sid)} ${esc(U.nick)} 로그인 중</p><p role="status">${esc(msg)}</p>${btn('logout','로그아웃')}`
+ :`<p>실명과 비밀번호는 입력하지 마세요.</p><p><label>학번 <input id="sid" inputmode="numeric" maxlength="6" autocomplete="off"></label></p><p><label>닉네임 <input id="nick" maxlength="12" autocomplete="off"></label></p><p role="alert">${esc(msg)}</p>${btn('dologin','로그인','','go')}`);
 }
 function redraw(fn){dlg.close();fn()}
 async function doLogin(el){
  const sid=$('#sid').value.trim(),nick=$('#nick').value.trim();
- if(!/^\d{4,6}$/.test(sid)||!/^[가-힣A-Za-z0-9_ ]{2,12}$/.test(nick))return redraw(()=>loginView('학번은 숫자 4~6자리, 닉네임은 한글·영문·숫자 2~12자로 입력해 주세요.'));
+ if(!/^\d{5}$/.test(sid)||!/^[가-힣A-Za-z0-9_ ]{2,12}$/.test(nick))return redraw(()=>loginView('학번은 숫자 5자리(예: 10312), 닉네임은 한글·영문·숫자 2~12자로 입력해 주세요.'));
  el.disabled=true;
  const r=await api('login',{sid,nick});
  if(r.status===400||r.status===409)return redraw(()=>loginView(r.data.error));
- U={sid,nick};RANK_CLS=parseCls(sid);keep('aid2.user',U);home();
+ setUser({sid,nick});home();
+ if(shared){const c=shared;shared='';dlg.close();return fromCode(c)}
  redraw(()=>loginView(r.ok?'':'서버에 연결할 수 없어 로컬 전용으로 동작해요.'));
 }
-async function rankView(type='full',cls='all'){
- RANK_CLS=cls||'all';
- const names={full:'20분 풀코스',quick:'빠른 수사',daily:'오늘의 사건',week:'주간 풀이',acc:'정답률'};
- const unit={full:'점',quick:'점',daily:'점',week:'문제',acc:'%'}[type]||'점';
- const myCls=U?parseCls(U.sid):null;
- const renderLocal=()=>{
-  const b=D.best||{};
-  return `<div class="local-best-box"><h4>📱 이 기기 내 최고 기록</h4><div class="local-best-row"><span>20분 풀코스</span><b>${b.full||0}점</b></div><div class="local-best-row"><span>빠른 수사</span><b>${b.quick||0}점</b></div><div class="local-best-row"><span>오늘의 사건</span><b>${b.daily||0}점</b></div></div>`;
- };
- const drawUI=(classes,bodyHtml)=>{
-  const clsList=['all',...new Set([...(myCls?[myCls]:[]),...(classes||[])])];
-  const clsBar=`<div class="rank-sec-lbl">반 선택</div><div class="rank-chips">${clsList.map(c=>`<button type="button" class="rank-chip ${c===RANK_CLS?'active':''}" data-act="rank" data-v="${type}|${esc(c)}">${fmtCls(c)}</button>`).join('')}</div>`;
-  const modeBar=`<div class="rank-sec-lbl">모드 선택</div><div class="rank-chips">${Object.entries(names).map(([k,v])=>`<button type="button" class="rank-chip ${k===type?'active':''}" data-act="rank" data-v="${k}|${esc(RANK_CLS)}">${v}</button>`).join('')}</div>`;
-  $('#db').innerHTML=clsBar+modeBar+bodyHtml;
- };
- if(!dlg.open)modal('🏆 교실 랭킹','');
- drawUI([myCls].filter(Boolean),'<p class="rank-note" role="status">불러오는 중…</p>'+renderLocal());
- await flush();
- const r=await api('rank',null,`&type=${encodeURIComponent(type)}&cls=${encodeURIComponent(RANK_CLS)}`);
- if(!r.ok)return drawUI([myCls].filter(Boolean),'<p class="rank-note">랭킹 서버에 연결되지 않아 이 기기 기록만 보여드려요. 홈페이지 배포 후 반별·모드별 실시간 랭킹이 연동됩니다.</p>'+renderLocal());
- const rows=r.data.rows||[];
- const medal=i=>i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`;
- const listHtml=rows.length
-  ?`<ol class="rank-list">${rows.map((x,i)=>`<li class="rank-row ${U&&x.sid===U.sid?'me':''}"><div class="rank-left"><span class="rank-pos">${medal(i)}</span><span class="rank-nick">${esc(x.nick)}</span><span class="rank-cls">${esc(fmtCls(x.cls))}</span></div><span class="rank-val">${+x.value}${unit}</span></li>`).join('')}</ol>`
-  :`<p class="rank-note">아직 <b>${fmtCls(RANK_CLS)} · ${names[type]}</b> 기록이 없어요. 첫 1등을 노려 보세요!</p>`;
- const accNote=type==='acc'?'<p class="rank-note">이번 주 10문제 이상 푼 학생만 표시돼요.</p>':'';
- drawUI(r.data.classes||[],accNote+listHtml+renderLocal());
+async function rankView(v='daily'){
+ const [type,cls='']=v.split(':');
+ const names={daily:'오늘의 사건',week:'주간 풀이 수',acc:'정답률',full:'풀코스',quick:'빠른 수사'};
+ const tabs=`<div class="row">${Object.entries(names).map(([k,v])=>btn('rank',v,k+':'+cls,k===type?'go':'')).join('')}</div>`;
+ const paint=h=>{$('#db').innerHTML=tabs+h};
+ if(!dlg.open)modal('교실 랭킹','');
+ paint('<p role="status">불러오는 중…</p>');
+ const err=await flush();
+ const r=await api('rank',null,'&type='+type+'&cls='+cls+'&me='+(U?.sid||''));
+ if(!r.ok)return paint(`<p>${esc(r.data.error||'랭킹 서버에 연결할 수 없어요.')}</p>`);
+ const unit={week:'문제',acc:'%'}[type]||'점';
+ const chip=(c,t)=>btn('rank',t,type+':'+c,c===cls?'go':'');
+ const classes=`<div class="row" role="group" aria-label="반 선택">${chip('','전체')}${r.data.classes.map(c=>chip(c,`${c[0]}학년 ${+c.slice(1)}반${U?.sid.startsWith(c)?' (우리 반)':''}`)).join('')}</div>`;
+ paint(`${err?`<p role="alert">내 점수 등록 대기: ${esc(err)}</p>`:''}${classes}${type==='acc'?'<p>이번 주 10문제 이상 푼 사람만 표시해요.</p>':''}<ol>${r.data.rows.map(x=>`<li>${x.me?'<mark>나</mark> ':''}${esc(x.nick)}: ${+x.value}${unit}</li>`).join('')||'<li>아직 기록이 없어요.</li>'}</ol>`);
 }
+function pairs(){
+ const A=Q.filter(q=>q.image&&q.ai===true&&!q.practice),H=Q.filter(q=>q.image&&q.ai===false),out=[];
+ for(let d=0;d<H.length;d++)A.forEach((a,i)=>{const h=H[(i+d)%H.length],id=`pair-${a.id}-${h.id}`;
+  if(out.length<40&&a.image!==h.image)out.push({id,pack:a.pack,type:'image',hard:true,ai:true,title:'두 그림 비교',body:'',image:'',spots:[],clues:[],hints:[],note:a.note,pair:rng(id)()<.5?[a,h]:[h,a]})});
+ return out;
+}
+const lab=q=>q.practice?'AI 그림 오류를 흉내 낸 연습용 그림':q.ai===null?'':q.ai?AI:q.type==='image'?HU:HU+' (연습용으로 구성한 예시)';
 async function init(){
  try{
   const res=await fetch('questions.json');if(!res.ok)throw Error(res.status);
   const j=await res.json();
-  Q=(Array.isArray(j)?j:j.questions||j.items).map(norm).filter(q=>q.ai!==null||(q.image&&q.spots.length));
+  const arr=x=>Array.isArray(x)?x:x.questions||x.items||[];
+  const more=await fetch('questions-extra.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
+  Q=[...new Map([...arr(j),...arr(more)].map((q,i)=>norm(q,i)).map(q=>[q.id,q])).values()].filter(q=>q.ai!==null||(q.image&&q.spots.length));
   if(!Q.length)throw Error('empty');
+  Q.push(...pairs());
   Q.forEach((q,i)=>{q.i=i;by[q.id]=q});
+  flush();
   const set=new URLSearchParams(location.search).get('set');
-  if(set){history.replaceState(null,'',location.pathname);if(!load('aid2.save',null))return fromCode(set);home();app.insertAdjacentHTML('afterbegin',`<p>진행 중인 판이 있어요. 공유 세트를 열면 저장이 지워집니다.</p>${btn('shared','공유 세트 열기',set)}`);app.querySelector('[data-act=shared]').onclick=()=>fromCode(set);return}
+  if(set&&!U){history.replaceState(null,'',location.pathname);shared=set;home();return loginView('학번을 입력하면 공유 세트가 시작돼요.')}
+  if(set){history.replaceState(null,'',location.pathname);if(!load(saveKey(),null))return fromCode(set);home();app.insertAdjacentHTML('afterbegin',`<p>진행 중인 판이 있어요. 공유 세트를 열면 저장이 지워집니다.</p>${btn('shared','공유 세트 열기',set)}`);app.querySelector('[data-act=shared]').onclick=()=>fromCode(set);return}
   home();
  }catch{render('<h1>사건 파일을 열지 못했어요</h1><p>questions.json 위치를 확인하고 웹 서버에서 열어 주세요.</p><button class="big go" onclick="location.reload()">다시 시도</button>')}
 }
 init();
-
-/* FX v2.1: sound + celebration layer (base rules untouched) */
-(function(){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let soundOn=true;try{soundOn=localStorage.getItem('aid2.sound')!=='0'}catch(e){}
- let AC=null;
- const ac=()=>{if(!soundOn)return null;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}};
- const tone=(f,t=0,d=.18,type='sine',g=.16)=>{const c=ac();if(!c)return;const o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,c.currentTime+t);v.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+d);o.connect(v).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+d)};
- const sndBtn=document.createElement('button');sndBtn.id='snd';sndBtn.textContent=soundOn?'🔊':'🔇';sndBtn.setAttribute('aria-label','소리 켜기 끄기');
- sndBtn.onclick=()=>{soundOn=!soundOn;sndBtn.textContent=soundOn?'🔊':'🔇';try{localStorage.setItem('aid2.sound',soundOn?'1':'0')}catch(e){}if(soundOn)tone(880,0,.12)};
- document.body.appendChild(sndBtn);
- document.addEventListener('pointerdown',()=>ac(),{once:true});
- const stamp=(txt,ok)=>{const s=document.createElement('div');s.className='fx-stamp '+(ok?'fx-ok':'fx-bad');s.textContent=txt;document.body.appendChild(s);setTimeout(()=>s.remove(),1100)};
- const confetti=n=>{if(reduced)return;const colors=['#2ecc71','#b8902f','#1b2a4a','#e74c3c','#3498db'];for(let i=0;i<n;i++){const c=document.createElement('i');c.className='fx-confetti';c.style.left=(30+Math.random()*40)+'vw';c.style.top='25vh';c.style.background=colors[i%5];c.style.setProperty('--dx',(Math.random()*300-150)+'px');document.body.appendChild(c);setTimeout(()=>c.remove(),1200)}};
- const floatScore=t=>{const f=document.createElement('div');f.className='fx-float';f.textContent=t;document.body.appendChild(f);setTimeout(()=>f.remove(),1050)};
- let lastCombo=0;
- const origAnswer=answer;
- answer=function(ok,why){
-  const before=R?R.score:0;
-  origAnswer(ok,why);
-  if(!R||!R.res)return;
-  const combo=R.combo,gained=R.score-before;
-  if(ok){
-   const base=523*Math.pow(2,Math.min(combo,10)/12);
-   tone(base,0,.16,'sine',.18);tone(base*1.25,.07,.16,'sine',.16);tone(base*1.5,.14,.22,'sine',.16);
-   if(combo===3||combo===5||combo>=10){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.25,'triangle',.18));confetti(combo>=10?70:40)}
-   else confetti(22);
-   stamp(combo>=3?`🔥 ${combo}연속!`:'추리 성공!',true);
-   if(gained>0)floatScore('+'+gained+'점');
-   document.body.classList.add('fx-flash-ok');app.classList.add('fx-pop');
-   try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
-  }else{
-   tone(160,0,.3,'sawtooth',.12);tone(150,.05,.3,'sawtooth',.1);
-   stamp(why==='시간 초과'?'시간 초과!':'아쉬워요!',false);
-   if(lastCombo>=3)floatScore('콤보 깨짐 💔');
-   document.body.classList.add('fx-flash-bad');if(!reduced)app.classList.add('fx-shake');
-   try{navigator.vibrate&&navigator.vibrate([40,30,60])}catch(e){}
-  }
-  lastCombo=combo;
-  setTimeout(()=>{document.body.classList.remove('fx-flash-ok','fx-flash-bad');app.classList.remove('fx-pop','fx-shake')},600);
- };
- document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b||b.id==='snd')return;
-  if(b.dataset.act==='hint')tone(660,0,.12,'triangle',.12);
-  else if(b.dataset.act==='next'||b.dataset.act==='stage'){[523,659,784].forEach((f,i)=>tone(f,i*.08,.2,'triangle',.15));if(b.dataset.act==='stage')confetti(35)}
-  else tone(440,0,.06,'sine',.06);
-  const pic=e.target.closest&&e.target.closest('.pic');
-  if(pic){const r=pic.getBoundingClientRect(),rp=document.createElement('i');rp.className='fx-ripple';rp.style.left=(e.clientX-r.left)+'px';rp.style.top=(e.clientY-r.top)+'px';pic.appendChild(rp);setTimeout(()=>rp.remove(),650)}
- });
- setInterval(()=>{const t=document.querySelector('#time');if(t){const n=+t.textContent;t.classList.toggle('fx-urgent',n<=10&&n>0);if(n<=5&&n>0&&t.dataset.last!=n){t.dataset.last=n;tone(1000,0,.05,'square',.05)}}},300);
- const mo=new MutationObserver(()=>{const h=app.querySelector('h1');if(h&&/명탐정|추리왕|견습|새내기/.test(h.textContent)&&app.textContent.includes('점 /')){if(!app.dataset.celebrated){app.dataset.celebrated='1';[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.3,'triangle',.16));confetti(80)}}else delete app.dataset.celebrated});
- mo.observe(app,{childList:true});
-})();
