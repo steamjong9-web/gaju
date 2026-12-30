@@ -5,7 +5,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const keep=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const D=load('aid2.data',{seen:{},wrong:{},daily:{},streak:{last:'',n:0}});
 const PACKS={all:'전체',school:'학교',science:'과학',daily:'일상',food:'음식'};
-const MODES={full:'20분 풀코스',quick:'빠른 수사',daily:'오늘의 사건',retry:'오답 다시 풀기'};
+const MODES={full:'풀코스 50문제',quick:'빠른 수사',daily:'오늘의 사건',retry:'오답 다시 풀기'};
 const AI='AI가 쓴 예시',HU='사람이 쓴 예시';
 let Q=[],by={},R=null,timer=0,pack='all';
 
@@ -31,7 +31,7 @@ function norm(q,i){
   hard:+d>=3||/hard|어려|상/i.test(d),
   clues:[].concat(q.clues||[]).map(c=>typeof c==='string'?c:c.text||c.phrase||c.clue||'').filter(Boolean),
   hints:[].concat(q.hints||[]).map(h=>typeof h==='string'?h:h.text||''),
-  note:q.explain||q.explanation||'',caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
+  note:q.explain||q.explanation||'',practice:!!q.practice,caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
 }
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);
  return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
@@ -45,10 +45,13 @@ function pick(mode,pk,seed,fresh){
  const take=(n,f,back=f)=>{const out=[];for(const test of[f,back])for(const q of pool)if(out.length<n&&!used.has(q.id)&&test(q)){used.add(q.id);out.push(q)}return out};
  if(mode!=='full')return shuffle(take(mode==='daily'?5:10,()=>true),r);
  const is=t=>q=>q.type===t,text=is('text'),talk=is('talk');
- const hard=take(4,q=>text(q)&&q.hard,text),img=take(6,is('image'));
- const s1=shuffle([...take(8,q=>text(q)&&!q.hard,text),...take(2,talk)],r);
- const s2=shuffle([...take(6,is('new')),...take(2,text),...take(2,talk)],r);
- return[...s1,...s2,...shuffle([...img,...hard],r)];
+ const hard=take(6,q=>text(q)&&q.hard,text),img=take(8,q=>q.type==='image'&&!q.practice,is('image')),fig=take(4,q=>q.practice,is('image'));
+ const s1=[...take(8,q=>text(q)&&!q.hard,text),...take(2,talk)];
+ const s2=[...take(6,is('new')),...take(2,text),...take(2,talk)];
+ const s3=[...take(8,text),...take(2,talk)];
+ const s4=[...hard,...take(2,is('new'),text),...fig.slice(0,2)];
+ const s5=[...img,...fig.slice(2)];
+ return[s1,s2,s3,s4,s5].flatMap(s=>shuffle(s,r));
 }
 const limit=(q,i)=>R.mode==='full'?(i<10?30:i<20?50:q.type==='image'?60:q.hard?55:45):q.type==='image'?60:q.type==='new'?50:30;
 const today=(off=0)=>new Date(Date.now()+off*864e5).toLocaleDateString('sv-SE');
@@ -56,18 +59,19 @@ const streak=()=>D.streak.last>=today(-1)?D.streak.n:0;
 const maxScore=n=>[...Array(n)].reduce((s,_,i)=>s+100+bonus(i+1),0);
 const bonus=c=>c<3?0:Math.min(30,10+(c-3)*5);
 function grade(score,n=R.ids.length){
- const cuts=R&&R.mode==='full'&&n===30?[2843,2085,1327]:R&&R.mode==='quick'?[900,650,400]:[.75,.55,.35].map(x=>x*maxScore(n));
+ const cuts=R&&R.mode==='full'?[.75,.55,.35].map(x=>x*maxScore(n)):R&&R.mode==='quick'?[900,650,400]:[.75,.55,.35].map(x=>x*maxScore(n));
  return['명탐정','추리왕','견습 탐정'][cuts.findIndex(c=>score>=c)]||'새내기 탐정';
 }
-const title=()=>{const n=Object.keys(D.seen).length;return n>=160?'전설의 탐정':n>=80?'수석 수사관':n>=40?'단서 수집가':n>=10?'현장 요원':'수습생'};
+const title=()=>{const n=Object.keys(D.seen).length;return n>=300?'전설의 탐정':n>=80?'수석 수사관':n>=40?'단서 수집가':n>=10?'현장 요원':'수습생'};
 
 function start(mode,o={}){
+ if(!U?.token)return gate();
  const pk=mode==='daily'?'all':o.pack||pack;
  const seed=mode==='daily'?'daily-'+today():o.seed||`${mode}-${pk}-${Math.random().toString(36).slice(2,8)}`;
  const list=o.list||pick(mode,pk,seed,o.fresh);
  if(!list.length)return home();
  const code=mode==='daily'?seed:(o.fresh||o.code)?o.code||`L-${mode}-${list.map(q=>q.i.toString(36)).join('.')}`:seed;
- R={mode,pack:pk,code,date:today(),ids:list.map(q=>q.id),i:0,score:0,combo:0,phase:'q',card:0};
+ R={sid:U.sid,mode,pack:pk,code,date:today(),ids:list.map(q=>q.id),i:0,score:0,combo:0,phase:'q',card:0};
  reset();show();
 }
 function fromCode(c){
@@ -79,6 +83,7 @@ function fromCode(c){
 }
 function reset(){const q=by[R.ids[R.i]];R.left=limit(q,R.i);R.hint=0;R.res=null;R.phase='q'}
 const save=()=>{if(R)keep('aid2.save',R)};
+const mySave=()=>{const s=load('aid2.save',null);return s&&s.sid===U?.sid?s:null};
 function stop(){clearInterval(timer)}
 function tick(){
  stop();let last=Date.now();
@@ -88,7 +93,7 @@ function render(html){app.innerHTML=html;app.focus();window.scrollTo(0,0)}
 const btn=(act,label,v='',cls='')=>`<button class="${cls}" data-act="${act}" data-v="${esc(v)}">${label}</button>`;
 
 function home(){
- stop();R=null;const s=load('aid2.save',null),n=Object.keys(D.seen).filter(id=>by[id]).length,pct=Math.round(n/160*100);
+ stop();R=null;if(!U?.token)return gate();const s=mySave(),n=Object.keys(D.seen).filter(id=>by[id]).length,pct=Math.round(n/300*100);
  const pi={all:'🗂',school:'🏫',science:'🔬',daily:'🌆',food:'🍜'};
  const done=today() in D.daily;
  render(`<section class="hero">
@@ -102,14 +107,14 @@ function home(){
   <div class="panel-label"><span>사건 파일 팩 고르기</span><span>${Object.keys(PACKS).length}개 분야</span></div>
   <div class="pack-row" role="group" aria-label="팩 선택">${Object.entries(PACKS).map(([k,v])=>`<button data-act="pack" data-v="${k}" aria-pressed="${k===pack}" class="pack-btn ${k===pack?'active':''}">${pi[k]||''} ${v}</button>`).join('')}</div>
  </div>
- <button class="btn-hero" data-act="mode" data-v="full"><span>🕵️ 20분 풀코스 시작</span><small>30문제 · 3단계 스테이지 · 만점 3,790점</small></button>
+ <button class="btn-hero" data-act="mode" data-v="full"><span>🕵️ 풀코스 50문제 시작</span><small>50문제 · 5단계 스테이지 · 만점 ${maxScore(50).toLocaleString()}점</small></button>
  <div class="mode-grid">
   <button class="mode-card" data-act="mode" data-v="quick"><strong>⚡ 빠른 수사</strong><span>10문제 · 3~4분</span></button>
   <button class="mode-card ${done?'daily-done':''}" data-act="mode" data-v="daily"><strong>${done?'✅ 오늘 완료':'📅 오늘의 사건'}</strong><span>매일 5문제 · 도장</span></button>
  </div>
  <div class="panel">
   <div class="stat-grid">
-   <div class="stat-box"><div class="stat-val amber">${n}<small style="font-size:.75em;color:#94a3b8">/160</small></div><div class="stat-lbl">푼 문제</div></div>
+   <div class="stat-box"><div class="stat-val amber">${n}<small style="font-size:.75em;color:#94a3b8">/300</small></div><div class="stat-lbl">푼 문제</div></div>
    <div class="stat-box"><div class="stat-val">${title()}</div><div class="stat-lbl">현재 칭호</div></div>
    <div class="stat-box"><div class="stat-val mint">${streak()}일</div><div class="stat-lbl">연속 도전</div></div>
   </div>
@@ -149,7 +154,7 @@ function show(){
  const clueChips=res&&q.clues.length?`<div class="clue-row">${q.clues.map(c=>`<span class="clue-chip">#${esc(c)}</span>`).join('')}</div>`:'';
  const foot=res?`<section class="result-box" role="status">
   <div class="result-head ${res.ok?'ok':'bad'}"><h2>${res.ok?'🎯 추리 성공!':res.why||'😅 아쉬워요!'}</h2><span class="result-pts">+${res.got}점${res.bonus?` (콤보 +${res.bonus})`:''}</span></div>
-  <div class="result-body"><span class="ans-pill ${q.ai?'ai':'hu'}">${q.ai===null?'':q.ai?'🤖 '+AI:'🧑 '+HU}</span>${clueChips}<p class="explain-txt">${esc(q.note)}</p></div>
+  <div class="result-body"><span class="ans-pill ${q.ai?'ai':'hu'}">${q.practice?'🧩 연습용 도형 (AI가 만든 그림 아님)':q.ai===null?'':q.ai?'🤖 '+AI:'🧑 '+HU}</span>${clueChips}<p class="explain-txt">${esc(q.note)}</p></div>
  </section><button class="btn-hero" data-act="next"><span>${R.i+1>=R.ids.length?'결과 보기 →':'다음 사건 →'}</span></button>`
   :`${clicky(q)?'':`<div class="ans-grid"><button class="btn-ai" data-act="ans" data-v="1"><span>🤖 AI가 쓴 예시</span><small>키보드 1</small></button><button class="btn-hu" data-act="ans" data-v="0"><span>🧑 사람이 쓴 예시</span><small>키보드 2</small></button></div>`}<button class="btn-hint" data-act="hint">💡 힌트 보기 (${R.hint}/3 · 단계당 −20점)</button>`;
  render(`${top}${card}${foot}<div class="foot-actions"><button data-act="save">💾 저장하고 나가기</button><button data-act="quit">포기</button></div>`);
@@ -341,7 +346,7 @@ function answer(ok,why){
  const b=ok?bonus(R.combo):0,got=ok?Math.max(0,100-20*R.hint)+b:0;
  R.score+=got;R.res={ok,why,got,bonus:b};
  D.seen[q.id]=1;ok?delete D.wrong[q.id]:D.wrong[q.id]=1;keep('aid2.data',D);
- if(U)api('answer',{...U,qid:q.id,ok:!!ok});
+ if(U)api('answer',{qid:q.id,ok:!!ok});
  show();
 }
 function next(){
@@ -349,7 +354,7 @@ function next(){
  R.card=R.mode==='full'&&R.i%10===0?1:0;reset();show();
 }
 function stageCard(){
- const g=grade(R.score*maxScore(30)/maxScore(R.i),30);
+ const g=grade(R.score*maxScore(50)/maxScore(R.i),50);
  render(`<section class="celebrate-card"><div class="celebrate-emoji">🎉</div><h1>${R.i/10}단계 수사 완료!</h1><div class="big-score">${R.score}<small>점</small></div><p class="sub-note">현재 콤보 🔥 ${R.combo} · 중간 칭호 <b>${g}</b></p><button class="btn-hero" data-act="stage"><span>다음 단계로 →</span></button><button class="btn-secondary" data-act="save">💾 저장하고 처음으로</button></section>`);
 }
 function finish(){
@@ -365,24 +370,25 @@ function finish(){
   const bk=R.mode;
   if(R.score>(D.best[bk]||0)){D.best[bk]=R.score;keep('aid2.data',D);}
  }
- if(U&&(R.mode==='full'||R.mode==='quick')){
-  const ps=load('aid2.pend_s',[]).filter(x=>!(x.sid===U.sid&&x.mode===R.mode));
-  ps.push({sid:U.sid,nick:U.nick,mode:R.mode,score:R.score});
+ if(R.mode==='full'||R.mode==='quick'){
+  const all=load('aid2.pend_s',[]),same=x=>x.sid===U.sid&&x.mode===R.mode;
+  const ps=all.filter(x=>!same(x));
+  ps.push({sid:U.sid,mode:R.mode,score:Math.max(R.score,...all.filter(same).map(x=>x.score))});
   keep('aid2.pend_s',ps);
  }
- render(`<section class="celebrate-card"><div class="celebrate-emoji">${em}</div><h1>${g}</h1><div class="big-score">${R.score}<small> / ${maxScore(R.ids.length)}점</small></div><div class="sub-note">${note}</div><p id="msg" role="status" class="sub-note"></p><p id="net" role="status" class="sub-note"></p><button class="btn-hero" data-act="fresh"><span>🔥 바로 다음 판 (새 문제 우선)</span></button><button class="btn-secondary" data-act="rank" data-v="${R.mode==='full'||R.mode==='quick'||R.mode==='daily'?R.mode:'full'}|${U?parseCls(U.sid):'all'}">🏆 우리 반 랭킹 보기</button>${R.mode==='retry'?'':'<button class="btn-secondary" data-act="copy">📋 결과·공유 링크 복사</button>'}<button class="btn-secondary" data-act="home">처음으로</button></section>`);
- if(R.mode==='daily'&&U){
+ render(`<section class="celebrate-card"><div class="celebrate-emoji">${em}</div><h1>${g}</h1><div class="big-score">${R.score}<small> / ${maxScore(R.ids.length)}점</small></div><div class="sub-note">${note}</div><p id="msg" role="status" class="sub-note"></p><p id="net" role="status" class="sub-note"></p><div id="board"></div><button class="btn-hero" data-act="fresh"><span>🔥 바로 다음 판 (새 문제 우선)</span></button><button class="btn-secondary" data-act="rank" data-v="${R.mode==='full'||R.mode==='quick'||R.mode==='daily'?R.mode:'full'}|${U?parseCls(U.sid):'all'}">🏆 우리 반 랭킹 보기</button>${R.mode==='retry'?'':'<button class="btn-secondary" data-act="copy">📋 결과·공유 링크 복사</button>'}<button class="btn-secondary" data-act="home">처음으로</button></section>`);
+ if(R.mode==='daily'){
   const p=load('aid2.pend',[]);
-  if(!p.some(x=>x.sid===U.sid&&x.day===R.date))keep('aid2.pend',[...p,{...U,day:R.date,score:R.score}]);
-  flush();
+  if(!p.some(x=>x.sid===U.sid&&x.day===R.date))keep('aid2.pend',[...p,{sid:U.sid,day:R.date,score:R.score}]);
  }
+ if(R.mode!=='retry')board(R.mode);
 }
 function modal(t,html){$('#dt').textContent=t;$('#db').innerHTML=html;dlg.showModal()}
 function records(){
  const seen=Q.filter(q=>D.seen[q.id]),wrong=Q.filter(q=>D.wrong[q.id]);
  const count=(k,v)=>`${seen.filter(q=>q[k]===v).length}/${Q.filter(q=>q[k]===v).length}`;
  const item=q=>`<li>${esc(q.title||q.body.slice(0,30)||q.id)}: ${q.ai===null?'':q.ai?AI:HU}</li>`;
- modal('탐정 도감',`<p>칭호 ${title()}, 연속 ${streak()}일, 푼 문제 ${seen.length}/160</p>
+ modal('탐정 도감',`<p>칭호 ${title()}, 연속 ${streak()}일, 푼 문제 ${seen.length}/300</p>
  <p>${Object.entries(PACKS).slice(1).map(([k,v])=>`${v} ${count('pack',k)}`).join(', ')}</p>
  <p>${[['text','글'],['talk','대화'],['image','그림'],['new','새 유형']].map(([k,v])=>`${v} ${count('type',k)}`).join(', ')}</p>
  <details><summary>푼 문제 보기</summary><ul>${seen.map(item).join('')}</ul></details>
@@ -394,18 +400,18 @@ document.addEventListener('click',e=>{
  const v=el.dataset.v;
  const acts={
   pack:()=>{pack=v;home()},
-  mode:()=>{if(load('aid2.save',null)&&el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='저장된 판이 지워져요. 한 번 더 누르면 시작';return}start(v)},
-  resume:()=>{const s=load('aid2.save',null);if(s&&s.ids.every(id=>by[id])){R=s;show()}else{keep('aid2.save',null);home()}},
+  mode:()=>{if(mySave()&&el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='저장된 판이 지워져요. 한 번 더 누르면 시작';return}start(v)},
+  resume:()=>{const s=mySave();if(s&&s.ids.every(id=>by[id])){R=s;show()}else{keep('aid2.save',null);home()}},
   ans:()=>{const q=by[R.ids[R.i]];answer(q.ai===(v==='1'))},
   hint:()=>{const q=by[R.ids[R.i]];if(R.hint<3)R.hint++;
-   const base=['누가, 왜 쓴 것인지 상황을 떠올려 보세요.','표시된 부분과 구체적인 경험이 있는지 살펴보세요.','한 가지 단서로 단정하지 말고 여러 단서를 함께 비교하세요.'];
+   const base=q.type==='image'?['같은 것끼리 하나씩 비교해 보세요.','개수와 방향을 살펴보세요.','확대해서 왼쪽 위부터 차례로 확인하세요.']:['누가, 왜 쓴 것인지 상황을 떠올려 보세요.','표시된 부분과 구체적인 경험이 있는지 살펴보세요.','한 가지 단서로 단정하지 말고 여러 단서를 함께 비교하세요.'];
    show();modal('힌트',Array.from({length:R.hint},(_,i)=>`<p>${i+1}. ${esc(q.hints[i]||base[i])}</p>`).join(''))},
   next,stage:()=>{R.card=0;show()},
   save:()=>{save();home()},
   quit:()=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='한 번 더 누르면 포기';return}keep('aid2.save',null);home()},
   home,records,
-  login:()=>loginView(),dologin:()=>doLogin(el),
-  logout:()=>{U=null;keep('aid2.user',null);dlg.close();home()},
+  login:()=>loginView(),dologin:()=>doLogin(el),join:()=>{JOIN=v==='1';gate()},
+  logout:()=>{U=null;keep('aid2.user',null);keep('aid2.save',null);dlg.close();home()},
   rank:()=>{const [t,c]=(v||'full|all').split('|');rankView(t||'full',c||RANK_CLS||'all')},
   retry:()=>{dlg.close();start('retry',{list:shuffle(Q.filter(q=>D.wrong[q.id]),Math.random)})},
   fresh:()=>start(R.mode==='full'?'full':'quick',{pack:R.pack,fresh:true}),
@@ -419,8 +425,11 @@ const API='/api/aidetective';
 let U=load('aid2.user',null);
 async function api(action,body,query=''){
  try{
-  const r=await fetch(`${API}?action=${action}${query}`,{signal:AbortSignal.timeout(6000),...body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}});
-  const j=await r.json();return{ok:r.ok&&j.ok,status:r.status,data:j};
+  const headers={...U?.token&&{Authorization:'Bearer '+U.token},...body&&{'Content-Type':'application/json'}};
+  const r=await fetch(`${API}?action=${action}${query}`,{headers,signal:AbortSignal.timeout(8000),...body&&{method:'POST',body:JSON.stringify(body)}});
+  const j=await r.json();
+  if(r.status===401&&U&&action!=='login'){U=null;keep('aid2.user',null)}
+  return{ok:r.ok&&j.ok,status:r.status,data:j};
  }catch{return{ok:false,status:0,data:{}}}
 }
 let RANK_CLS='all';
@@ -438,39 +447,55 @@ function fmtCls(c){
  return `${g}학년 ${cl}반`;
 }
 async function flush(){
- for(const p of load('aid2.pend',[])){
-  const r=await api('daily',p);
-  if(r.ok||r.status===400||r.status===409)keep('aid2.pend',load('aid2.pend',[]).filter(x=>x.sid!==p.sid||x.day!==p.day));
-  if(p.sid===U?.sid&&p.day===today()){const el=$('#net');if(el)el.textContent=r.ok?`랭킹 점수: ${r.data.score}점 (오늘 처음 제출한 점수 유지)`:r.data.error||'서버에 연결하지 못해 이 기기에만 저장했어요.'}
- }
- for(const p of load('aid2.pend_s',[])){
-  const r=await api('score',p);
-  if(r.ok||r.status===400||r.status===409)keep('aid2.pend_s',load('aid2.pend_s',[]).filter(x=>!(x.sid===p.sid&&x.mode===p.mode)));
-  if(p.sid===U?.sid&&R?.mode===p.mode){const el=$('#net');if(el)el.textContent=r.ok?`최고 기록 반영: ${r.data.score}점 (${fmtCls(parseCls(U.sid))})`:r.data.error||'서버에 연결하지 못해 이 기기에만 저장했어요.'}
+ for(const [key,action] of [['aid2.pend','daily'],['aid2.pend_s','score']])for(const p of load(key,[])){
+  if(!U||p.sid!==U.sid)continue;
+  const r=await api(action,p);
+  if(r.ok||r.status===400)keep(key,load(key,[]).filter(x=>JSON.stringify(x)!==JSON.stringify(p)));
+  const el=$('#net');if(el)el.textContent=r.ok?`✅ 랭킹 등록 완료: ${r.data.score}점 (${fmtCls(r.data.cls)})`:r.data.error||'서버 연결 실패. 점수는 보관했다가 다시 등록해요.';
  }
 }
-function loginView(msg=''){
- modal('학번 로그인 (선택)',U?`<p>${esc(U.sid)} · <b>${fmtCls(parseCls(U.sid))}</b> · ${esc(U.nick)}</p><p role="status">${esc(msg)}</p>${btn('logout','로그아웃')}`
- :`<p>실명과 비밀번호는 입력하지 마세요.<br><small>학번으로 반이 자동 구분돼요! (예: 11005 → 1학년 10반)</small></p><p><label>학번 <input id="sid" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="예: 11005"></label></p><p><label>닉네임 <input id="nick" maxlength="12" autocomplete="off" placeholder="한글·영문·숫자 2~12자"></label></p><p role="alert">${esc(msg)}</p>${btn('dologin','로그인','','go')}`);
+const rankList=(rows,unit)=>`<ol class="rank-list">${rows.map((x,i)=>`<li class="rank-row ${x.me?'me':''}"><div class="rank-left"><span class="rank-pos">${['🥇','🥈','🥉'][i]||i+1}</span><span class="rank-nick">${esc(x.nick)}</span><span class="rank-cls">${esc(fmtCls(x.cls))}</span></div><span class="rank-val">${+x.value}${unit}</span></li>`).join('')}</ol>`;
+async function board(mode){
+ const cls=parseCls(U.sid);
+ await flush();
+ const r=await api('rank',null,`&type=${mode}&cls=${cls}`),el=$('#board');
+ if(!el)return;
+ el.innerHTML=`<h3>🏆 ${fmtCls(cls)} · ${MODES[mode]}</h3>`+(!r.ok?'<p class="rank-note">랭킹을 불러오지 못했어요.</p>':r.data.rows.length?rankList(r.data.rows.slice(0,10),'점'):'<p class="rank-note">아직 기록이 없어요.</p>');
 }
-function redraw(fn){dlg.close();fn()}
+let JOIN=false;
+function gate(msg=''){
+ const tab=(v,t)=>`<button type="button" class="pack-btn ${JOIN===!!v?'active':''}" data-act="join" data-v="${v}">${t}</button>`;
+ const pw=(id,t)=>`<label>${t}<input id="${id}" type="password" maxlength="30" autocomplete="off"></label>`;
+ render(`<section class="hero"><h1>AI 탐정단</h1><div class="hero-hook">이 글, AI가 쓴 걸까 사람이 쓴 걸까?</div><p class="hero-honesty">AI가 쓴 글을 100% 가려낼 수는 없어요.</p></section>
+ <div class="panel gate"><div class="pack-row">${tab(0,'로그인')}${tab(1,'처음 가입')}</div>
+ <label>학번<input id="sid" inputmode="numeric" maxlength="6" placeholder="예: 11005"></label>${pw('pw','비밀번호 (4자 이상)')}
+ ${JOIN?pw('pw2','비밀번호 확인')+'<label>닉네임 (실명 금지)<input id="nick" maxlength="12" placeholder="비우면 자동으로 정해져요"></label><p>다른 사이트에서 쓰는 비밀번호는 넣지 마세요.</p>':''}
+ <p role="alert">${esc(msg)}</p><button class="btn-hero" data-act="dologin"><span>${JOIN?'가입하고 시작':'로그인'}</span></button></div>`);
+}
+function loginView(){
+ modal('내 계정',`<p>${esc(U.sid)} · <b>${fmtCls(parseCls(U.sid))}</b> · ${esc(U.nick)}</p>${btn('logout','로그아웃')}`);
+}
 async function doLogin(el){
- const sid=$('#sid').value.trim(),nick=$('#nick').value.trim();
- if(!/^\d{4,6}$/.test(sid)||!/^[가-힣A-Za-z0-9_ ]{2,12}$/.test(nick))return redraw(()=>loginView('학번은 숫자 4~6자리, 닉네임은 한글·영문·숫자 2~12자로 입력해 주세요.'));
+ const sid=$('#sid').value.trim(),pw=$('#pw').value,nick=$('#nick')?.value.trim()||'';
+ const err=t=>{el.disabled=false;$('[role=alert]').textContent=t};
+ if(!/^\d{4,6}$/.test(sid)||pw.length<4)return err('학번은 숫자 4~6자리, 비밀번호는 4자 이상이에요.');
+ if(JOIN&&pw!==$('#pw2').value)return err('비밀번호 확인이 달라요.');
  el.disabled=true;
- const r=await api('login',{sid,nick});
- if(r.status===400||r.status===409)return redraw(()=>loginView(r.data.error));
- U={sid,nick};RANK_CLS=parseCls(sid);keep('aid2.user',U);home();
- redraw(()=>loginView(r.ok?'':'서버에 연결할 수 없어 로컬 전용으로 동작해요.'));
+ const r=await api('login',{sid,pw,nick,join:JOIN});
+ if(!r.ok)return err(r.data.error||'서버에 연결할 수 없어요. 선생님께 알려 주세요.');
+ U={sid,nick:r.data.nick,token:r.data.token};RANK_CLS=r.data.cls;keep('aid2.user',U);
+ if(PENDING){const c=PENDING;PENDING=null;return fromCode(c)}
+ home();
 }
+let PENDING=null;
 async function rankView(type='full',cls='all'){
  RANK_CLS=cls||'all';
- const names={full:'20분 풀코스',quick:'빠른 수사',daily:'오늘의 사건',week:'주간 풀이',acc:'정답률'};
+ const names={full:'풀코스 50문제',quick:'빠른 수사',daily:'오늘의 사건',week:'주간 풀이',acc:'정답률'};
  const unit={full:'점',quick:'점',daily:'점',week:'문제',acc:'%'}[type]||'점';
  const myCls=U?parseCls(U.sid):null;
  const renderLocal=()=>{
   const b=D.best||{};
-  return `<div class="local-best-box"><h4>📱 이 기기 내 최고 기록</h4><div class="local-best-row"><span>20분 풀코스</span><b>${b.full||0}점</b></div><div class="local-best-row"><span>빠른 수사</span><b>${b.quick||0}점</b></div><div class="local-best-row"><span>오늘의 사건</span><b>${b.daily||0}점</b></div></div>`;
+  return `<div class="local-best-box"><h4>📱 이 기기 내 최고 기록</h4><div class="local-best-row"><span>풀코스 50문제</span><b>${b.full||0}점</b></div><div class="local-best-row"><span>빠른 수사</span><b>${b.quick||0}점</b></div><div class="local-best-row"><span>오늘의 사건</span><b>${b.daily||0}점</b></div></div>`;
  };
  const drawUI=(classes,bodyHtml)=>{
   const clsList=['all',...new Set([...(myCls?[myCls]:[]),...(classes||[])])];
@@ -484,10 +509,7 @@ async function rankView(type='full',cls='all'){
  const r=await api('rank',null,`&type=${encodeURIComponent(type)}&cls=${encodeURIComponent(RANK_CLS)}`);
  if(!r.ok)return drawUI([myCls].filter(Boolean),'<p class="rank-note">랭킹 서버에 연결되지 않아 이 기기 기록만 보여드려요. 홈페이지 배포 후 반별·모드별 실시간 랭킹이 연동됩니다.</p>'+renderLocal());
  const rows=r.data.rows||[];
- const medal=i=>i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`;
- const listHtml=rows.length
-  ?`<ol class="rank-list">${rows.map((x,i)=>`<li class="rank-row ${U&&x.sid===U.sid?'me':''}"><div class="rank-left"><span class="rank-pos">${medal(i)}</span><span class="rank-nick">${esc(x.nick)}</span><span class="rank-cls">${esc(fmtCls(x.cls))}</span></div><span class="rank-val">${+x.value}${unit}</span></li>`).join('')}</ol>`
-  :`<p class="rank-note">아직 <b>${fmtCls(RANK_CLS)} · ${names[type]}</b> 기록이 없어요. 첫 1등을 노려 보세요!</p>`;
+ const listHtml=rows.length?rankList(rows,unit):`<p class="rank-note">아직 <b>${fmtCls(RANK_CLS)} · ${names[type]}</b> 기록이 없어요. 첫 1등을 노려 보세요!</p>`;
  const accNote=type==='acc'?'<p class="rank-note">이번 주 10문제 이상 푼 학생만 표시돼요.</p>':'';
  drawUI(r.data.classes||[],accNote+listHtml+renderLocal());
 }
@@ -499,7 +521,7 @@ async function init(){
   if(!Q.length)throw Error('empty');
   Q.forEach((q,i)=>{q.i=i;by[q.id]=q});
   const set=new URLSearchParams(location.search).get('set');
-  if(set){history.replaceState(null,'',location.pathname);if(!load('aid2.save',null))return fromCode(set);home();app.insertAdjacentHTML('afterbegin',`<p>진행 중인 판이 있어요. 공유 세트를 열면 저장이 지워집니다.</p>${btn('shared','공유 세트 열기',set)}`);app.querySelector('[data-act=shared]').onclick=()=>fromCode(set);return}
+  if(set){history.replaceState(null,'',location.pathname);if(!U?.token){PENDING=set;return gate()}if(!mySave())return fromCode(set);home();app.insertAdjacentHTML('afterbegin',`<p>진행 중인 판이 있어요. 공유 세트를 열면 저장이 지워집니다.</p>${btn('shared','공유 세트 열기',set)}`);app.querySelector('[data-act=shared]').onclick=()=>fromCode(set);return}
   home();
  }catch{render('<h1>사건 파일을 열지 못했어요</h1><p>questions.json 위치를 확인하고 웹 서버에서 열어 주세요.</p><button class="big go" onclick="location.reload()">다시 시도</button>')}
 }
