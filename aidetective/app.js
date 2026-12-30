@@ -22,7 +22,7 @@ function norm(q,i){
  }
  const raw=q.hotspots||q.points||[];
  const spots=Array.isArray(raw)?raw:[];
- const t=image?'image':(lines||/dial|chat|대화/.test(type))?'talk':/headline|review|caption/.test(sub)?'new':'text';
+ const t=q.items?'order':q.choices?'choice':image?'image':(lines||/dial|chat|대화/.test(type))?'talk':/headline|review|caption/.test(sub)?'new':'text';
  let body=q.prompt||q.text||q.body||q.content||'';
  const talk=Array.isArray(lines)?lines:Array.isArray(body)?body:null;
  if(talk)body=talk.map(m=>typeof m==='string'?m:`${m.speaker||m.name||m.role||''}: ${m.text||m.content||m.message||''}`).join('\n');
@@ -31,29 +31,47 @@ function norm(q,i){
   hard:+d>=3||/hard|어려|상/i.test(d),
   clues:[].concat(q.clues||[]).map(c=>typeof c==='string'?c:c.text||c.phrase||c.clue||'').filter(Boolean),
   hints:[].concat(q.hints||[]).map(h=>typeof h==='string'?h:h.text||''),
-  note:q.explain||q.explanation||'',practice:!!q.practice,caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
+  note:q.explain||q.explanation||'',practice:!!q.practice,form:q.form,diff:q.diff,choices:q.choices,pick:q.pick,items:q.items,caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
 }
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);
  return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
+const FORMS={origin:'AI·사람 그림 구분',photo:'사진 판별',diff:'틀린 그림 찾기',draw:'그림 속 틀린 부분',figure:'그림자·손가락 찾기',text:'글 판별',talk:'대화 판별',news:'뉴스·후기 판별',voice:'음성 대본 판별',order:'순서 맞추기',wrong:'틀린 문장 찾기',truth:'진짜·가짜 구분'};
+function form(q){
+ if(q.form)return/shadow|hand|flower|mirror/.test(q.form)?'figure':/clock|calendar|ruler|dice|rainbow|cards/.test(q.form)?'draw':q.form;
+ return q.type==='image'?'photo':q.type==='new'?'news':q.type;
+}
+// 무작위로 섞되, 같은 종류는 연달아 나오지 않고 그림·글 문제는 3개 이상 이어지지 않게 합니다.
+const isPic=q=>q.type==='image';
+function mix(list,r=Math.random){
+ for(let t=0;t<300;t++){
+  const rest=shuffle(list,r),out=[];
+  while(rest.length){
+   const a=out.at(-1),b=out.at(-2),count={};
+   for(const q of rest)count[form(q)]=(count[form(q)]||0)+1;
+   let ok=rest.filter(q=>(!a||form(q)!==form(a))&&!(b&&isPic(a)===isPic(b)&&isPic(q)===isPic(a)));
+   const must=ok.filter(q=>count[form(q)]*2>rest.length);if(must.length)ok=must;
+   if(!ok.length)break;
+   const q=ok[Math.floor(r()*ok.length)];out.push(q);rest.splice(rest.indexOf(q),1);
+  }
+  if(out.length===list.length)return out;
+ }
+ return shuffle(list,r);
+}
 function pick(mode,pk,seed,fresh){
  const r=rng(seed);let pool=shuffle(Q,r);
  const rank=q=>(fresh&&D.seen[q.id]?2:0)+(pk!=='all'&&q.pack!==pk?1:0);
  pool.sort((a,b)=>rank(a)-rank(b));
- const used=new Set();
- const take=(n,f,back=f)=>{const out=[];for(const test of[f,back])for(const q of pool)if(out.length<n&&!used.has(q.id)&&test(q)){used.add(q.id);out.push(q)}return out};
- if(mode!=='full')return shuffle(take(mode==='daily'?5:10,()=>true),r);
- const is=t=>q=>q.type===t,text=is('text'),talk=is('talk');
- const hard=take(6,q=>text(q)&&q.hard,text),img=take(8,q=>q.type==='image'&&!q.practice,is('image')),fig=take(4,q=>q.practice,is('image'));
- const s1=[...take(8,q=>text(q)&&!q.hard,text),...take(2,talk)];
- const s2=[...take(6,is('new')),...take(2,text),...take(2,talk)];
- const s3=[...take(8,text),...take(2,talk)];
- const s4=[...hard,...take(2,is('new'),text),...fig.slice(0,2)];
- const s5=[...img,...fig.slice(2)];
- return[s1,s2,s3,s4,s5].flatMap(s=>shuffle(s,r));
+ const g={};for(const q of pool)(g[form(q)]??=[]).push(q);
+ const take=(k,n)=>(g[k]||[]).splice(0,n);
+ const o=Math.min(4,(g.origin||[]).length);
+ if(mode==='full')return mix(Object.entries({origin:o,photo:9-Math.ceil(o/2),diff:6,draw:5,figure:4,text:9-Math.floor(o/2),talk:4,news:5,voice:3,order:3,wrong:1,truth:1}).flatMap(([k,n])=>take(k,n)),r);
+ const n=mode==='daily'?5:10;
+ const keys=['photo',...shuffle(['diff','text',...shuffle(['origin','draw','figure','talk','news','voice','order','wrong','truth'],r)],r)];
+ return mix(keys.flatMap(k=>take(k,1)).slice(0,n),r);
 }
-const limit=(q,i)=>R.mode==='full'?(i<10?30:i<20?50:q.type==='image'?60:q.hard?55:45):q.type==='image'?60:q.type==='new'?50:30;
+const limit=q=>q.type==='image'||q.type==='order'?60:q.type==='new'||q.type==='choice'||q.hard?50:35;
 const today=(off=0)=>new Date(Date.now()+off*864e5).toLocaleDateString('sv-SE');
 const streak=()=>D.streak.last>=today(-1)?D.streak.n:0;
 const maxScore=n=>[...Array(n)].reduce((s,_,i)=>s+100+bonus(i+1),0);
@@ -81,7 +99,7 @@ function fromCode(c){
  if((p[0]==='full'||p[0]==='quick')&&PACKS[p[1]])return start(p[0],{pack:p[1],seed:c});
  home();
 }
-function reset(){const q=by[R.ids[R.i]];R.left=limit(q,R.i);R.hint=0;R.res=null;R.phase='q'}
+function reset(){const q=by[R.ids[R.i]];R.seq=[];R.left=limit(q);R.hint=0;R.res=null;R.phase='q'}
 const save=()=>{if(R)keep('aid2.save',R)};
 const mySave=()=>{const s=load('aid2.save',null);return s&&s.sid===U?.sid?s:null};
 function stop(){clearInterval(timer)}
@@ -93,7 +111,7 @@ function render(html){app.innerHTML=html;app.focus();window.scrollTo(0,0)}
 const btn=(act,label,v='',cls='')=>`<button class="${cls}" data-act="${act}" data-v="${esc(v)}">${label}</button>`;
 
 function home(){
- stop();R=null;if(!U?.token)return gate();const s=mySave(),n=Object.keys(D.seen).filter(id=>by[id]).length,pct=Math.round(n/300*100);
+ stop();R=null;if(!U?.token)return gate();const s=mySave(),n=Object.keys(D.seen).filter(id=>by[id]).length,pct=Math.round(n/Q.length*100);
  const pi={all:'🗂',school:'🏫',science:'🔬',daily:'🌆',food:'🍜'};
  const done=today() in D.daily;
  render(`<section class="hero">
@@ -114,7 +132,7 @@ function home(){
  </div>
  <div class="panel">
   <div class="stat-grid">
-   <div class="stat-box"><div class="stat-val amber">${n}<small style="font-size:.75em;color:#94a3b8">/300</small></div><div class="stat-lbl">푼 문제</div></div>
+   <div class="stat-box"><div class="stat-val amber">${n}<small style="font-size:.75em;color:#94a3b8">/${Q.length}</small></div><div class="stat-lbl">푼 문제</div></div>
    <div class="stat-box"><div class="stat-val">${title()}</div><div class="stat-lbl">현재 칭호</div></div>
    <div class="stat-box"><div class="stat-val mint">${streak()}일</div><div class="stat-lbl">연속 도전</div></div>
   </div>
@@ -146,20 +164,40 @@ function show(){
   <div class="hud-left"><span class="hud-mode">${stg}${MODES[R.mode]}</span><span class="hud-qnum">사건 ${R.i+1} / ${R.ids.length}</span></div>
   <div class="hud-stats"><span class="hud-pill">${R.score}점</span>${R.combo>=2?`<span class="hud-pill combo">🔥${R.combo}</span>`:''}${res?'':`<span class="hud-timer" id="time" role="timer" aria-live="off">${Math.ceil(R.left)}</span>`}</div>
  </header><div class="step-bar"><div class="step-fill" style="width:${pct}%"></div></div>`;
- const head=`<div class="case-head"><div class="case-tags"><span class="badge badge-pack">${PACKS[q.pack]||''}</span><span class="badge badge-type">${tmap[q.type]||'사건'}</span>${q.hard?'<span class="badge badge-diff-hard">어려움</span>':''}</div><span style="font-size:.78rem;color:#64748b;font-weight:700">#${R.i+1}</span></div>`;
+ const head=`<div class="case-head"><div class="case-tags"><span class="badge badge-pack">${PACKS[q.pack]||''}</span><span class="badge badge-type">${FORMS[form(q)]||tmap[q.type]}</span>${q.hard?'<span class="badge badge-diff-hard">어려움</span>':''}</div><span style="font-size:.78rem;color:#64748b;font-weight:700">#${R.i+1}</span></div>`;
  const titleEl=q.title?`<h2 class="case-title">${esc(q.title)}</h2>`:'';
- const media=q.type==='image'?`<div class="pic-wrap"><div class="zoom-bar" aria-label="그림 확대 조절"><span class="zoom-hint">🤏 두 손가락·더블탭 확대</span><div class="zoom-controls"><button type="button" class="zoom-btn" id="zOut" aria-label="축소">－</button><span class="zoom-lbl" id="zLbl">100%</span><button type="button" class="zoom-btn" id="zIn" aria-label="확대">＋</button><button type="button" class="zoom-btn" id="zToggle">↺</button></div></div><div class="pic-viewport" id="picVP"><div class="pic" id="pic" ${res||!clicky(q)?'':'tabindex="0" role="button" aria-label="그림에서 AI 단서 지점 고르기. 방향키로 이동, 엔터로 선택"'}><img id="img" src="${esc(q.image)}" alt="판별할 그림" draggable="false"></div><div class="zoom-badge" id="zBadge">100%</div></div>${clicky(q)&&!res?'<p class="pic-ask">🔍 자유롭게 확대·이동해 살펴본 뒤, 어색한 곳을 콕 눌러 주세요!</p>':''}</div>`:'';
+ const media=q.type==='image'?`<div class="pic-wrap"><div class="zoom-bar" aria-label="그림 확대 조절"><span class="zoom-hint">🤏 두 손가락·더블탭 확대</span><div class="zoom-controls"><button type="button" class="zoom-btn" id="zOut" aria-label="축소">－</button><span class="zoom-lbl" id="zLbl">100%</span><button type="button" class="zoom-btn" id="zIn" aria-label="확대">＋</button><button type="button" class="zoom-btn" id="zToggle">↺</button></div></div><div class="pic-viewport" id="picVP"><div class="pic" id="pic" ${res||!clicky(q)?'':'tabindex="0" role="button" aria-label="그림에서 AI 단서 지점 고르기. 방향키로 이동, 엔터로 선택"'}><img id="img" src="${q.diff?'':esc(q.image)}" alt="판별할 그림" draggable="false"></div><div class="zoom-badge" id="zBadge">100%</div></div>${clicky(q)&&!res?'<p class="pic-ask">🔍 자유롭게 확대·이동해 살펴본 뒤, 어색한 곳을 콕 눌러 주세요!</p>':''}</div>`:'';
  const body=q.body?`<div class="case-body ${q.type==='talk'?'talk-box':''}">${marked(q,res||R.hint>=2)}</div>`:'';
  const card=`<article class="case-card">${head}${titleEl}${media}${body}</article>`;
  const clueChips=res&&q.clues.length?`<div class="clue-row">${q.clues.map(c=>`<span class="clue-chip">#${esc(c)}</span>`).join('')}</div>`:'';
  const foot=res?`<section class="result-box" role="status">
   <div class="result-head ${res.ok?'ok':'bad'}"><h2>${res.ok?'🎯 추리 성공!':res.why||'😅 아쉬워요!'}</h2><span class="result-pts">+${res.got}점${res.bonus?` (콤보 +${res.bonus})`:''}</span></div>
-  <div class="result-body"><span class="ans-pill ${q.ai?'ai':'hu'}">${q.practice?'🧩 연습용 도형 (AI가 만든 그림 아님)':q.ai===null?'':q.ai?'🤖 '+AI:'🧑 '+HU}</span>${clueChips}<p class="explain-txt">${esc(q.note)}</p></div>
+  <div class="result-body"><span class="ans-pill ${q.ai?'ai':'hu'}">${q.diff?'🧩 사진 일부를 고쳐 만든 문제':q.choices?'✅ 정답: '+esc(q.choices[q.pick]):q.items?'✅ '+q.items.map(esc).join(' → '):q.practice?'🧩 연습용 그림 (AI가 만든 그림 아님)':q.form==='origin'?(q.ai?'🤖 AI가 그린 그림':'🧑 사람이 그린 그림'):q.ai===null?'':q.ai?'🤖 '+AI:'🧑 '+HU}</span>${clueChips}<p class="explain-txt">${esc(q.note)}</p></div>
  </section><button class="btn-hero" data-act="next"><span>${R.i+1>=R.ids.length?'결과 보기 →':'다음 사건 →'}</span></button>`
-  :`${clicky(q)?'':`<div class="ans-grid"><button class="btn-ai" data-act="ans" data-v="1"><span>🤖 AI가 쓴 예시</span><small>키보드 1</small></button><button class="btn-hu" data-act="ans" data-v="0"><span>🧑 사람이 쓴 예시</span><small>키보드 2</small></button></div>`}<button class="btn-hint" data-act="hint">💡 힌트 보기 (${R.hint}/3 · 단계당 −20점)</button>`;
+  :`${clicky(q)?'':q.choices?choiceUI(q):q.items?orderUI(q):`<div class="ans-grid"><button class="btn-ai" data-act="ans" data-v="1"><span>🤖 ${q.form==='origin'?'AI가 그린 그림':AI}</span><small>키보드 1</small></button><button class="btn-hu" data-act="ans" data-v="0"><span>🧑 ${q.form==='origin'?'사람이 그린 그림':HU}</span><small>키보드 2</small></button></div>`}<button class="btn-hint" data-act="hint">💡 힌트 보기 (${R.hint}/3 · 단계당 −20점)</button>`;
  render(`${top}${card}${foot}<div class="foot-actions"><button data-act="save">💾 저장하고 나가기</button><button data-act="quit">포기</button></div>`);
- if(q.type==='image')setupPic(q,res);
+ if(q.diff)compose(q).then(url=>{const el=$('#img');if(!el||by[R?.ids[R.i]]!==q)return;el.onload=()=>{el.onload=null;setupPic(q,res)};el.src=url});
+ else if(q.type==='image')setupPic(q,res);
  if(!res)tick();
+}
+const choiceUI=q=>`<div class="opt-list">${q.choices.map((c,i)=>btn('choose',esc(c),i,'opt')).join('')}</div>`;
+const orderUI=q=>{
+ const picked=R.seq||[];
+ return`<p class="opt-help">순서대로 눌러 주세요. 누른 것을 다시 누르면 취소돼요.</p><div class="opt-list">${shuffle(q.items.map((_,i)=>i),rng(q.id)).map(i=>btn('seq',(picked.includes(i)?`<b>${picked.indexOf(i)+1}</b> `:'')+esc(q.items[i]),i,'opt')).join('')}</div>`;
+};
+const load1=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function compose(q){
+ const im=await load1(q.image),W=576,H=432,d=q.diff,c=document.createElement('canvas');
+ c.width=W*2.02;c.height=H;const g=c.getContext('2d'),x2=c.width-W;
+ g.drawImage(im,0,0,W,H);g.drawImage(im,x2,0,W,H);
+ const base=document.createElement('canvas');base.width=W;base.height=H;const b=base.getContext('2d');b.drawImage(im,0,0,W,H);
+ const r=Math.floor(d.r*W),x=Math.floor(d.x*W),y=Math.floor(d.y*H),n=2*r;
+ const p=document.createElement('canvas');p.width=p.height=n;const t=p.getContext('2d');
+ if(d.op==='flip'){t.translate(n,0);t.scale(-1,1)}
+ t.drawImage(base,x-r+(d.op==='copy'?Math.trunc(d.dx*W):0),y-r,n,n,0,0,n,n);
+ if(d.op==='swap'){const m=t.getImageData(0,0,n,n),a=m.data;for(let i=0;i<a.length;i+=4){const[R0,G,B]=[a[i],a[i+1],a[i+2]];a[i]=B;a[i+1]=R0;a[i+2]=G}t.putImageData(m,0,0)}
+ g.save();g.beginPath();g.arc(x2+x,y,r,0,7);g.clip();g.drawImage(p,x2+x-r,y-r);g.restore();
+ return c.toDataURL('image/jpeg',.9);
 }
 function setupPic(q,res){
  const vp=$('#picVP'),pic=$('#pic'),img=$('#img');
@@ -388,9 +426,9 @@ function records(){
  const seen=Q.filter(q=>D.seen[q.id]),wrong=Q.filter(q=>D.wrong[q.id]);
  const count=(k,v)=>`${seen.filter(q=>q[k]===v).length}/${Q.filter(q=>q[k]===v).length}`;
  const item=q=>`<li>${esc(q.title||q.body.slice(0,30)||q.id)}: ${q.ai===null?'':q.ai?AI:HU}</li>`;
- modal('탐정 도감',`<p>칭호 ${title()}, 연속 ${streak()}일, 푼 문제 ${seen.length}/300</p>
+ modal('탐정 도감',`<p>칭호 ${title()}, 연속 ${streak()}일, 푼 문제 ${seen.length}/${Q.length}</p>
  <p>${Object.entries(PACKS).slice(1).map(([k,v])=>`${v} ${count('pack',k)}`).join(', ')}</p>
- <p>${[['text','글'],['talk','대화'],['image','그림'],['new','새 유형']].map(([k,v])=>`${v} ${count('type',k)}`).join(', ')}</p>
+ <p>${Object.entries(FORMS).map(([k,v])=>`${v} ${seen.filter(q=>form(q)===k).length}/${Q.filter(q=>form(q)===k).length}`).join(', ')}</p>
  <details><summary>푼 문제 보기</summary><ul>${seen.map(item).join('')}</ul></details>
  <h3>오답 수첩 (${wrong.length})</h3><ul>${wrong.map(item).join('')||'<li>아직 오답이 없어요.</li>'}</ul>${wrong.length?btn('retry','다시 풀기','','go'):''}`);
 }
@@ -403,8 +441,11 @@ document.addEventListener('click',e=>{
   mode:()=>{if(mySave()&&el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='저장된 판이 지워져요. 한 번 더 누르면 시작';return}start(v)},
   resume:()=>{const s=mySave();if(s&&s.ids.every(id=>by[id])){R=s;show()}else{keep('aid2.save',null);home()}},
   ans:()=>{const q=by[R.ids[R.i]];answer(q.ai===(v==='1'))},
+  choose:()=>answer(by[R.ids[R.i]].pick===+v),
+  seq:()=>{const q=by[R.ids[R.i]],i=+v,a=R.seq||[];R.seq=a.includes(i)?a.filter(x=>x!==i):[...a,i];
+   if(R.seq.length===q.items.length)answer(R.seq.every((x,k)=>x===k));else show()},
   hint:()=>{const q=by[R.ids[R.i]];if(R.hint<3)R.hint++;
-   const base=q.type==='image'?['같은 것끼리 하나씩 비교해 보세요.','개수와 방향을 살펴보세요.','확대해서 왼쪽 위부터 차례로 확인하세요.']:['누가, 왜 쓴 것인지 상황을 떠올려 보세요.','표시된 부분과 구체적인 경험이 있는지 살펴보세요.','한 가지 단서로 단정하지 말고 여러 단서를 함께 비교하세요.'];
+   const base=q.choices||q.items?['문제를 한 번 더 천천히 읽어 보세요.','확실히 아는 것부터 골라 보세요.','남은 것끼리 비교해 보세요.']:q.type==='image'?['같은 것끼리 하나씩 비교해 보세요.','개수와 방향을 살펴보세요.','확대해서 왼쪽 위부터 차례로 확인하세요.']:['누가, 왜 쓴 것인지 상황을 떠올려 보세요.','표시된 부분과 구체적인 경험이 있는지 살펴보세요.','한 가지 단서로 단정하지 말고 여러 단서를 함께 비교하세요.'];
    show();modal('힌트',Array.from({length:R.hint},(_,i)=>`<p>${i+1}. ${esc(q.hints[i]||base[i])}</p>`).join(''))},
   next,stage:()=>{R.card=0;show()},
   save:()=>{save();home()},
@@ -413,7 +454,7 @@ document.addEventListener('click',e=>{
   login:()=>loginView(),dologin:()=>doLogin(el),join:()=>{JOIN=v==='1';gate()},
   logout:()=>{U=null;keep('aid2.user',null);keep('aid2.save',null);dlg.close();home()},
   rank:()=>{const [t,c]=(v||'full|all').split('|');rankView(t||'full',c||RANK_CLS||'all')},
-  retry:()=>{dlg.close();start('retry',{list:shuffle(Q.filter(q=>D.wrong[q.id]),Math.random)})},
+  retry:()=>{dlg.close();start('retry',{list:mix(Q.filter(q=>D.wrong[q.id]))})},
   fresh:()=>start(R.mode==='full'?'full':'quick',{pack:R.pack,fresh:true}),
   copy:async()=>{const u=location.origin+location.pathname+'?set='+encodeURIComponent(R.code),t=`AI 탐정단 ${R.score}/${maxScore(R.ids.length)}점, ${grade(R.score)}\n${u}`;
    try{await navigator.clipboard.writeText(t);$('#msg').textContent='복사했어요!'}catch{$('#msg').innerHTML=`직접 복사해 주세요.<br>${esc(t)}`}},
@@ -513,11 +554,17 @@ async function rankView(type='full',cls='all'){
  const accNote=type==='acc'?'<p class="rank-note">이번 주 10문제 이상 푼 학생만 표시돼요.</p>':'';
  drawUI(r.data.classes||[],accNote+listHtml+renderLocal());
 }
+async function drawings(){
+ const find=async name=>{for(const e of['png','jpg','webp'])try{await load1(`img/bami/${name}.${e}`);return`img/bami/${name}.${e}`}catch{}};
+ const side=who=>Promise.all(Array.from({length:10},(_,i)=>find(`${who}-${String(i+1).padStart(2,'0')}`))).then(a=>a.filter(Boolean));
+ const[hu,ai]=await Promise.all([side('human'),side('ai')]),n=Math.min(hu.length,ai.length);
+ return[['human',hu],['ai',ai]].flatMap(([who,a])=>a.slice(0,n).map((image,i)=>({id:`bami-${who}-${i+1}`,type:'image',form:'origin',pack:['school','science','daily','food'][i%4],image,answer:who,title:'이 그림은 AI가 그렸을까, 사람이 그렸을까?',explanation:(who==='ai'?'AI 그림 도구로 만든 그림이에요.':'사람이 직접 그린 그림이에요.')+' 겉모습만으로 100% 가려낼 수는 없어요.'})));
+}
 async function init(){
  try{
   const res=await fetch('questions.json');if(!res.ok)throw Error(res.status);
   const j=await res.json();
-  Q=(Array.isArray(j)?j:j.questions||j.items).map(norm).filter(q=>q.ai!==null||(q.image&&q.spots.length));
+  Q=[...(Array.isArray(j)?j:j.questions||j.items),...await drawings()].map(norm).filter(q=>q.ai!==null||q.choices||q.items||(q.image&&q.spots.length));
   if(!Q.length)throw Error('empty');
   Q.forEach((q,i)=>{q.i=i;by[q.id]=q});
   const set=new URLSearchParams(location.search).get('set');
