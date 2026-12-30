@@ -31,15 +31,15 @@ function norm(q,i){
   hard:+d>=3||/hard|어려|상/i.test(d),
   clues:[].concat(q.clues||[]).map(c=>typeof c==='string'?c:c.text||c.phrase||c.clue||'').filter(Boolean),
   hints:[].concat(q.hints||[]).map(h=>typeof h==='string'?h:h.text||''),
-  note:q.explain||q.explanation||'',practice:!!q.practice,form:q.form,diff:q.diff,choices:q.choices,pick:q.pick,items:q.items,caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
+  note:q.explain||q.explanation||'',easy:d==1||/easy|쉬움/i.test(d),practice:!!q.practice,form:q.form,style:!!q.style,diff:q.diff,choices:q.choices,pick:q.pick,items:q.items,caption:q.label&&!/AI|human|사람/i.test(q.label)?q.label:''};
 }
 function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);
  return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-const FORMS={origin:'AI·사람 그림 구분',photo:'사진 판별',diff:'틀린 그림 찾기',draw:'그림 속 틀린 부분',figure:'그림자·손가락 찾기',text:'글 판별',talk:'대화 판별',news:'뉴스·후기 판별',voice:'음성 대본 판별',order:'순서 맞추기',wrong:'틀린 문장 찾기',truth:'진짜·가짜 구분'};
+const FORMS={trap:'말투 함정',origin:'AI·사람 그림 구분',photo:'사진 판별',diff:'틀린 그림 찾기',draw:'그림 속 틀린 부분',figure:'그림자·손가락 찾기',text:'글 판별',talk:'대화 판별',news:'뉴스·후기 판별',voice:'음성 대본 판별',order:'순서 맞추기',wrong:'틀린 문장 찾기',truth:'진짜·가짜 구분'};
 function form(q){
- if(q.form)return/shadow|hand|flower|mirror/.test(q.form)?'figure':/clock|calendar|ruler|dice|rainbow|cards/.test(q.form)?'draw':q.form;
+ if(q.form)return/shadow|hand|flower|mirror|symmetry/.test(q.form)?'figure':/clock|calendar|ruler|dice|rainbow|cards|letters/.test(q.form)?'draw':q.form;
  return q.type==='image'?'photo':q.type==='new'?'news':q.type;
 }
 // 무작위로 섞되, 같은 종류는 연달아 나오지 않고 그림·글 문제는 3개 이상 이어지지 않게 합니다.
@@ -63,15 +63,16 @@ function pick(mode,pk,seed,fresh){
  const r=rng(seed);let pool=shuffle(Q,r);
  const rank=q=>(fresh&&D.seen[q.id]?2:0)+(pk!=='all'&&q.pack!==pk?1:0);
  pool.sort((a,b)=>rank(a)-rank(b));
+ if(mode!=='retry')pool=pool.filter(q=>!q.easy);
  const g={};for(const q of pool)(g[form(q)]??=[]).push(q);
  const take=(k,n)=>(g[k]||[]).splice(0,n);
  const o=Math.min(4,(g.origin||[]).length);
- if(mode==='full')return mix(Object.entries({origin:o,photo:9-Math.ceil(o/2),diff:6,draw:5,figure:4,text:9-Math.floor(o/2),talk:4,news:5,voice:3,order:3,wrong:1,truth:1}).flatMap(([k,n])=>take(k,n)),r);
+ if(mode==='full')return mix(Object.entries({origin:o,photo:9-Math.ceil(o/2),diff:6,trap:10,draw:4,figure:3,text:4-Math.floor(o/2),talk:3,news:4,voice:3,order:2,wrong:1,truth:1}).flatMap(([k,n])=>take(k,n)),r);
  const n=mode==='daily'?5:10;
- const keys=['photo',...shuffle(['diff','text',...shuffle(['origin','draw','figure','talk','news','voice','order','wrong','truth'],r)],r)];
+ const keys=['photo','trap',...shuffle(['diff','text',...shuffle(['origin','draw','figure','talk','news','voice','order','wrong','truth'],r)],r)];
  return mix(keys.flatMap(k=>take(k,1)).slice(0,n),r);
 }
-const limit=q=>q.type==='image'||q.type==='order'?60:q.type==='new'||q.type==='choice'||q.hard?50:35;
+const limit=q=>q.type==='image'?35:q.type==='order'?30:q.type==='choice'?25:20;
 const today=(off=0)=>new Date(Date.now()+off*864e5).toLocaleDateString('sv-SE');
 const streak=()=>D.streak.last>=today(-1)?D.streak.n:0;
 const maxScore=n=>[...Array(n)].reduce((s,_,i)=>s+100+bonus(i+1),0);
@@ -172,9 +173,9 @@ function show(){
  const clueChips=res&&q.clues.length?`<div class="clue-row">${q.clues.map(c=>`<span class="clue-chip">#${esc(c)}</span>`).join('')}</div>`:'';
  const foot=res?`<section class="result-box" role="status">
   <div class="result-head ${res.ok?'ok':'bad'}"><h2>${res.ok?'🎯 추리 성공!':res.why||'😅 아쉬워요!'}</h2><span class="result-pts">+${res.got}점${res.bonus?` (콤보 +${res.bonus})`:''}</span></div>
-  <div class="result-body"><span class="ans-pill ${q.ai?'ai':'hu'}">${q.diff?'🧩 사진 일부를 고쳐 만든 문제':q.choices?'✅ 정답: '+esc(q.choices[q.pick]):q.items?'✅ '+q.items.map(esc).join(' → '):q.practice?'🧩 연습용 그림 (AI가 만든 그림 아님)':q.form==='origin'?(q.ai?'🤖 AI가 그린 그림':'🧑 사람이 그린 그림'):q.ai===null?'':q.ai?'🤖 '+AI:'🧑 '+HU}</span>${clueChips}<p class="explain-txt">${esc(q.note)}</p></div>
+  <div class="result-body"><span class="ans-pill ${q.ai?'ai':'hu'}">${q.diff?'🧩 사진 일부를 고쳐 만든 문제':q.choices?'✅ 정답: '+esc(q.choices[q.pick]):q.items?'✅ '+q.items.map(esc).join(' → '):q.practice?'🧩 연습용 그림 (AI가 만든 그림 아님)':q.form==='trap'?(q.ai?'🤖 AI가 사람인 척한 글':'🧑 설정상 사람이 쓴 글'):q.style?(q.ai?'🤖 AI 느낌 (AI가 만든 이미지)':'🧑 사람 느낌 (AI가 흉내 낸 이미지)'):q.form==='origin'?(q.ai?'🤖 AI가 그린 그림':'🧑 사람이 그린 그림'):q.ai===null?'':q.ai?'🤖 '+AI:'🧑 '+HU}</span>${clueChips}<p class="explain-txt">${esc(q.note)}</p></div>
  </section><button class="btn-hero" data-act="next"><span>${R.i+1>=R.ids.length?'결과 보기 →':'다음 사건 →'}</span></button>`
-  :`${clicky(q)?'':q.choices?choiceUI(q):q.items?orderUI(q):`<div class="ans-grid"><button class="btn-ai" data-act="ans" data-v="1"><span>🤖 ${q.form==='origin'?'AI가 그린 그림':AI}</span><small>키보드 1</small></button><button class="btn-hu" data-act="ans" data-v="0"><span>🧑 ${q.form==='origin'?'사람이 그린 그림':HU}</span><small>키보드 2</small></button></div>`}<button class="btn-hint" data-act="hint">💡 힌트 보기 (${R.hint}/3 · 단계당 −20점)</button>`;
+  :`${clicky(q)?'':q.choices?choiceUI(q):q.items?orderUI(q):`<div class="ans-grid"><button class="btn-ai" data-act="ans" data-v="1"><span>🤖 ${q.style?'AI 느낌':q.form==='origin'?'AI가 그린 그림':AI}</span><small>키보드 1</small></button><button class="btn-hu" data-act="ans" data-v="0"><span>🧑 ${q.style?'사람 느낌':q.form==='origin'?'사람이 그린 그림':HU}</span><small>키보드 2</small></button></div>`}<button class="btn-hint" data-act="hint">💡 힌트 보기 (${R.hint}/3 · 단계당 −20점)</button>`;
  render(`${top}${card}${foot}<div class="foot-actions"><button data-act="save">💾 저장하고 나가기</button><button data-act="quit">포기</button></div>`);
  if(q.diff)compose(q).then(url=>{const el=$('#img');if(!el||by[R?.ids[R.i]]!==q)return;el.onload=()=>{el.onload=null;setupPic(q,res)};el.src=url});
  else if(q.type==='image')setupPic(q,res);
