@@ -35,7 +35,7 @@
       "play": "tech22/",
       "img": "tech22/img/title_art.webp",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "hash": "d81428d4ac13987d63b3c1fca2b3518b6b106fa7f9532164b6ecff6e926ca9cd"
       }
     },
