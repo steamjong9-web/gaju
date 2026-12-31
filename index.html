@@ -834,7 +834,6 @@ function render(){
   $('#admFab').hidden = !ad || !$('#adm').hidden;
   if (!ad) $('#adm').hidden = true;
   $('#progFab').hidden = !ad || !$('#adm').hidden;
-  $('#pwrBtn').hidden = !ad;
   if (!ad){ $('#admBody').replaceChildren(); $('#linkPop').hidden = true; }
   renderNotice();
   $('#admLink').textContent = ad ? '관리자 패널' : '관리자';
