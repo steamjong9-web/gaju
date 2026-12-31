@@ -320,6 +320,16 @@
         "enabled": true,
         "hash": "d81428d4ac13987d63b3c1fca2b3518b6b106fa7f9532164b6ecff6e926ca9cd"
       }
+    },
+    {
+      "title": "생기부 검사기",
+      "play": "saenggibu/",
+      "emoji": "📋",
+      "description": "선생님 전용 · 오프라인 단일 HTML",
+      "lock": {
+        "enabled": true,
+        "hash": "d81428d4ac13987d63b3c1fca2b3518b6b106fa7f9532164b6ecff6e926ca9cd"
+      }
     }
   ],
   "notes": [
