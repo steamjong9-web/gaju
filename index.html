@@ -224,15 +224,6 @@ a.admfab{display:inline-block;text-decoration:none;line-height:1.5}
 .vote-banner .vb-read{display:inline-block;padding:16px 30px;border-radius:99px;border:2px solid rgba(255,255,255,.55);color:#fff;font-size:18px;font-weight:800;text-decoration:none}
 .vote-banner .vb-read:hover{background:rgba(255,255,255,.12)}
 
-/* 홈페이지 켜기/끄기 */
-.pwrbtn{position:fixed;left:16px;bottom:16px;z-index:97;padding:11px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(14,16,24,.88);backdrop-filter:blur(6px);color:var(--ink);font:inherit;font-weight:800;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer}
-.pwrbtn[hidden]{display:none}
-.pwrbtn.off{color:#ff8a80;border-color:rgba(255,138,128,.5)}
-.pwroff{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(3,4,8,.94);backdrop-filter:blur(8px)}
-.pwroff[hidden]{display:none}
-.pwroff .big{font-size:56px;line-height:1}
-.pwroff h2{margin:0;font-size:26px;letter-spacing:-.02em}
-.pwroff p{margin:0;color:var(--muted);font-size:15px}
 </style>
 </head>
 <body>
@@ -279,8 +270,8 @@ a.admfab{display:inline-block;text-decoration:none;line-height:1.5}
         <h2>게임</h2>
         <div class="tabs" id="gameTabs" role="group" aria-label="게임 분류"></div>
       </div>
-      <div class="notes" id="notes" hidden><h3>플레이 전에 읽어 주세요</h3><div id="noteList"></div></div>
       <div class="games" id="gameGrid"></div>
+      <div class="notes" id="notes" hidden><h3>플레이 전에 읽어 주세요</h3><div id="noteList"></div></div>
     </section>
 
     <section id="materials">
@@ -329,23 +320,6 @@ a.admfab{display:inline-block;text-decoration:none;line-height:1.5}
 <button class="admfab prog" id="progFab" type="button" hidden>🔗 바로가기</button>
 <div class="linkpop" id="linkPop" hidden></div>
 <button class="admfab" id="admFab" type="button" hidden>⚙️ 관리자</button>
-<div class="pwroff" id="pwrOff" hidden>
-  <div class="big">🌙</div>
-  <h2>지금은 꺼져 있어요</h2>
-  <p>선생님이 켜면 다시 열려요.</p>
-  <button type="button" id="pwrAdmLogin" style="margin-top:14px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer">관리자 로그인</button>
-</div>
-<button class="pwrbtn" id="pwrBtn" hidden type="button" title="비밀번호로 홈페이지 켜기/끄기">⏻ 켜짐</button>
-<div class="lockbg" id="pwrBg" hidden>
-  <form class="lockbox" id="pwrForm" autocomplete="off">
-    <h4 id="pwrTitle">⏻ 홈페이지 끄기</h4>
-    <p class="m">비밀번호를 입력하면 홈페이지가 켜지거나 꺼져요.</p>
-    <input id="pwrPw" type="password" inputmode="numeric" placeholder="비밀번호 입력" autocomplete="off" autocapitalize="off">
-    <p class="lockerr" id="pwrErr" role="alert"></p>
-    <div class="lockbtns"><button type="button" id="pwrCancel">취소</button><button type="submit" id="pwrGo">끄기</button></div>
-  </form>
-</div>
-
 <aside class="adm" id="adm" hidden aria-label="관리자 패널">
   <div class="adm-h"><b>⚙️ 관리자</b><span class="dirty" id="admDirty"></span><span class="sp"></span><button type="button" id="admClose">접기</button></div>
   <div class="adm-tabs" id="admTabs"></div>
@@ -1296,49 +1270,6 @@ function bind(){
 }
 
 
-/* ===================== 홈페이지 켜기/끄기 (비밀번호 버튼) ===================== */
-(function(){
-  const btn = document.getElementById('pwrBtn'), off = document.getElementById('pwrOff');
-  const bg2 = document.getElementById('pwrBg'), form = document.getElementById('pwrForm');
-  const pwI = document.getElementById('pwrPw'), err2 = document.getElementById('pwrErr');
-  const title = document.getElementById('pwrTitle'), go = document.getElementById('pwrGo');
-  let on = true;
-  const apply = v => {
-    on = v !== false;
-    off.hidden = on;
-    btn.textContent = on ? '⏻ 켜짐' : '⏻ 꺼짐';
-    btn.classList.toggle('off', !on);
-    document.body.style.overflow = on ? '' : 'hidden';
-  };
-  const close = () => { bg2.hidden = true; pwI.value = ''; err2.textContent = ''; };
-  document.getElementById('pwrAdmLogin').onclick = () => document.getElementById('admLink').click();
-  btn.onclick = () => {
-    title.textContent = on ? '⏻ 홈페이지 끄기' : '⏻ 홈페이지 켜기';
-    go.textContent = on ? '끄기' : '켜기';
-    bg2.hidden = false; pwI.focus();
-  };
-  document.getElementById('pwrCancel').onclick = close;
-  bg2.addEventListener('click', e => { if (e.target === bg2) close(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !bg2.hidden) close(); });
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const v = pwI.value.trim(); if (!v) return;
-    go.disabled = true; err2.textContent = '확인 중…';
-    try {
-      const r = await fetch('api/power', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({password:v}) });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok) { apply(d.on); close(); }
-      else if (r.status === 401) { err2.textContent = '비밀번호가 달라요.'; pwI.value = ''; pwI.focus(); }
-      else if (r.status === 429) { err2.textContent = '너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요.'; }
-      else { err2.textContent = '지금은 바꿀 수 없어요. 잠시 뒤 다시 해 주세요.'; }
-    } catch (_) { err2.textContent = '연결이 안 돼요. 잠시 뒤 다시 해 주세요.'; }
-    go.disabled = false;
-  };
-  fetch('api/power', { cache:'no-store' })
-    .then(r => r.ok ? r.json() : null)
-    .then(d => { if (d) apply(d.on); })
-    .catch(() => {});
-})();
 
 fetch('data.json',{cache:'no-cache'})
   .then(r=>{ if(!r.ok) throw 0; return r.json(); })

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><script>fetch('https://jong9.pages.dev/data.json?cb='+Date.now()).then(r=>r.json()).then(d=>{const g=(d.games||[]).find(x=>x.title.includes('리부트'));if(g&&g.lock&&g.lock.enabled&&g.lock.hash)document.documentElement.innerHTML='<body style="font-family:sans-serif;background:#0f172a;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center"><div><div style="font-size:64px">🔒</div><h1>선생님이 잠가 둔 게임이에요</h1><p>수업 시간에 선생님이 열어 줄 거예요.</p></div></body>';}).catch(()=>{});</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="color-scheme" content="dark"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>리부트 김해 - 오염을 걷어 내고, 김해를 다시 푸르게</title>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="color-scheme" content="dark"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>리부트 김해 - 오염을 걷어 내고, 김해를 다시 푸르게</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--ac:#77ddcc;--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,77 +29,6 @@ input{padding:10px;font-size:16px;border-radius:8px;border:2px solid var(--ac);b
 .k.on{border-color:var(--cc);box-shadow:0 0 14px var(--cc);background:#13204a}.k b{display:block;font-size:26px}.k em{font-style:normal;font-size:15px;font-weight:700}.k small{display:block;opacity:.8;margin-top:4px;line-height:1.35}
 .sk{text-align:left;padding:5px 0;border-bottom:1px solid #fff2;font-size:14px}.sk small{display:block;opacity:.65}.sk .mb{padding:2px 12px;float:right;margin:0}.sk em{color:#f99;font-style:normal;float:right}
 .mgb{position:fixed;bottom:calc(24px + var(--sb));width:88px;height:88px;border-radius:50%;border:2px solid #fff8;background:#0a142aaa;color:#fff;font-size:34px;display:none;touch-action:none;z-index:4}#mgL{left:20px}#mgR{right:20px}.mg .mgb{display:block}.mg #cb,.mg #mn,.mg #fs{display:none!important}.cf{position:absolute;inset:0;pointer-events:none;overflow:hidden}.cf span{position:absolute;top:-16px;width:8px;height:14px;opacity:.9;animation:cfa linear infinite}@keyframes cfa{to{transform:translateY(560px) rotate(720deg)}}@keyframes pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}.vc{animation:pop .7s both}</style></head><body>
-<script>
-/* ===== 전원 버튼: 비밀번호로 켜고 끄기 (육군 훈련 게임과 같은 방식, 같은 비밀번호) ===== */
-(()=>{
-/* 캐시 무효화: 배포 버전이 바뀌면 ?v= 쿼리로 한 번 새로 받아 옛 파일이 남지 않게 함 */
-const BUILD='20261229b';
-try{const u=new URL(location.href);if(u.searchParams.get('v')!==BUILD){u.searchParams.set('v',BUILD);location.replace(u.href);return}}catch(e){}
-const API='https://jong9.pages.dev/api/power';
-let on=true,btn,off,bg,form,pw,err,title,go;
-const raf=window.requestAnimationFrame.bind(window);
-window.requestAnimationFrame=cb=>raf(t=>on?cb(t):window.requestAnimationFrame(cb));
-['keydown','keyup','pointerdown','pointermove','touchstart','touchmove','mousedown','mousemove','click','wheel','contextmenu']
-  .forEach(t=>addEventListener(t,e=>{if(!on&&!(bg&&bg.contains(e.target))&&e.target!==btn){e.stopImmediatePropagation();e.stopPropagation()}},{capture:true,passive:false}));
-function vis(){if(!btn)return;let playing=document.body.classList.contains('pl')||document.body.classList.contains('mg');try{if(typeof sc!='undefined'&&sc&&sc!='title')playing=true}catch(e){}const ov=document.getElementById('ov'),sid=document.getElementById('sid');const titleScreen=!!sid&&!!ov&&ov.style.display!='none'&&sid.offsetParent!==null;btn.style.display=(!on||(titleScreen&&!playing))?'block':'none'}
-function apply(v){
-  const was=on; on=v!==false; vis();
-  if(off)off.hidden=on;
-  if(btn){btn.textContent=on?'⏻ 켜짐':'⏻ 꺼짐';btn.classList.toggle('off',!on)}
-  if(was&&!on){try{if(typeof G!='undefined'&&G&&sc=='play'&&!AR)sv(0)}catch(e){}try{AC&&AC.suspend()}catch(e){}}
-  if(!was&&on){try{AC&&AC.resume()}catch(e){}}
-}
-function close(){bg.hidden=true;pw.value='';err.textContent=''}
-function check(){fetch(API+'?target=reboot',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)apply(d.on)}).catch(()=>{})}
-function build(){
-  const st=document.createElement('style');
-  st.textContent='#rpgPwrBtn{display:none;position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9998;padding:9px 14px;border-radius:999px;border:1px solid #ffffff55;background:rgba(10,18,36,.85);color:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;touch-action:manipulation}'
-  +'#rpgPwrBtn.off{opacity:.75}'
-  +'body.pl #rpgPwrBtn:not(.off),body.mg #rpgPwrBtn:not(.off){display:none!important}'
-  +'#rpgPwrOff{position:fixed;inset:0;z-index:9997;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(5,10,25,.96);color:#fff;font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;touch-action:manipulation}'
-  +'#rpgPwrOff[hidden]{display:none}#rpgPwrOff .big{font-size:56px;line-height:1}#rpgPwrOff h2{margin:0;font-size:26px}#rpgPwrOff p{margin:0;opacity:.75;font-size:15px}'
-  +'#rpgPwrBg{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,25,.8);font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;touch-action:manipulation}'
-  +'#rpgPwrBg[hidden]{display:none}#rpgPwrBg form{width:100%;max-width:340px;background:linear-gradient(160deg,#101c3a,#0a1126);border:1px solid #77ddcc55;border-radius:18px;padding:26px 24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6);color:#fff;text-align:center}'
-  +'#rpgPwrBg h4{margin:0 0 4px;font-size:18px}#rpgPwrBg p.m{margin:0 0 16px;font-size:14px;opacity:.75}'
-  +'#rpgPwrPw{width:100%;box-sizing:border-box;padding:13px 14px;font-size:16px;color:#fff;background:#0b1430;border:2px solid #77ddcc;border-radius:10px;outline:none;text-align:center;user-select:text}'
-  +'#rpgPwrErr{min-height:20px;margin:8px 0 0;font-size:13px;color:#ff8a8a}'
-  +'#rpgPwrBg .btns{display:flex;gap:10px;margin-top:10px}#rpgPwrBg .btns button{flex:1;padding:12px;font-weight:700;font-size:15px;border-radius:10px;border:1px solid #77ddcc55;background:transparent;color:#fff;cursor:pointer}'
-  +'#rpgPwrGo{background:linear-gradient(#25a99d,#17766f)!important}';
-  document.head.appendChild(st);
-  off=document.createElement('div');off.id='rpgPwrOff';off.hidden=on;
-  off.innerHTML='<div class="big">🌙</div><h2>지금은 꺼져 있어요</h2><p>선생님이 켜면 다시 열려요.</p>';
-  btn=document.createElement('button');btn.id='rpgPwrBtn';btn.type='button';btn.title='비밀번호로 게임 켜기/끄기';btn.textContent=on?'⏻ 켜짐':'⏻ 꺼짐';
-  bg=document.createElement('div');bg.id='rpgPwrBg';bg.hidden=true;
-  bg.innerHTML='<form id="rpgPwrForm" autocomplete="off"><h4 id="rpgPwrTitle">⏻ 게임 끄기</h4><p class="m">비밀번호를 입력하면 게임이 켜지거나 꺼져요.</p><input id="rpgPwrPw" type="password" inputmode="numeric" placeholder="비밀번호 입력" autocomplete="off" autocapitalize="off"><p id="rpgPwrErr" role="alert"></p><div class="btns"><button type="button" id="rpgPwrCancel">취소</button><button type="submit" id="rpgPwrGo">끄기</button></div></form>';
-  document.body.append(off,btn,bg);
-  form=bg.querySelector('#rpgPwrForm');pw=bg.querySelector('#rpgPwrPw');err=bg.querySelector('#rpgPwrErr');
-  title=bg.querySelector('#rpgPwrTitle');go=bg.querySelector('#rpgPwrGo');
-  btn.addEventListener('click',()=>{title.textContent=on?'⏻ 게임 끄기':'⏻ 게임 켜기';go.textContent=on?'끄기':'켜기';bg.hidden=false;pw.focus()});
-  bg.querySelector('#rpgPwrCancel').addEventListener('click',close);
-  bg.addEventListener('click',e=>{if(e.target===bg)close()});
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&!bg.hidden)close()});
-  form.addEventListener('submit',e=>{
-    e.preventDefault();const v=pw.value.trim();if(!v)return;
-    go.disabled=true;err.textContent='확인 중…';
-    fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:v,target:'reboot'})})
-      .then(r=>r.json().catch(()=>({})).then(d=>({r,d})))
-      .then(({r,d})=>{
-        if(r.ok){apply(d.on);close()}
-        else if(r.status===401){err.textContent='비밀번호가 달라요.';pw.value='';pw.focus()}
-        else if(r.status===429){err.textContent='너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요.'}
-        else{err.textContent='지금은 바꿀 수 없어요. 잠시 뒤 다시 해 주세요.'}
-      })
-      .catch(()=>{err.textContent='연결이 안 돼요. 잠시 뒤 다시 해 주세요.'})
-      .then(()=>{go.disabled=false});
-  });
-  apply(on);
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
-check();setInterval(check,15000);setInterval(vis,200);
-try{new MutationObserver(vis).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
-addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
-})();
-</script>
 
 
 
