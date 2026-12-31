@@ -121,7 +121,34 @@ body.playing .cat,body.playing h1,body.playing .sub{display:none}
 #pang small{color:#fff;font-size:20px}
 @keyframes pang{from{transform:scale(.05) rotate(-20deg)}}
 </style>
-</head>
+<style>은 </head> 바로 위에 붙이기 ===== -->
+<style>
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/bg_main.webp) center/cover no-repeat}
+#ba-mascot{position:fixed;left:6px;bottom:6px;width:clamp(72px,18vw,170px);z-index:40;pointer-events:none;display:none}
+.ba-cell{position:relative}
+.ba-stamped::after{content:"";position:absolute;inset:6%;background:url(assets/stamp_hit.webp) center/contain no-repeat;opacity:.75;pointer-events:none;z-index:2}
+.ba-new::after{animation:ba-stamp .45s ease-out}
+.ba-line::before{content:"";position:absolute;left:-6%;top:30%;width:112%;height:40%;background:url(assets/fx_line.webp) center/100% 100% no-repeat;transform:rotate(var(--r));pointer-events:none;z-index:3}
+.ba-line.ba-d{left:auto}
+.ba-line.ba-d::before{left:-22%;width:144%}
+#host-panel::before{content:"";display:block;width:56px;height:40px;margin:0 auto;background:url(assets/icon_crown.webp) center/contain no-repeat}
+.ba-layer{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:rgba(20,16,50,.6)}
+.ba-layer>*{pointer-events:none}
+.ba-card{position:relative;width:min(70vw,320px);aspect-ratio:3/4;display:grid;place-items:center;background:url(assets/card_draw.webp) center/contain no-repeat;animation:ba-pop .4s ease-out}
+.ba-card b{font-size:clamp(28px,8vw,48px);color:#2b2255;text-align:center;padding:0 12%;word-break:keep-all}
+.ba-burst{position:absolute;width:min(120vw,640px);animation:ba-pop .5s ease-out}
+.ba-rays{position:absolute;width:150vmax;max-width:none;opacity:.7;animation:ba-spin 14s linear infinite}
+.ba-trophy{position:relative;width:min(55vw,260px);animation:ba-pop .6s ease-out}
+.ba-ribbon{position:relative;width:min(90vw,520px)}
+.ba-title{position:relative;margin:8px 16px;color:#fff;font-size:28px;font-weight:800;text-align:center;text-shadow:0 2px 6px #000}
+.ba-bit{position:absolute;top:-40px;width:26px;animation:ba-fall linear forwards}
+.ba-toast{position:fixed;left:50%;top:18%;width:min(86vw,440px);translate:-50% 0;z-index:900;pointer-events:none;animation:ba-pop .5s ease-out}
+@keyframes ba-stamp{from{transform:scale(2.2) rotate(-25deg);opacity:0}}
+@keyframes ba-pop{from{transform:scale(.3);opacity:0}}
+@keyframes ba-spin{to{transform:rotate(360deg)}}
+@keyframes ba-fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.ba-rays,.ba-card,.ba-burst,.ba-trophy,.ba-toast,.ba-new::after{animation:none}.ba-bit{display:none}}
+</style></head>
 <body>
 <button id="mute" aria-label="소리 켜기/끄기">🔊</button>
 <div class="wrap">
@@ -839,5 +866,117 @@ $("rm-leave").onclick=async()=>{
 setTheme(selTopic);
 renderCats();renderTopics();
 </script>
-</body>
+<script>는 </body> 바로 위(기존 스크립트 뒤)에 붙이기 ===== -->
+<script>
+window.BingoArt = (() => {
+  const CFG = {
+    boards: [['solo-board','solo-word'], ['rm-board','rm-word']],
+    marked: ['marked','hit','done','checked'],   // ★ 기존 게임이 '맞은 칸'에 붙이는 class 이름
+    drawCard: true,                              // 기존 뽑기 확대 효과와 겹치면 false
+    ignore: /^$|^[-–—?…]+$|대기|준비|시작|배치/   // 추첨 단어가 아닌 안내 문구
+  };
+  const P = n => `assets/${n}.webp`;
+  'bg_main mascot_idle mascot_draw mascot_cheer card_draw stamp_hit fx_burst fx_star fx_confetti_1 fx_confetti_2 fx_confetti_3 fx_line banner_bingo win_rays trophy icon_crown'
+    .split(' ').forEach(n => new Image().src = P(n));
+  const el = (tag, cls, src) => { const e = document.createElement(tag); e.className = cls; if (src) { e.src = P(src); e.alt = ''; } return e; };
+
+  const mascot = el('img', '', 'mascot_idle'); mascot.id = 'ba-mascot'; document.body.append(mascot);
+  let timer;
+  function pose(name, ms) {
+    clearTimeout(timer); mascot.src = P('mascot_' + name);
+    if (ms) timer = setTimeout(() => pose('idle'), ms);
+  }
+
+  function draw(word) {
+    pose('draw', 1800);
+    if (!CFG.drawCard) return;
+    document.querySelector('.ba-draw')?.remove();
+    const layer = el('div', 'ba-layer ba-draw'), card = el('div', 'ba-card'), b = el('b', '');
+    b.textContent = word; card.append(b);
+    layer.append(el('img', 'ba-burst', 'fx_burst'), card);
+    layer.onclick = () => layer.remove();
+    document.body.append(layer); setTimeout(() => layer.remove(), 1600);
+  }
+
+  function bingo() {
+    pose('cheer', 2500);
+    const t = el('img', 'ba-toast', 'banner_bingo'); document.body.append(t);
+    setTimeout(() => t.remove(), 1800);
+  }
+
+  function win(title = '우승!') {
+    if (document.querySelector('.ba-win')) return;
+    document.querySelectorAll('.ba-draw,.ba-toast').forEach(e => e.remove());
+    pose('cheer');
+    const layer = el('div', 'ba-layer ba-win'), h = el('div', 'ba-title');
+    h.textContent = title + ' (화면을 누르면 닫혀요)';
+    layer.append(el('img', 'ba-rays', 'win_rays'), el('img', 'ba-trophy', 'trophy'), el('img', 'ba-ribbon', 'banner_bingo'), h);
+    const bits = ['fx_confetti_1','fx_confetti_2','fx_confetti_3','fx_star'];
+    for (let i = 0; i < 40; i++) {
+      const c = el('img', 'ba-bit', bits[i % 4]);
+      c.style.cssText = `left:${Math.random()*100}%;animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*1.5}s`;
+      layer.append(c);
+    }
+    layer.onclick = () => { layer.remove(); pose('idle'); };
+    document.body.append(layer);
+  }
+
+  const states = [];
+  function scan(s) {
+    const cells = [...s.board.children], n = Math.sqrt(cells.length);
+    if (!Number.isInteger(n) || n < 3) return;
+    const on = cells.map(c => CFG.marked.some(m => c.classList.contains(m)));
+    const lines = [];
+    for (let i = 0; i < n; i++) {
+      lines.push({ids:[...Array(n)].map((_, j) => i*n+j), r:'0deg'});
+      lines.push({ids:[...Array(n)].map((_, j) => j*n+i), r:'90deg'});
+    }
+    lines.push({ids:[...Array(n)].map((_, i) => i*(n+1)), r:'45deg', d:1});
+    lines.push({ids:[...Array(n)].map((_, i) => (i+1)*(n-1)), r:'-45deg', d:1});
+    const full = lines.filter(l => l.ids.every(i => on[i]));
+    cells.forEach((c, i) => {
+      // 값이 같으면 DOM을 건드리지 않아 감시가 반복되지 않음
+      c.classList.toggle('ba-cell', true);
+      c.classList.toggle('ba-stamped', on[i]);
+      if (on[i] && !s.on[i]) { c.classList.toggle('ba-new', true); setTimeout(() => c.classList.remove('ba-new'), 500); }
+      const l = full.find(l => l.ids.includes(i));   // 겹치는 칸은 한 방향만 표시
+      c.classList.toggle('ba-line', !!l);
+      c.classList.toggle('ba-d', !!l?.d);
+      if (l && c.style.getPropertyValue('--r') !== l.r) c.style.setProperty('--r', l.r);
+    });
+    if (full.length > s.count) bingo();
+    s.on = on; s.count = full.length;
+  }
+
+  function showMascot() {
+    const v = states.some(s => s.board.offsetParent) ? 'block' : 'none';
+    if (mascot.style.display !== v) mascot.style.display = v;
+  }
+
+  CFG.boards.forEach(([bid, wid]) => {
+    const board = document.getElementById(bid), word = document.getElementById(wid);
+    if (!board) return console.warn('[BingoArt] 없음:', bid);
+    const s = {board, on:[], count:0}; states.push(s);
+    new MutationObserver(() => scan(s)).observe(board, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
+    scan(s);
+    if (!word) return;
+    let last = word.textContent.trim();
+    new MutationObserver(() => {
+      const w = word.textContent.trim();
+      if (w === last) return;
+      last = w;
+      if (!CFG.ignore.test(w) && !/^\d+$/.test(w)) draw(w);   // 숫자만 있으면 카운트다운으로 보고 제외
+    }).observe(word, {childList:true, characterData:true, subtree:true});
+  });
+  new MutationObserver(showMascot).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class','style','hidden']});
+  showMascot();
+
+  function reset() {
+    document.querySelectorAll('.ba-layer,.ba-toast').forEach(e => e.remove());
+    states.forEach(s => { s.on = []; s.count = 0; scan(s); });
+    pose('idle');
+  }
+  return {win, reset, pose, draw};
+})();
+</script></body>
 </html>
