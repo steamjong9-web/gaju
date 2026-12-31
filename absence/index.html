@@ -57,6 +57,11 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--sub);font-size:13px}
 <div class="row"><label><input type="checkbox" id="merge"> 같은 사유로 연달아 결석한 날은 한 장으로 묶기</label></div>
 <div class="hint" style="margin-top:10px">공휴일·재량휴업일 (제출일 계산에서 건너뜀, 한 줄에 하나씩)</div>
 <textarea id="holidays" rows="6"></textarea><div class="row"><button id="resetHoli">기본값으로</button></div></section>
+<section><h2><span class="no">✍</span>담임 서명</h2>
+<div class="hint">여기에 그리거나 서명 이미지 파일을 올리면 저장돼요. 첨부서류가 '담임교사 의견서'인 신고서에만 자동으로 서명이 들어가고, 다른 서류가 첨부될 때는 들어가지 않아요.</div>
+<canvas id="sigPad" width="300" height="110" style="border:1px solid var(--line);border-radius:6px;background:#fff;touch-action:none;width:100%"></canvas>
+<div class="row"><button id="sigClear">지우기</button><input type="file" id="sigFile" accept="image/*"></div>
+<div id="sigStatus" class="hint"></div></section>
 </div>
 <div>
 <section><h2><span class="no">3</span>출결 자료 불러오기</h2>
@@ -135,9 +140,9 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function pasteRoster(){
   const txt=$('#pasteBox').value;let cnt=0;
   txt.split(/\r?\n/).forEach(line=>{const c=line.split(/\t|,/).map(x=>x.trim());if(!c[0])return;const n=parseInt(c[0]);if(!(n>=1&&n<=35))return;ROSTER[n]={s:c[1]||'',g:c[2]||''};cnt++;});
-  lsSet(LS.roster,ROSTER);renderRoster();refreshNames();$('#pasteBox').value='';toast(`${cnt}명 붙여넣기 완료`);
+  lsSet(LS.roster,ROSTER);renderRoster(); initSig();refreshNames();$('#pasteBox').value='';toast(`${cnt}명 붙여넣기 완료`);
 }
-function clearRoster(){if(!confirm('저장된 학생·보호자 명단을 이 컴퓨터에서 모두 지울까요?'))return;ROSTER={};try{localStorage.removeItem(LS.roster);}catch(e){}renderRoster();refreshNames();toast('명단을 지웠어요');}
+function clearRoster(){if(!confirm('저장된 학생·보호자 명단을 이 컴퓨터에서 모두 지울까요?'))return;ROSTER={};try{localStorage.removeItem(LS.roster);}catch(e){}renderRoster(); initSig();refreshNames();toast('명단을 지웠어요');}
 
 /* ---------------- template ---------------- */
 let TPL=null;
@@ -286,7 +291,7 @@ function fill(doc,tbl,r,k){
   S(71,String(sd.getFullYear()));S(73,String(sd.getMonth()+1));S(75,String(sd.getDate()));
   S(78,nm.s);S(81,nm.g);S(84,r.why);
   S(85,`${r.start.getFullYear()}년  `);S(86,String(r.start.getMonth()+1));S(88,String(r.start.getDate()));
-  if(SET.teacher)S(91,SET.teacher);
+  if(SET.teacher)S(91,SET.teacher); if(SIG&&r.attach==='담임교사 의견서')addSigPic(doc,t[91]);
   const on=new Set();const ti={'결석':0,'조퇴':1,'지각':2,'결과':3}[r.typ];[ti,4+ti,8+ti].forEach(x=>on.add(x));
   on.add({'질병':12,'기타':13,'출석인정':14}[r.cat]);
   if(r.cat==='출석인정'&&r.sub)on.add(14+SUBS.indexOf(r.sub));
@@ -315,6 +320,14 @@ async function generate(){
     const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>'+new XMLSerializer().serializeToString(root);
     zip.file('Contents/section0.xml',xml);
     const mt=await zip.file('mimetype').async('string');zip.file('mimetype',mt,{compression:'STORE'});
+    
+    if(SIG&&list.some(r=>r.attach==='담임교사 의견서')){
+      zip.file('BinData/sigimg.png',SIG.split(',')[1],{base64:true});
+      const hpfName=Object.keys(zip.files).find(n=>/content\.hpf$/i.test(n));
+      if(hpfName){let hpf=await zip.file(hpfName).async('string');
+        if(!hpf.includes('sigimg')){hpf=hpf.replace('</opf:manifest>','<opf:item id="sigimg" href="BinData/sigimg.png" media-type="image/png" isEmbeded="1"/></opf:manifest>');
+        zip.file(hpfName,hpf);}}
+    }
     const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/hwp+zip'});
     const months=[...new Set(list.map(r=>r.start.getMonth()+1))];
     const fname=(months.length===1?`${months[0]}월`:`${months[0]}~${months[months.length-1]}월`)+' 신고서 모음.hwpx';
@@ -322,6 +335,41 @@ async function generate(){
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
     toast(`${fname} 저장 완료 (${list.length}장)`);
   }catch(e){console.error(e);toast('만들기 실패: '+e.message,true);}
+}
+
+
+/* ---------------- signature ---------------- */
+let SIG=lsGet('absenceSig',null);
+function sigSave(){try{localStorage.setItem('absenceSig',JSON.stringify(SIG));}catch(e){} const el=$('#sigStatus'); if(el)el.textContent=SIG?'서명이 저장돼 있어요. 담임교사 의견서 첨부 시에만 들어가요.':'아직 서명이 없어요.';}
+function initSig(){
+  const c=$('#sigPad'); if(!c)return; const x=c.getContext('2d'); x.lineWidth=2.4; x.lineCap='round'; x.strokeStyle='#111';
+  if(SIG){const im=new Image(); im.onload=()=>x.drawImage(im,0,0,c.width,c.height); im.src=SIG;}
+  let draw=false,lx=0,ly=0;
+  const pos=e=>{const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+  c.addEventListener('pointerdown',e=>{draw=true;[lx,ly]=pos(e);c.setPointerCapture(e.pointerId);});
+  c.addEventListener('pointermove',e=>{if(!draw)return;const [nx,ny]=pos(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();lx=nx;ly=ny;});
+  c.addEventListener('pointerup',()=>{draw=false;SIG=c.toDataURL('image/png');sigSave();});
+  $('#sigClear').addEventListener('click',()=>{x.clearRect(0,0,c.width,c.height);SIG=null;sigSave();});
+  $('#sigFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);SIG=c.toDataURL('image/png');sigSave();};im.src=rd.result;};rd.readAsDataURL(f);});
+  sigSave();
+}
+function addSigPic(doc,tc){
+  const p=tc.getElementsByTagNameNS(HP,'p')[0]; if(!p)return;
+  const run=doc.createElementNS(HP,'hp:run'); const r0=Array.from(p.children).find(c=>c.localName==='run'); if(r0)Array.from(r0.attributes).forEach(a=>run.setAttribute(a.name,a.value));
+  const W=4252,H=1559,HC='http://www.hancom.co.kr/hwpml/2011/core';
+  const E=(ns,n,at)=>{const el=doc.createElementNS(ns,ns===HP?'hp:'+n:'hc:'+n);for(const k in at||{})el.setAttribute(k,at[k]);return el;};
+  const pic=E(HP,'pic',{id:String(900000+Math.floor(Math.random()*9999)),zOrder:'0',numberingType:'PICTURE',textWrap:'TOP_AND_BOTTOM',textFlow:'BOTH_SIDES',lock:'0',dropcapstyle:'None',href:'',groupLevel:'0',instid:String(Date.now()%100000000),reverse:'0'});
+  pic.appendChild(E(HP,'offset',{x:'0',y:'0'})); pic.appendChild(E(HP,'orgSz',{width:W,height:H})); pic.appendChild(E(HP,'curSz',{width:W,height:H}));
+  pic.appendChild(E(HP,'flip',{horizontal:'0',vertical:'0'})); pic.appendChild(E(HP,'rotationInfo',{angle:'0',centerX:W/2,centerY:H/2}));
+  const ri=E(HP,'renderingInfo'); ['transMatrix','scaMatrix','rotMatrix'].forEach(n=>ri.appendChild(E(HC,n,{e1:'1',e2:'0',e3:'0',e4:'0',e5:'1',e6:'0'}))); pic.appendChild(ri);
+  const ir=E(HP,'imgRect'); [[0,0],[W,0],[W,H],[0,H]].forEach((pt,i)=>ir.appendChild(E(HC,'pt'+i,{x:pt[0],y:pt[1]}))); pic.appendChild(ir);
+  pic.appendChild(E(HP,'imgClip',{left:'0',right:W,top:'0',bottom:H})); pic.appendChild(E(HP,'inMargin',{left:'0',right:'0',top:'0',bottom:'0'}));
+  pic.appendChild(E(HP,'imgDim',{dimwidth:W,dimheight:H}));
+  pic.appendChild(E(HC,'img',{binaryItemIDRef:'sigimg',bright:'0',contrast:'0',effect:'REAL_PIC',alpha:'0'}));
+  pic.appendChild(E(HP,'sz',{width:W,widthRelTo:'ABSOLUTE',height:H,heightRelTo:'ABSOLUTE',protect:'0'}));
+  pic.appendChild(E(HP,'pos',{treatAsChar:'1',affectLSpacing:'0',flowWithText:'1',allowOverlap:'0',holdAnchorAndSO:'0',vertRelTo:'PARA',horzRelTo:'COLUMN',vertAlign:'TOP',horzAlign:'LEFT',vertOffset:'0',horzOffset:'0'}));
+  pic.appendChild(E(HP,'outMargin',{left:'0',right:'0',top:'0',bottom:'0'})); pic.appendChild(E(HP,'shapeComment'));
+  run.appendChild(pic); p.appendChild(run);
 }
 
 /* ---------------- init ---------------- */
@@ -336,7 +384,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('#pasteBtn').addEventListener('click',pasteRoster);$('#clearBtn').addEventListener('click',clearRoster);
   $('#genBtn').addEventListener('click',generate);
   $('#resetHoli').addEventListener('click',()=>{$('#holidays').value=DEFAULT_HOLI;SET.holidays=DEFAULT_HOLI;saveSet();if(RECORDS.length)buildReports();});
-  renderRoster();
+  renderRoster(); initSig();
   const st=lsGet(LS.tpl,null);if(st&&st.data)loadTemplate(unb64(st.data),st.name,false);
   updateGenBtn();
 });
