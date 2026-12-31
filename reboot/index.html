@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="color-scheme" content="dark"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>리부트 김해 - 오염을 걷어 내고, 김해를 다시 푸르게</title>
+<!DOCTYPE html><html lang="ko"><head><script>fetch('https://jong9.pages.dev/data.json?cb='+Date.now()).then(r=>r.json()).then(d=>{const g=(d.games||[]).find(x=>x.title.includes('리부트'));if(g&&g.lock&&g.lock.enabled&&g.lock.hash)document.documentElement.innerHTML='<title>잠긴 게임</title><body style="margin:0;background:#0a1428;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div><div style="font-size:54px">🔒</div><h2>선생님이 켜야 열려요</h2><p style="color:#9fc">수업 시간에 다시 오세요</p></div></body>';}).catch(()=>{});</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="color-scheme" content="dark"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>리부트 김해 - 오염을 걷어 내고, 김해를 다시 푸르게</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--ac:#77ddcc;--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -31,8 +31,75 @@ input{padding:10px;font-size:16px;border-radius:8px;border:2px solid var(--ac);b
 .mgb{position:fixed;bottom:calc(24px + var(--sb));width:88px;height:88px;border-radius:50%;border:2px solid #fff8;background:#0a142aaa;color:#fff;font-size:34px;display:none;touch-action:none;z-index:4}#mgL{left:20px}#mgR{right:20px}.mg .mgb{display:block}.mg #cb,.mg #mn,.mg #fs{display:none!important}.cf{position:absolute;inset:0;pointer-events:none;overflow:hidden}.cf span{position:absolute;top:-16px;width:8px;height:14px;opacity:.9;animation:cfa linear infinite}@keyframes cfa{to{transform:translateY(560px) rotate(720deg)}}@keyframes pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}.vc{animation:pop .7s both}</style></head><body>
 
 
-
-
+<script>
+/* ===== 전원 버튼: 비밀번호로 켜고 끄기 (육군 훈련 게임과 같은 방식, 같은 비밀번호) ===== */
+(function(){
+  var BUILD='2026-08-03-4';
+  try{ if(sessionStorage.getItem('b')!==BUILD){ sessionStorage.setItem('b',BUILD); if(location.search.indexOf('v=')<0) location.replace(location.pathname+'?v='+BUILD); } }catch(e){}
+  function build(){
+    if(document.getElementById('gPwrBtn')) return;
+    var st=document.createElement('style');
+    st.textContent=[
+      "#gPwrBtn{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));z-index:99999;display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1px solid #ffffff33;background:#00000088;color:#fff;font:700 13px/1 sans-serif;cursor:pointer;backdrop-filter:blur(4px)}",
+      "#gPwrBtn .dot{width:9px;height:9px;border-radius:50%;background:#37d67a;box-shadow:0 0 8px #37d67a}",
+      "#gPwrBtn.off .dot{background:#ff5252;box-shadow:0 0 8px #ff5252}",
+      "#gPwrOff{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;background:#0a1428;color:#fff;font-family:sans-serif;text-align:center;padding:20px}",
+      "#gPwrBg{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;background:#000a;padding:16px}",
+      "#gPwrBox{background:#13204a;border:1px solid #ffffff2a;border-radius:16px;padding:20px;width:min(92vw,340px);color:#fff;font-family:sans-serif;text-align:center}",
+      "#gPwrBox h3{margin:0 0 6px;font-size:18px}#gPwrBox p{margin:0 0 12px;color:#9fc;font-size:13px}",
+      "#gPwrPw{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #ffffff33;background:#0b1533;color:#fff;font-size:16px;text-align:center}",
+      "#gPwrBox .row{display:flex;gap:8px;margin-top:12px}#gPwrBox button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer}",
+      "#gPwrOk{background:#25a99d;color:#fff}#gPwrCancel{background:#ffffff22;color:#fff}#gPwrMsg{min-height:18px;margin-top:10px;color:#ff9;font-size:13px}"
+    ].join('');
+    document.head.appendChild(st);
+    var off=document.createElement('div'); off.id='gPwrOff';
+    off.innerHTML='<div><div style="font-size:54px">🌙</div><h2 style="margin:8px 0">지금은 꺼져 있어요</h2><p style="color:#9fc;margin:0">선생님이 켜면 다시 놀 수 있어요</p></div>';
+    var btn=document.createElement('button'); btn.id='gPwrBtn'; btn.type='button';
+    btn.innerHTML='<span class="dot"></span><span id="gPwrTxt">켜짐</span>';
+    var bg=document.createElement('div'); bg.id='gPwrBg';
+    bg.innerHTML='<div id="gPwrBox"><h3 id="gPwrTitle">게임 끄기</h3><p>비밀번호를 입력하세요</p>'
+      +'<input id="gPwrPw" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호">'
+      +'<div class="row"><button id="gPwrCancel" type="button">취소</button><button id="gPwrOk" type="button">확인</button></div>'
+      +'<div id="gPwrMsg"></div></div>';
+    document.body.appendChild(off); document.body.appendChild(btn); document.body.appendChild(bg);
+    var on=true;
+    function paint(){
+      btn.classList.toggle('off',!on);
+      document.getElementById('gPwrTxt').textContent=on?'켜짐':'꺼짐';
+      off.style.display=on?'none':'flex';
+    }
+    function ask(){
+      document.getElementById('gPwrTitle').textContent=on?'게임 끄기':'게임 켜기';
+      document.getElementById('gPwrMsg').textContent='';
+      document.getElementById('gPwrPw').value='';
+      bg.style.display='flex';
+      setTimeout(function(){document.getElementById('gPwrPw').focus();},50);
+    }
+    function close(){ bg.style.display='none'; }
+    btn.addEventListener('click',ask);
+    document.getElementById('gPwrCancel').addEventListener('click',close);
+    bg.addEventListener('click',function(e){ if(e.target===bg) close(); });
+    function submit(){
+      var pw=document.getElementById('gPwrPw').value;
+      var msg=document.getElementById('gPwrMsg');
+      if(!pw){ msg.textContent='비밀번호를 입력하세요'; return; }
+      msg.textContent='확인 중…';
+      fetch('/api/power',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'reboot',on:!on,password:pw})})
+        .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,d:d}; }); })
+        .then(function(res){
+          if(res.ok&&res.d&&res.d.ok){ on=!!res.d.on; paint(); close(); }
+          else msg.textContent=(res.d&&res.d.error)||'비밀번호가 틀렸어요';
+        })
+        .catch(function(){ msg.textContent='연결에 실패했어요. 다시 시도해 주세요'; });
+    }
+    document.getElementById('gPwrOk').addEventListener('click',submit);
+    document.getElementById('gPwrPw').addEventListener('keydown',function(e){ if(e.key==='Enter') submit(); });
+    fetch('/api/power?target=reboot').then(function(r){return r.json();}).then(function(d){ if(d&&typeof d.on==='boolean'){ on=d.on; paint(); } }).catch(function(){});
+    paint();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',build); else build();
+})();
+</script>
 <canvas id="c"></canvas><div id="sb"></div><div id="sk"></div>
 <button id="mn" data-k="M">≡</button><button id="fs" onclick="toggleFS()">⛶</button>
 <div id="cb">
