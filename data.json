@@ -318,7 +318,7 @@
       "emoji": "📝",
       "description": "선생님 전용",
       "lock": {
-        "enabled": true,
+        "enabled": false,
         "salt": "c409b97a",
         "hash": "6f9ba8cc402192b20027877971be0b7d71542142b8079ab201948a0f5f6de825"
       }
@@ -329,7 +329,7 @@
       "emoji": "📋",
       "description": "선생님 전용 · 오프라인 단일 HTML",
       "lock": {
-        "enabled": false,
+        "enabled": true,
         "salt": "03aeabe6",
         "hash": "dc8b475972a70381b808c1395b9daf9189090520c42f04695cc36a2a581f186a"
       }
