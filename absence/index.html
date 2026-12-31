@@ -291,7 +291,13 @@ function fill(doc,tbl,r,k){
   S(71,String(sd.getFullYear()));S(73,String(sd.getMonth()+1));S(75,String(sd.getDate()));
   S(78,nm.s);S(81,nm.g);S(84,r.why);
   S(85,`${r.start.getFullYear()}년  `);S(86,String(r.start.getMonth()+1));S(88,String(r.start.getDate()));
-  if(SET.teacher)S(91,SET.teacher); if(SIG){ if(r.attach==='담임교사 의견서')addSigPic(doc,t[91]); for(let i=0;i<Math.min(8,t.length);i++){if(cellText(t[i]).includes('담임')){addSigPic(doc,t[i+1]||t[i]);break;}} }
+  if(SET.teacher)S(91,SET.teacher); if(SIG){ if(r.attach==='담임교사 의견서')addSigPic(doc,t[91],true);
+    for(let i=0;i<Math.min(8,t.length);i++){if(cellText(t[i]).trim()==='담임'||cellText(t[i]).includes('담임')){
+      const ca=t[i].getElementsByTagNameNS(HP,'cellAddr')[0]; let target=t[i+1]||t[i];
+      if(ca){const col=+ca.getAttribute('colAddr'),row=+ca.getAttribute('rowAddr');
+        for(let j=0;j<Math.min(12,t.length);j++){const cb=t[j].getElementsByTagNameNS(HP,'cellAddr')[0];
+          if(cb&&+cb.getAttribute('colAddr')===col&&+cb.getAttribute('rowAddr')===row+1){target=t[j];break;}}}
+      addSigPic(doc,target);break;}} }
   const on=new Set();const ti={'결석':0,'조퇴':1,'지각':2,'결과':3}[r.typ];[ti,4+ti,8+ti].forEach(x=>on.add(x));
   on.add({'질병':12,'기타':13,'출석인정':14}[r.cat]);
   if(r.cat==='출석인정'&&r.sub)on.add(14+SUBS.indexOf(r.sub));
@@ -364,7 +370,7 @@ function initSig(){
   $('#sigFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);SIG=trimSig(c);sigSave();};im.src=rd.result;};rd.readAsDataURL(f);});
   sigSave();
 }
-function addSigPic(doc,tc){
+function addSigPic(doc,tc,overlay){
   const p=tc.getElementsByTagNameNS(HP,'p')[0]; if(!p)return;
   const run=doc.createElementNS(HP,'hp:run'); const r0=Array.from(p.children).find(c=>c.localName==='run'); if(r0)Array.from(r0.attributes).forEach(a=>run.setAttribute(a.name,a.value));
   const W=4252,H=1559,HC='http://www.hancom.co.kr/hwpml/2011/core';
@@ -378,7 +384,7 @@ function addSigPic(doc,tc){
   pic.appendChild(E(HP,'imgDim',{dimwidth:W,dimheight:H}));
   pic.appendChild(E(HC,'img',{binaryItemIDRef:'sigimg',bright:'0',contrast:'0',effect:'REAL_PIC',alpha:'0'}));
   pic.appendChild(E(HP,'sz',{width:W,widthRelTo:'ABSOLUTE',height:H,heightRelTo:'ABSOLUTE',protect:'0'}));
-  pic.appendChild(E(HP,'pos',{treatAsChar:'1',affectLSpacing:'0',flowWithText:'1',allowOverlap:'0',holdAnchorAndSO:'0',vertRelTo:'PARA',horzRelTo:'COLUMN',vertAlign:'TOP',horzAlign:'LEFT',vertOffset:'0',horzOffset:'0'}));
+  pic.appendChild(E(HP,'pos',overlay?{treatAsChar:'0',affectLSpacing:'0',flowWithText:'0',allowOverlap:'1',holdAnchorAndSO:'0',vertRelTo:'PARA',horzRelTo:'PARA',vertAlign:'TOP',horzAlign:'LEFT',vertOffset:'-400',horzOffset:'6500'}:{treatAsChar:'1',affectLSpacing:'0',flowWithText:'1',allowOverlap:'0',holdAnchorAndSO:'0',vertRelTo:'PARA',horzRelTo:'COLUMN',vertAlign:'TOP',horzAlign:'LEFT',vertOffset:'0',horzOffset:'0'}));
   pic.appendChild(E(HP,'outMargin',{left:'0',right:'0',top:'0',bottom:'0'})); pic.appendChild(E(HP,'shapeComment'));
   run.appendChild(pic); p.appendChild(run);
 }
