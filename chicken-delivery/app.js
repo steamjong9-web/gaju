@@ -51,9 +51,9 @@ const MAPS = DATA.map(([name, text]) => { const p = text.split(' ').map(pt); ret
 
 /* 라이벌 성격 3종 — 스테이지 구간으로 결정 (1~6 / 7~13 / 14~20) */
 const RIVALS = [
-  { id: 'soft',   icon: '🐣', name: '순둥이',     style: 'soft',   speed: 1.80, pause: 0.90, color: '#38bdf8', desc: '길 잃고 코인 흘림' },
-  { id: 'hunter', icon: '⚡', name: '급행 사냥꾼', style: 'hunter', speed: 2.15, pause: 0.50, color: '#c084fc', desc: '1초 경고선 후 돌진' },
-  { id: 'block',  icon: '👑', name: '견제왕',     style: 'block',  speed: 2.45, pause: 0.25, color: '#fb7185', desc: '기름통 투척' }
+  { id: 'soft',   icon: '🐣', name: '순둥이',     style: 'soft',   speed: 2.50, pause: 0.40, color: '#38bdf8', desc: '길 잃고 코인 흘림' },
+  { id: 'hunter', icon: '⚡', name: '급행 사냥꾼', style: 'hunter', speed: 2.85, pause: 0.25, color: '#c084fc', desc: '1초 경고선 후 돌진' },
+  { id: 'block',  icon: '👑', name: '견제왕',     style: 'block',  speed: 3.15, pause: 0.10, color: '#fb7185', desc: '기름통 투척' }
 ];
 const rivalTier = idx => (idx < 6 ? 0 : idx < 13 ? 1 : 2);
 const HUNTER_EXP_MULT = 1.15;

@@ -68,7 +68,7 @@ button { font-family: inherit; cursor: pointer; }
 .chip.cur { background: var(--gold); color: #1a1200; border-color: #fff3b0; }
 .chip.won:not(.cur) { color: var(--text); }
 
-main { max-width: 1180px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 16px; align-items: start; }
+main { max-width: 1180px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 16px; align-items: start; }
 .board { min-width: 0; }
 
 .hud { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
@@ -98,7 +98,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 16px; display: grid; grid-t
 .gauge canvas { width: 128px; max-width: 100%; height: 16px; }
 
 .canvas-wrap {
-  position: relative; width: 100%; max-width: 448px; aspect-ratio: 1 / 1;
+  position: relative; width: 100%; max-width: min(96vw, 78vh); aspect-ratio: 1 / 1;
   background: #0a0c1a; border: 2px solid var(--line); border-radius: 10px; overflow: hidden;
   touch-action: manipulation;
 }
