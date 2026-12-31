@@ -291,7 +291,7 @@ function fill(doc,tbl,r,k){
   S(71,String(sd.getFullYear()));S(73,String(sd.getMonth()+1));S(75,String(sd.getDate()));
   S(78,nm.s);S(81,nm.g);S(84,r.why);
   S(85,`${r.start.getFullYear()}년  `);S(86,String(r.start.getMonth()+1));S(88,String(r.start.getDate()));
-  if(SET.teacher)S(91,SET.teacher); if(SIG&&r.attach==='담임교사 의견서')addSigPic(doc,t[91]);
+  if(SET.teacher)S(91,SET.teacher); if(SIG){ if(r.attach==='담임교사 의견서')addSigPic(doc,t[91]); for(let i=0;i<Math.min(8,t.length);i++){if(cellText(t[i]).includes('담임')){addSigPic(doc,t[i+1]||t[i]);break;}} }
   const on=new Set();const ti={'결석':0,'조퇴':1,'지각':2,'결과':3}[r.typ];[ti,4+ti,8+ti].forEach(x=>on.add(x));
   on.add({'질병':12,'기타':13,'출석인정':14}[r.cat]);
   if(r.cat==='출석인정'&&r.sub)on.add(14+SUBS.indexOf(r.sub));
@@ -321,7 +321,7 @@ async function generate(){
     zip.file('Contents/section0.xml',xml);
     const mt=await zip.file('mimetype').async('string');zip.file('mimetype',mt,{compression:'STORE'});
     
-    if(SIG&&list.some(r=>r.attach==='담임교사 의견서')){
+    if(SIG&&list.length){
       zip.file('BinData/sigimg.png',SIG.split(',')[1],{base64:true});
       const hpfName=Object.keys(zip.files).find(n=>/content\.hpf$/i.test(n));
       if(hpfName){let hpf=await zip.file(hpfName).async('string');
@@ -341,16 +341,27 @@ async function generate(){
 /* ---------------- signature ---------------- */
 let SIG=lsGet('absenceSig',null);
 function sigSave(){try{localStorage.setItem('absenceSig',JSON.stringify(SIG));}catch(e){} const el=$('#sigStatus'); if(el)el.textContent=SIG?'서명이 저장돼 있어요. 담임교사 의견서 첨부 시에만 들어가요.':'아직 서명이 없어요.';}
+
+function trimSig(c){
+  const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;
+  let minX=c.width,minY=c.height,maxX=0,maxY=0,found=false;
+  for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++){if(d[(yy*c.width+xx)*4+3]>10){found=true;if(xx<minX)minX=xx;if(xx>maxX)maxX=xx;if(yy<minY)minY=yy;if(yy>maxY)maxY=yy;}}
+  if(!found)return null;
+  const pad=6;minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(c.width-1,maxX+pad);maxY=Math.min(c.height-1,maxY+pad);
+  const o=document.createElement('canvas');o.width=maxX-minX+1;o.height=maxY-minY+1;
+  o.getContext('2d').drawImage(c,minX,minY,o.width,o.height,0,0,o.width,o.height);
+  return o.toDataURL('image/png');
+}
 function initSig(){
-  const c=$('#sigPad'); if(!c)return; const x=c.getContext('2d'); x.lineWidth=2.4; x.lineCap='round'; x.strokeStyle='#111';
+  const c=$('#sigPad'); if(!c)return; const x=c.getContext('2d'); x.lineWidth=2.6; x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#1a1a2e';
   if(SIG){const im=new Image(); im.onload=()=>x.drawImage(im,0,0,c.width,c.height); im.src=SIG;}
   let draw=false,lx=0,ly=0;
   const pos=e=>{const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
   c.addEventListener('pointerdown',e=>{draw=true;[lx,ly]=pos(e);c.setPointerCapture(e.pointerId);});
-  c.addEventListener('pointermove',e=>{if(!draw)return;const [nx,ny]=pos(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();lx=nx;ly=ny;});
-  c.addEventListener('pointerup',()=>{draw=false;SIG=c.toDataURL('image/png');sigSave();});
+  c.addEventListener('pointermove',e=>{if(!draw)return;const [nx,ny]=pos(e);const mx=(lx+nx)/2,my=(ly+ny)/2;x.beginPath();x.moveTo(lx,ly);x.quadraticCurveTo(lx,ly,mx,my);x.stroke();lx=nx;ly=ny;});
+  c.addEventListener('pointerup',()=>{draw=false;SIG=trimSig(c);sigSave();});
   $('#sigClear').addEventListener('click',()=>{x.clearRect(0,0,c.width,c.height);SIG=null;sigSave();});
-  $('#sigFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);SIG=c.toDataURL('image/png');sigSave();};im.src=rd.result;};rd.readAsDataURL(f);});
+  $('#sigFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);SIG=trimSig(c);sigSave();};im.src=rd.result;};rd.readAsDataURL(f);});
   sigSave();
 }
 function addSigPic(doc,tc){
