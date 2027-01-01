@@ -50,20 +50,55 @@ function linesOf(size,marked){
   chk(Array.from({length:size},(_,i)=>i*size+(size-1-i)));
   return lines;
 }
+// ---------- 배치 단계: waiting(배치) → countdown → playing ----------
+const PLACE_MS=90000,GRACE_MS=1500,COUNT_MS=4000;
+const emptyBoard=size=>Array(size*size).fill(null);
+const wordsOf=p=>p.words||p.board; // 이전 버전에서 만든 방 호환
+// 판 검사: 내게 배정된 단어만, 중복 없이. full이면 빈칸도 불가
+function validBoard(p,size,b,full){
+  if(!Array.isArray(b)||b.length!==size*size)return false;
+  const own=new Set(wordsOf(p)),used=new Set();
+  return b.every(w=>{
+    if(w===null)return!full;
+    if(!own.has(w)||used.has(w))return false;
+    used.add(w);return true;
+  });
+}
+// 빈칸만 남은 단어로 무작위 채우기
+function fillBoard(p){
+  const used=new Set(p.board.filter(Boolean));
+  const rest=shuffle(wordsOf(p).filter(w=>!used.has(w)));
+  p.board=p.board.map(w=>w||rest.pop());
+}
+// 시간에 따른 단계 전환. 바뀐 게 있으면 true
+function advance(r){
+  const now=Date.now();let changed=false;
+  if(r.phase==="waiting"){
+    const list=Object.values(r.players);
+    // 빈칸 자동 채우기는 타이머를 시작했을 때만, 전원 준비는 타이머 없이도 바로 시작
+    if(r.deadline&&now>=r.deadline+GRACE_MS)for(const p of list)if(!p.ready){fillBoard(p);p.ready=true;changed=true}
+    if(list.length&&list.every(p=>p.ready)){r.phase="countdown";r.startAt=now+COUNT_MS;changed=true}
+  }
+  if(r.phase==="countdown"&&now>=r.startAt){r.phase="playing";r.lastDraw=now;changed=true}
+  if(changed)r.t=now;
+  return changed;
+}
+const autoDue=r=>r.phase==="playing"&&r.auto>0&&Date.now()-(r.lastDraw||0)>=r.auto*1000&&r.drawn.length<r.pool.length;
 function cleanup(d){
   const now=Date.now();
   for(const[code,r]of Object.entries(d.rooms))if(now-r.t>864e5)delete d.rooms[code];
 }
 function roomView(r,me){
-  const players=Object.entries(r.players).map(([id,p])=>({nick:p.nick,rank:p.rank||0,lines:p.lines||0,host:id===r.hostId}));
+  const players=Object.entries(r.players).map(([id,p])=>({nick:p.nick,rank:p.rank||0,lines:p.lines||0,ready:!!p.ready,host:id===r.hostId}));
   players.sort((a,b)=>(a.rank||99)-(b.rank||99)||(b.host-a.host));
   const v={ok:true,code:r.code,topic:r.topic,size:r.size,target:r.target,
     phase:r.phase||"playing",auto:r.auto||0,
     drawn:r.drawn,poolLeft:r.pool.length-r.drawn.length,players,
-    winners:r.winners,started:r.phase==="playing"};
+    winners:r.winners,started:r.phase==="playing",
+    round:r.round||0,now:Date.now(),deadline:r.deadline||0,startAt:r.startAt||0};
   if(me&&r.players[me]){
     const p=r.players[me];
-    v.me={nick:p.nick,board:p.board,rank:p.rank||0,lines:p.lines||0,host:me===r.hostId};
+    v.me={nick:p.nick,board:p.board,words:wordsOf(p),ready:!!p.ready,rank:p.rank||0,lines:p.lines||0,host:me===r.hostId};
     if(me===r.hostId)v.tk=r.tk; // 방장이 바뀌어도 새 방장이 이어받을 수 있게
   }
   return v;
@@ -88,20 +123,20 @@ export async function onRequestPost({env,request}){
     if(q.a==="state"){
       const d=await load(env),r=d.rooms[String(q.code||"")];
       if(!r)return json({ok:false,error:"방을 찾을 수 없어요. 코드를 확인해 주세요."});
-      // 자동 뽑기: 시간이 됐으면 조회 요청이 대신 한 개 뽑는다(조건부 저장이라 중복 없음)
-      if(r.phase==="playing"&&r.auto>0&&Date.now()-(r.lastDraw||0)>=r.auto*1000&&r.drawn.length<r.pool.length){
+      // 단계 전환이나 자동 뽑기 시간이 됐으면 조회 요청이 대신 처리한다(조건부 저장이라 중복 없음)
+      if(advance(structuredClone(r))||autoDue(r)){
         const out=await mutate(env,dd=>{
           const rr=dd.rooms[String(q.code||"")];
           if(!rr)return{ok:false,error:"방을 찾을 수 없어요. 코드를 확인해 주세요."};
-          if(rr.phase==="playing"&&rr.auto>0&&Date.now()-(rr.lastDraw||0)>=rr.auto*1000)drawWord(rr);
-          return roomView(rr,q.me);
+          let changed=advance(rr);
+          if(autoDue(rr)){drawWord(rr);changed=true}
+          return changed?roomView(rr,q.me):{...roomView(rr,q.me),nowrite:true};
         });
         return json(out);
       }
       return json(roomView(r,q.me));
     }
-    const out=await mutate(env,d=>{
-      cleanup(d);
+    const act=d=>{
       if(q.a==="create"){
         const pool=[...new Set((Array.isArray(q.pool)?q.pool:[]).map(w=>String(w).trim()).filter(Boolean))];
         const size=[3,4,5].includes(q.size)?q.size:5;
@@ -113,8 +148,8 @@ export async function onRequestPost({env,request}){
         do{code=String(1000+Math.random()*9000|0)}while(d.rooms[code]);
         const tk=rid()+rid(),me=rid();
         d.rooms[code]={code,tk,hostId:me,topic:String(q.topic||"빙고").slice(0,30),size,target,pool,
-          phase:"waiting",auto:0,lastDraw:0,
-          drawn:[],players:{[me]:{nick,board:makeBoard(pool,size),rank:0,lines:0,t:Date.now()}},
+          phase:"waiting",auto:0,lastDraw:0,round:1,deadline:0,startAt:0,
+          drawn:[],players:{[me]:{nick,words:makeBoard(pool,size),board:emptyBoard(size),ready:false,rank:0,lines:0,t:Date.now()}},
           winners:[],t:Date.now()};
         return{...roomView(d.rooms[code],me),meId:me};
       }
@@ -125,7 +160,10 @@ export async function onRequestPost({env,request}){
         if(!nick)return{ok:false,error:"닉네임을 입력해 주세요."};
         if(Object.keys(r.players).length>=200)return{ok:false,error:"방이 가득 찼어요."};
         const me=rid();
-        r.players[me]={nick,board:makeBoard(r.pool,r.size),rank:0,lines:0,t:Date.now()};
+        const words=makeBoard(r.pool,r.size);
+        // 카운트다운·게임 중에 들어오면 무작위 판으로 바로 참여
+        const late=r.phase!=="waiting";
+        r.players[me]={nick,words,board:late?shuffle(words):emptyBoard(r.size),ready:late,rank:0,lines:0,t:Date.now()};
         r.t=Date.now();
         return{...roomView(r,me),meId:me};
       }
@@ -141,6 +179,23 @@ export async function onRequestPost({env,request}){
         r.t=Date.now();
         return{ok:true,left:true};
       }
+      if(q.a==="place"||q.a==="ready"||q.a==="unready"){
+        // q.me 본인의 판만 바꾼다
+        const p=r.players[q.me];
+        if(!p)return{ok:false,error:"먼저 방에 입장해 주세요."};
+        if(r.phase!=="waiting"||(r.deadline&&Date.now()>=r.deadline+(q.a==="unready"?0:GRACE_MS)))
+          return{ok:false,error:"배치 시간이 끝났어요."};
+        if(q.a==="unready")p.ready=false;
+        else{
+          if(p.ready)return{ok:false,error:"준비를 취소해야 바꿀 수 있어요."};
+          if(!validBoard(p,r.size,q.board,q.a==="ready"))
+            return{ok:false,error:q.a==="ready"?"빈칸이나 중복이 있어 준비할 수 없어요.":"잘못된 배치예요."};
+          p.board=[...q.board];
+          if(q.a==="ready")p.ready=true;
+        }
+        r.t=Date.now();
+        return roomView(r,q.me);
+      }
       if(q.a==="start"||q.a==="draw"||q.a==="reset"||q.a==="close"||q.a==="auto"){
         if(q.tk!==r.tk)return{ok:false,error:"방장만 할 수 있어요."};
         if(q.a==="close"){delete d.rooms[r.code];return{ok:true,closed:true}}
@@ -149,17 +204,18 @@ export async function onRequestPost({env,request}){
           r.lastDraw=Date.now();r.t=Date.now();
           return roomView(r,q.me);
         }
-        if(q.a==="start"){
-          if(r.phase==="playing")return{...roomView(r,q.me),nowrite:true};
-          r.phase="playing";r.lastDraw=Date.now();r.t=Date.now();
+        if(q.a==="start"){ // 방장: 90초 배치 타이머 시작
+          if(r.phase!=="waiting"||r.deadline)return{...roomView(r,q.me),nowrite:true};
+          r.deadline=Date.now()+PLACE_MS;r.t=Date.now();
           return roomView(r,q.me);
         }
         if(q.a==="reset"){
           r.drawn=[];r.winners=[];r.phase="waiting";r.lastDraw=0;r.t=Date.now();
-          for(const p of Object.values(r.players)){p.board=makeBoard(r.pool,r.size);p.rank=0;p.lines=0}
+          r.round=(r.round||0)+1;r.deadline=0;r.startAt=0;
+          for(const p of Object.values(r.players)){p.words=makeBoard(r.pool,r.size);p.board=emptyBoard(r.size);p.ready=false;p.rank=0;p.lines=0}
           return roomView(r,q.me);
         }
-        if(r.phase!=="playing")return{ok:false,error:"아직 시작 전이에요. 시작 버튼을 눌러 주세요."};
+        if(r.phase!=="playing")return{ok:false,error:"아직 시작 전이에요."};
         const word=drawWord(r);
         if(!word)return{ok:false,error:"뽑을 단어가 다 떨어졌어요!"};
         return{...roomView(r,q.me),word};
@@ -182,6 +238,19 @@ export async function onRequestPost({env,request}){
         return{...roomView(r,q.me),verified:lines.length};
       }
       return{ok:false,error:"알 수 없는 요청입니다"};
+    };
+    const out=await mutate(env,d=>{
+      cleanup(d);
+      const code=String(q.code||"");
+      const before=d.rooms[code]?advance(d.rooms[code]):false;
+      const res=act(d);
+      const r=d.rooms[code];
+      const after=r?advance(r):false;
+      if(before||after){
+        delete res.nowrite;
+        if(r&&res.code)Object.assign(res,roomView(r,res.meId||q.me));
+      }
+      return res;
     });
     return json(out);
   }catch(e){return json({ok:false,error:e.message||"서버 오류가 났어요."},500)}
