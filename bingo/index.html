@@ -121,12 +121,12 @@ body.playing .cat,body.playing h1,body.playing .sub{display:none}
 #pang small{color:#fff;font-size:20px}
 @keyframes pang{from{transform:scale(.05) rotate(-20deg)}}
 .cell.sel{outline:4px solid #ff5d8f;outline-offset:-4px;transform:scale(1.05)}
-#place-panel{text-align:center;margin:10px auto;font-weight:800}
-#place-panel .row{justify-content:center;margin-top:8px}
+#place-panel,#solo-place{text-align:center;margin:10px auto;font-weight:800}
+#place-panel .row,#solo-place .row{justify-content:center;margin-top:8px}
 .placing .cell,.chip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .placing img{pointer-events:none}
 .cell.empty{background:rgba(255,255,255,.45);border-style:dashed;color:#777;font-size:24px}
-#place-tray{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:52px;margin-top:10px;padding:8px;border:3px dashed var(--ink);border-radius:16px;background:#f8f7ff}
+#place-tray,#solo-tray{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:52px;margin-top:10px;padding:8px;border:3px dashed var(--ink);border-radius:16px;background:#f8f7ff}
 .chip{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:4px 9px;font:inherit;font-size:14px;cursor:grab;word-break:keep-all}
 .chip .px{width:22px;margin:0}
 .chip.sel{background:#ffe3ec;outline:3px solid var(--pink)}
@@ -214,6 +214,17 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/
     <div class="banner" id="solo-banner"></div>
     <div class="drawn-word" id="solo-word"><small>단어 뽑기를 눌러 보세요</small></div>
     <div class="stat"><span id="solo-topic"></span><span id="solo-lines">빙고 0줄</span><span id="solo-left"></span></div>
+    <div id="solo-place" class="hidden">
+      <div>🧩 단어를 끌어 놓거나, 단어를 누른 뒤 칸을 눌러요 (놓은 칸을 두 번 누르면 빠져요)</div>
+      <div class="row">
+        <button class="ghost" id="solo-fill">🎲 빈칸 랜덤</button>
+        <button class="ghost" id="solo-shuffle">🔀 전체 섞기</button>
+        <button class="ghost" id="solo-remove">➖ 선택 칸 빼기</button>
+        <button class="ghost" id="solo-reset">↩ 모두 빼기</button>
+      </div>
+      <div class="row"><button class="big pink" id="solo-go">▶ 시작</button></div>
+      <div id="solo-tray"></div>
+    </div>
     <div class="board" id="solo-board"></div>
     <div class="row" style="justify-content:center">
       <button class="ghost" id="solo-again">↻ 새 판</button>
@@ -636,6 +647,7 @@ $("target-seg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
 
 // ---------- 탭 ----------
 function show(id){
+  endDrag();stopSoloCount();
   document.body.classList.toggle("playing",id==="solo"||id==="room");
   if(id==="solo"||id==="room")scrollTo(0,0);else $("pang").classList.add("hidden");
   ["picker","solo","join","room"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
@@ -661,16 +673,83 @@ $("join-nick").value=savedNick;$("host-nick").value=savedNick;
 let solo=null;
 function startSolo(){
   setTheme(selTopic);
-  solo={topic:selTopic,size:selSize,board:makeBoard(selTopic.words,selSize),
+  stopSoloCount();
+  const words=makeBoard(selTopic.words,selSize);
+  solo={topic:selTopic,size:selSize,words,board:words.map(()=>null),placing:true,counting:false,timer:null,sel:null,
         marked:new Set(),
         bag:shuffle(selTopic.words),drawn:[],lines:0,reach:0,stamp:-1,goalDone:false};
   $("solo-banner").textContent="";
-  $("solo-word").innerHTML="<small>단어 뽑기를 눌러 보세요</small>";
+  $("solo-word").innerHTML="<small>배치를 마치고 시작을 눌러요</small>";
   show("solo");drawSolo();
 }
+// ---------- 혼자 하기: 직접 배치 ----------
+const soloEditing=()=>!!solo&&solo.placing&&!solo.counting&&!$("solo").classList.contains("hidden");
+function soloChanged(){solo.sel=null;pop();drawSolo()}
+function soloMove(from,to){
+  if(soloEditing()&&applyMove(solo.board,from,to))soloChanged();
+}
+function tapSolo(i){
+  if(!soloEditing())return;
+  const s=solo.sel;
+  if(s&&s.i===i)soloMove(s,"tray"); // 선택한 칸을 다시 누르면 빼기
+  else if(s&&(solo.board[i]||s.i===undefined||solo.board[s.i]))soloMove(s,i);
+  else if(solo.board[i]){solo.sel={i};drawSolo()}
+}
+function soloPlaceUI(){
+  const on=solo.placing;
+  $("solo-place").classList.toggle("hidden",!on);
+  $("solo-draw").classList.toggle("hidden",on);
+  $("solo-word").classList.toggle("hidden",on);
+  $("solo-lines").classList.toggle("hidden",on);
+  $("solo-left").classList.toggle("hidden",on);
+  $("solo-board").classList.toggle("placing",on);
+  if(!on)return;
+  const s=solo.sel,edit=!solo.counting,empty=solo.board.filter(w=>!w).length;
+  $("solo-fill").disabled=!edit||!empty;
+  $("solo-shuffle").disabled=$("solo-reset").disabled=!edit;
+  $("solo-remove").disabled=!edit||!s||s.i===undefined;
+  $("solo-go").disabled=!edit||!!empty;
+  $("solo-go").textContent=empty?`▶ 시작 (빈칸 ${empty}개)`:"▶ 시작";
+  $("solo-tray").innerHTML=trayHtml(solo.words,solo.board,s,solo.topic.n);
+}
+function stopSoloCount(){
+  if(!solo||!solo.counting)return;
+  clearTimeout(solo.timer);solo.counting=false;$("countdown").classList.add("hidden");
+}
+function soloCount(n){
+  $("countdown-n").textContent=n;tick();
+  solo.timer=setTimeout(()=>{
+    if(n>1){soloCount(n-1);return}
+    stopSoloCount();solo.placing=false;
+    $("solo-word").innerHTML="<small>게임 시작! 단어 뽑기를 눌러 보세요</small>";
+    drawSolo();fanfare();
+  },1000);
+}
+$("solo-go").onclick=()=>{
+  if(!soloEditing()||!solo.board.every(Boolean))return;
+  endDrag();solo.sel=null;solo.counting=true;drawSolo();
+  $("countdown").classList.remove("hidden");soloCount(3);
+};
+$("solo-fill").onclick=()=>{
+  if(!soloEditing())return;
+  const rest=shuffle(solo.words.filter(w=>!solo.board.includes(w)));
+  solo.board=solo.board.map(w=>w||rest.pop());soloChanged();
+};
+$("solo-shuffle").onclick=()=>{if(!soloEditing())return;solo.board=shuffle(solo.words);soloChanged()};
+$("solo-remove").onclick=()=>{if(solo.sel&&solo.sel.i!==undefined)soloMove(solo.sel,"tray")};
+$("solo-reset").onclick=()=>{if(!soloEditing())return;solo.board=solo.board.map(()=>null);soloChanged()};
+$("solo-tray").onclick=e=>{
+  if(!soloEditing())return;
+  const chip=e.target.closest(".chip");
+  if(chip){solo.sel=solo.sel&&solo.sel.word===chip.dataset.word?null:{word:chip.dataset.word};drawSolo()}
+  else if(solo.sel&&solo.sel.i!==undefined)soloMove(solo.sel,"tray");
+};
+
 function drawSolo(){
   $("solo-board").dataset.topic=solo.topic.n;
+  soloPlaceUI();
   const r=renderBoard($("solo-board"),solo.board,solo.size,solo.marked,(i,el)=>{
+    if(solo.placing){tapSolo(i);return}
     const w=solo.board[i];
     if(solo.marked.has(i)){solo.marked.delete(i);solo.stamp=-1}
     else if(solo.drawn.includes(w)){solo.marked.add(i);solo.stamp=i;stampSnd();if(navigator.vibrate)navigator.vibrate(40)}
@@ -679,6 +758,7 @@ function drawSolo(){
     if(solo.lines>=5&&!solo.goalDone){solo.goalDone=true;bigWin("🎉 빙고 5줄 완성!!")}
     else{celebrate(solo.lines,prev,$("solo-banner"));reachCheck(solo.reach,prevReach,$("solo-banner"))}
   },solo.stamp);
+  if(solo.placing&&solo.sel&&solo.sel.i!==undefined)$("solo-board").children[solo.sel.i].classList.add("sel");
   solo.lines=r.lines;solo.reach=r.reach;
   $("solo-topic").textContent=`${solo.topic.e} ${solo.topic.n}`;
   $("solo-lines").textContent=`빙고 ${r.lines}줄${r.reach?" · 🔥리치":""}`;
@@ -870,14 +950,20 @@ async function saveBoard(){
     else{$("rm-msg").textContent="";if(!cur.busy&&!cur.dirty)applyRoom(r)}
   }catch(e){if(rm===cur){cur.dirty=true;cur.saveTimer=setTimeout(saveBoard,1000)}}
 }
+// 판에 이동을 적용. 바뀌었으면 true
+function applyMove(b,from,to){
+  if(to==="tray"){if(from.i===undefined||!b[from.i])return false;b[from.i]=null}
+  else if(from.i===undefined){if(b.includes(from.word))return false;b[to]=from.word} // 있던 단어는 남은 항목으로
+  else{if(from.i===to)return false;[b[from.i],b[to]]=[b[to],b[from.i]]}
+  return true;
+}
+const trayHtml=(words,board,s,topic)=>words.filter(w=>!board.includes(w)).map(w=>
+  `<button type="button" class="chip${s&&s.word===w?" sel":""}" data-word="${esc(w)}">${picHtml(w,topic)}${esc(w)}</button>`).join("")
+  ||"<span>모두 배치했어요! (여기로 끌면 빼져요)</span>";
 // from: {word} = 남은 항목, {i} = 배치된 칸 / to: 칸 번호 또는 "tray"
 function moveItem(from,to){
   if(!canEdit())return;
-  const b=rm.board;
-  if(to==="tray"){if(from.i===undefined||!b[from.i])return;b[from.i]=null}
-  else if(from.i===undefined){if(b.includes(from.word))return;b[to]=from.word} // 있던 단어는 남은 항목으로
-  else{if(from.i===to)return;[b[from.i],b[to]]=[b[to],b[from.i]]}
-  changed();
+  if(applyMove(rm.board,from,to))changed();
 }
 function tapCell(i){
   if(!canEdit()){toast(rm.ready?"준비를 취소하면 바꿀 수 있어요":"배치 시간이 끝났어요");return}
@@ -897,19 +983,23 @@ function drawPlacing(){
   const done=$("place-done");
   done.textContent=rm.ready?"↩ 준비 취소":full?"✅ 준비":`✅ 준비 (빈칸 ${rm.board.filter(w=>!w).length}개)`;
   done.disabled=timeUp()||(!rm.ready&&!full);
-  $("place-tray").innerHTML=trayWords().map(w=>
-    `<button type="button" class="chip${s&&s.word===w?" sel":""}" data-word="${esc(w)}">${picHtml(w,rm.topic)}${esc(w)}</button>`).join("")
-    ||"<span>모두 배치했어요! (여기로 끌면 빼져요)</span>";
+  $("place-tray").innerHTML=trayHtml(rm.words,rm.board,s,rm.topic);
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // 드래그 앤 드롭 (마우스·터치 공용)
 let drag=null,noClick=false;
 function endDrag(){if(drag&&drag.ghost)drag.ghost.remove();drag=null}
+function placeTarget(){
+  if(soloEditing())return{board:solo.board,boardSel:"#solo-board",traySel:"#solo-tray",move:soloMove};
+  if(!$("room").classList.contains("hidden")&&canEdit())return{board:rm.board,boardSel:"#rm-board",traySel:"#place-tray",move:moveItem};
+  return null;
+}
 addEventListener("pointerdown",e=>{
   noClick=false;
-  if(!canEdit()||drag||e.button>0)return;
-  const chip=e.target.closest("#place-tray .chip"),cell=e.target.closest("#rm-board .cell");
-  const from=chip?{word:chip.dataset.word}:cell&&rm.board[cell.dataset.i]?{i:+cell.dataset.i}:null;
+  const p=placeTarget();
+  if(!p||drag||e.button>0)return;
+  const chip=e.target.closest(p.traySel+" .chip"),cell=e.target.closest(p.boardSel+" .cell");
+  const from=chip?{word:chip.dataset.word}:cell&&p.board[cell.dataset.i]?{i:+cell.dataset.i}:null;
   if(from)drag={from,id:e.pointerId,x:e.clientX,y:e.clientY,ghost:null};
 });
 addEventListener("pointermove",e=>{
@@ -917,7 +1007,7 @@ addEventListener("pointermove",e=>{
   if(!drag.ghost){
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
     const g=drag.ghost=document.createElement("div");g.className="chip drag-ghost";
-    g.textContent=drag.from.word||rm.board[drag.from.i];document.body.appendChild(g);
+    g.textContent=drag.from.word||placeTarget()?.board[drag.from.i]||"";document.body.appendChild(g);
   }
   drag.ghost.style.left=e.clientX+"px";drag.ghost.style.top=e.clientY+"px";
 });
@@ -926,10 +1016,11 @@ addEventListener("pointerup",e=>{
   const{from,ghost}=drag;endDrag();
   if(!ghost)return; // 움직이지 않았으면 탭(click)으로 처리
   noClick=true;
+  const p=placeTarget();if(!p)return;
   const t=document.elementFromPoint(e.clientX,e.clientY);
-  const cell=t&&t.closest("#rm-board .cell");
-  if(cell)moveItem(from,+cell.dataset.i);
-  else if(t&&t.closest("#place-tray"))moveItem(from,"tray");
+  const cell=t&&t.closest(p.boardSel+" .cell");
+  if(cell)p.move(from,+cell.dataset.i);
+  else if(t&&t.closest(p.traySel))p.move(from,"tray");
 });
 addEventListener("pointercancel",endDrag);
 addEventListener("click",e=>{if(noClick){noClick=false;e.stopPropagation();e.preventDefault()}},true);
