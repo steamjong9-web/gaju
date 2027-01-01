@@ -120,8 +120,12 @@ body.playing .cat,body.playing h1,body.playing .sub{display:none}
 #pang b.long{font-size:min(9vw,60px)}
 #pang small{color:#fff;font-size:20px}
 @keyframes pang{from{transform:scale(.05) rotate(-20deg)}}
+.cell.sel{outline:4px solid #ff5d8f;outline-offset:-4px;transform:scale(1.05)}
+#place-panel{text-align:center;margin:10px auto;font-weight:800}
+#place-panel .row{justify-content:center;margin-top:8px}
+.cell{touch-action:none}
 </style>
-<style>은 </head> 바로 위에 붙이기 ===== -->
+<!-- art style -->
 <style>
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/bg_main.webp) center/cover no-repeat}
 #ba-mascot{position:fixed;left:6px;bottom:6px;width:clamp(72px,18vw,170px);z-index:40;pointer-events:none;display:none}
@@ -246,6 +250,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/
       </div>
     </div>
 
+    <div id="place-panel"><div>🧩 직접 배치: 단어를 끌거나, 두 칸을 차례로 눌러 자리를 바꿔요 <span id="place-time"></span></div><div class="row"><button class="ghost" id="place-shuffle">🔀 섞기</button><button class="ghost" id="place-reset">↩ 처음대로</button><button class="ghost" id="place-done">✅ 배치 완료</button></div></div>
     <div class="board" id="rm-board"></div>
     <div class="row" style="justify-content:center">
       <button class="big pink" id="rm-bingo" disabled>🎉 빙고!</button>
@@ -463,7 +468,7 @@ function renderBoard(el,board,size,marked,onTap,stampIdx){
     s.textContent=w;
     d.insertAdjacentHTML("beforeend",picHtml(w,el.dataset.topic));
     d.appendChild(s);
-    d.onclick=()=>onTap(i,d);
+    d.dataset.i=i;d.onclick=()=>onTap(i,d);
     el.appendChild(d);
   });
   return{lines:lines.length,reach:reach.size};
@@ -688,7 +693,7 @@ function enterRoom(r,code,meId){
   const topic=TOPICS.find(t=>t.n===r.topic);
   if(topic)setTheme(topic);
   rm={code,me:meId,tk:r.tk||"",host:!!(r.me&&r.me.host),
-      board:r.me.board,marked:new Set(),
+      board:[...r.me.board],serverBoard:[...r.me.board],sel:-1,placed:false,placeEnd:Date.now()+90000,marked:new Set(),
       drawn:[],size:r.size,target:r.target,topic:r.topic,phase:r.phase,
       lines:0,reach:0,rank:0,stamp:-1,lastWord:"",winnerCount:(r.winners||[]).length,
       playerCount:0,pool:topic?topic.words:null};
@@ -736,8 +741,8 @@ function applyRoom(r,first){
   if(!rm)return;
   // 새 판: 판이 바뀌면 표시 초기화
   const newBoard=r.me&&r.me.board;
-  if(newBoard&&JSON.stringify(newBoard)!==JSON.stringify(rm.board)){
-    rm.board=newBoard;rm.marked=new Set();
+  if(newBoard&&JSON.stringify([...newBoard].sort())!==JSON.stringify([...rm.serverBoard].sort())){
+    rm.board=[...newBoard];rm.serverBoard=[...newBoard];rm.sel=-1;rm.placed=false;rm.placeEnd=Date.now()+90000;rm.marked=new Set();
     rm.lines=0;rm.reach=0;rm.rank=0;rm.stamp=-1;rm.lastWord="";rm.winnerCount=0;
     $("rm-banner").textContent="↻ 새 판이 준비됐어요!";
   }
@@ -774,7 +779,7 @@ function applyRoom(r,first){
   }
   rm.winnerCount=winners.length;
   // 화면 갱신
-  $("rm-waiting").classList.toggle("hidden",r.phase!=="waiting");
+  $("rm-waiting").classList.toggle("hidden",r.phase!=="waiting");$("place-panel").classList.toggle("hidden",r.phase!=="waiting"||rm.placed);
   const hostNick=(r.players.find(p=>p.host)||{}).nick||"방장";
   $("rm-wait-msg").textContent=r.phase==="waiting"
     ?(rm.host?`친구 ${r.players.length}명 모였어요. 준비되면 시작 버튼을 눌러요!`:`${hostNick} 방장이 시작하길 기다리는 중… (${r.players.length}명)`)
@@ -801,7 +806,11 @@ function applyRoom(r,first){
 function drawRoom(){
   $("rm-board").dataset.topic=rm.topic;
   const r=renderBoard($("rm-board"),rm.board,rm.size,rm.marked,(i,el)=>{
-    if(rm.phase!=="playing"){toast("아직 시작 전이에요!");return}
+    if(rm.phase!=="playing"){
+      if(rm.placed||Date.now()>rm.placeEnd){toast("배치가 끝났어요. 방장이 시작하면 뽑혀요!");return}
+      if(rm.sel<0){rm.sel=i;el.classList.add("sel");return}
+      if(rm.sel===i){rm.sel=-1;drawRoom();return}
+      [rm.board[rm.sel],rm.board[i]]=[rm.board[i],rm.board[rm.sel]];rm.sel=-1;ding();drawRoom();return}
     const w=rm.board[i];
     if(rm.marked.has(i)){rm.marked.delete(i);rm.stamp=-1}
     else if(rm.drawn.includes(w)){rm.marked.add(i);rm.stamp=i;stampSnd();if(navigator.vibrate)navigator.vibrate(40)}
@@ -812,6 +821,15 @@ function drawRoom(){
     if(rm.lines>=rm.target&&!rm.rank)$("rm-banner").textContent="🎉 빙고 버튼을 눌러요!";
   },rm.stamp);
   rm.lines=r.lines;rm.reach=r.reach;
+  if(rm.phase==="waiting"&&!rm.placed){
+    const left=Math.max(0,Math.ceil((rm.placeEnd-Date.now())/1000));
+    $("place-time").textContent="· 남은 시간 "+left+"초";
+    [...$("rm-board").children].forEach(c=>{
+      c.onpointerdown=e=>{c.dataset.drag=c.dataset.i};
+      c.onpointerup=e=>{const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".cell");
+        if(t&&t.dataset.i!==c.dataset.i&&Date.now()<=rm.placeEnd){const a=+c.dataset.i,b=+t.dataset.i;[rm.board[a],rm.board[b]]=[rm.board[b],rm.board[a]];rm.sel=-1;ding();drawRoom()}};
+    });
+  }
   $("rm-lines").textContent=`빙고 ${r.lines}줄 / 목표 ${rm.target}줄${r.reach?" · 🔥리치":""}`;
   $("rm-bingo").disabled=!(rm.phase==="playing"&&r.lines>=rm.target&&!rm.rank);
   $("rm-bingo").classList.toggle("pulse",rm.phase==="playing"&&r.lines>=rm.target&&!rm.rank);
@@ -820,7 +838,7 @@ function drawRoom(){
 $("rm-bingo").onclick=async()=>{
   $("rm-bingo").disabled=true;
   try{
-    const r=await api({a:"claim",code:rm.code,me:rm.me,marked:[...rm.marked]});
+    const r=await api({a:"claim",code:rm.code,me:rm.me,marked:[...rm.marked].map(i=>rm.serverBoard.indexOf(rm.board[i]))});
     if(!r.ok){$("rm-msg").textContent=r.error;drawRoom();return}
     if(r.me&&r.me.rank)applyRoom(r);
     else{$("rm-msg").textContent=`아직 ${r.verified}줄이에요. ${rm.target}줄이 되면 눌러 주세요!`;drawRoom()}
@@ -833,6 +851,9 @@ async function hostAction(body,errEl){
     $(errEl).textContent="";return r;
   }catch(e){$(errEl).textContent="연결이 안 돼요.";return null}
 }
+$("place-shuffle").onclick=()=>{if(!rm||rm.placed)return;rm.board=shuffle(rm.board);rm.sel=-1;drawRoom()};
+$("place-reset").onclick=()=>{if(!rm||rm.placed)return;rm.board=[...rm.serverBoard];rm.sel=-1;drawRoom()};
+$("place-done").onclick=()=>{if(!rm)return;rm.placed=true;rm.sel=-1;$("place-panel").classList.add("hidden");toast("✅ 배치 완료! 방장이 시작하길 기다려요");drawRoom()};
 $("rm-start").onclick=async()=>{
   const r=await hostAction({a:"start"},"rm-msg");
   if(r){toast("▶ 게임 시작!");fanfare();confetti(70);applyRoom(r)}
@@ -866,7 +887,7 @@ $("rm-leave").onclick=async()=>{
 setTheme(selTopic);
 renderCats();renderTopics();
 </script>
-<script>는 </body> 바로 위(기존 스크립트 뒤)에 붙이기 ===== -->
+<!-- art script -->
 <script>
 window.BingoArt = (() => {
   const CFG = {
