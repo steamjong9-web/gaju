@@ -258,16 +258,16 @@ R('c',/모의고사|학력\s?평가/g,'모의고사 성적·관련 실적 확인
 R('e',/대회/g,"'대회' 용어 입력 불가",'대회 준비·참가 사실까지 삭제');
 R('e',/교외\s?상|표창|감사장|공로상|상장|최우수상|우수상|장려상|모범상|금상|은상|수상(?=함|하였|했|을|한)|(?<![가-힣])상을\s?(?:받|수여)/g,'수상경력 외 영역에 상 언급 불가','상 언급 삭제, 활동 과정 서술');
 R('e',/논문[^.\n]{0,15}(?:투고|게재|발표|등재)|(?:학회지|학술지)[^.\n]{0,10}(?:투고|게재|등재)|소논문/g,'논문·소논문 실적 기재 불가',DEL);
-R('c',/논문|학회지|학술지|R&E|보고서\s?제목|참여\s?인원|소요\s?시간/g,'연구 실적 기재인지 확인','제목·주제·인원·시간 등 실적은 삭제');
-R('c',/출간|출판(?=함|하였|했|한)/g,'도서 출간 사실 기재 불가','학생 실적이면 삭제');
-R('c',/특허|실용신안|상표\s?(?:권|출원|등록)|디자인\s?(?:권|출원|등록)|지식\s?재산/g,'지식재산권 출원·등록 기재 불가','학생 실적이면 삭제');
-R('c',/해외|국외|어학\s?연수/g,'해외 활동실적 기재 불가','해외 활동이면 삭제');
+R('c',/R&E|보고서\s?제목|참여\s?인원|소요\s?시간/g,'연구 실적 기재인지 확인','제목·주제·인원·시간 등 실적은 삭제');
+R('c',/출간(?=함|하였|했|한|하여)|출판(?=함|하였|했|한|하여)/g,'도서 출간 사실 기재 불가','학생 실적이면 삭제');
+R('c',/특허\s?(?:출원|등록|취득|보유)|실용신안\s?(?:출원|등록)|상표\s?(?:권|출원|등록)|디자인\s?(?:권|출원|등록)|지식재산권\s?(?:출원|등록|취득)/g,'지식재산권 출원·등록 기재 불가','학생 실적이면 삭제');
+R('c',/(?:해외|국외)[^.\n]{0,12}(?:연수|유학|봉사|탐방|방문|체류|캠프|체험|활동)|어학\s?연수|유학\s?(?:경험|생활)|유학(?:을|를)?\s?(?:다녀|갔)/g,'해외 활동실적 기재 불가','해외 활동이면 삭제');
 R('c',/(?:의사|변호사|교수|약사|판사|부장|과장|차장|팀장|임원|대표|사장|교사)\s*(?:아버지|어머니|아빠|엄마|부모님|할아버지|할머니)|(?:아버지|어머니|부모님?|아빠|엄마|삼촌|이모|고모|가정|집안)[^.\n]{0,12}(?:의사|변호사|교수|대표|사장|판사|검사|직업|직장|직위|회사|병원|사업|형편)|기초\s?생활\s?수급|차상위|한부모/g,'부모(친인척)의 지위 암시·가정 배경','가정 배경 삭제');
 R('e',/장학(?:생|금)/g,'장학생·장학금 기재 불가',DEL);
 R('e',/[가-힣]{2,8}대학교|서울대|연세대|고려대(?![상로해한되])|성균관대|한양대|카이스트|포스텍|KAIST|POSTECH/g,'특정 대학명 기재 불가',"'대학'으로 일반화");
 R('c',/[가-힣A-Za-z]{2,}(?:연구원|연구소|재단|협회|박물관|미술관|과학관|도서관|복지관|병원|센터|시청|구청|경찰서|소방서)/g,'기관명 확인(교육관련기관은 가능)','일반 명칭으로 수정');
 R('c',/삼성|LG|현대자동차|카카오(?!톡)|애플|마이크로소프트/g,'상호명 확인','일반 명칭으로 수정');
-R('c',/강사|교수|박사|작가/g,'강사명이 함께 적혔는지 확인','강의한 사람의 이름 삭제');
+R('c',/(?<![가-힣])[가-힣]{2,4}\s?(?:강사|교수|박사|작가)(?=$|[\s.,)님은는이가을를의에게와과도만])/g,'강사명이 함께 적혔는지 확인','강의한 사람의 이름 삭제');
 R('e',/자격증|자격(?:을|를)?\s?취득|기능사|\d\s?급\s?(?:취득|합격)/g,'자격증 명칭·취득 사실 기재 불가',DEL);
 R('e',/MOOC|KOCW|(?<![A-Za-z])Mooc|무크/g,'온라인 공개강좌 기재 불가',DEL,/세특|자유학기|행동|자율|진로/);
 R('e',/방과\s?후(?!\s?학교\s?스포츠)(?:\s?학교|\s?수업)/g,'방과후학교 활동 기재 불가',DEL,/세특|자유학기|행동|자율|진로/);
@@ -277,29 +277,32 @@ R('c',/학원|과외|컨설팅/g,'사교육 유발 표현 확인',DEL);
 R('c',/서면\s?사과|출석\s?정지|학급\s?교체|가해\s?학생/g,'학교폭력 조치 관련 표현','조치사항은 전용 영역에만 입력');
 R('c',/정당\s?(?:활동|가입)|선거\s?운동|당원/g,'정치활동 참여 기재 불가',DEL);
 R('c',/ADHD|우울|불안\s?장애|장애(?:가|를)\s?(?:있|앓)|수술|투약|복용|질환/g,'질병·건강 등 민감정보 확인','꼭 필요한 내용인지 확인 후 삭제');
-R('c',/기부|성금|헌금/g,'단순 기부는 봉사 실적 불가','물품·현금 기부면 삭제');
+R('c',/기부(?:함|하였|했|한|활동|금)|성금(?:을|를)?\s?(?:모금|기부|전달|냄)|헌금(?:함|하였|했)/g,'단순 기부는 봉사 실적 불가','물품·현금 기부면 삭제');
 R('c',/청소년\s?단체|[가-힣]+스카우트|RCY|적십자단/g,'청소년단체는 단체명만 입력','특기사항 삭제',/동아리/);
 R('c',/방과\s?후\s?학교\s?스포츠\s?클럽/g,'정규 외 스포츠클럽은 클럽명만 입력','특기사항 삭제',/동아리/);
 R('e',/성실|적극|책임감|배려|뛰어|열심|모범|보람|깨달|느낌|우수/g,'봉사 활동내용에 정성 평가 입력 불가','객관적 활동명만 입력. 평가는 필요시 행동특성에',/봉사/);
 R('c',/진로\s?희망|희망\s?(?:직업|분야)/g,'진로희망은 진로활동에 입력','영역 확인',/자율|동아리|세특|자유학기|행동/);
 R('c',/다짐(?:함|하였|했|을)|알게\s?(?:됨|되었|됐)|깨달(?:음|았)|깨닫게/g,'지양하는 표현','관찰한 행동이나 변화로 서술');
 R('c',/완벽|최고|최상|탁월|천재|누구보다|압도적|독보적|유일|가장\s?(?:뛰어|우수|훌륭)/g,'과장 표현 확인','관찰한 구체적 행동으로 대체');
-R('c',/이 학생|위 학생|학생은|본 학생/g,'주어 표현 확인','생략해도 뜻이 통하면 삭제');
-R('e',/[★☆■□◆◇●▶▷※♥♡◎→⇒✓✔①-⑳!?^*#@]|(?<=^|\n)\s*(?:\d{1,2}[.)](?!\d)|\(\d{1,2}\)|[-•])\s/g,'특수문자·번호 기호 지양','기호 없이 문장으로');
+R('c',/이 학생|위 학생|본 학생/g,'주어 표현 확인','생략해도 뜻이 통하면 삭제');
+R('e',/[★☆■□◆◇●▶▷※♥♡◎→⇒✓✔①-⑳!?#@•▪▸►◀◁▷]|(?<=^|\n)\s*(?:\d{1,2}[.)](?!\d)|\(\d{1,2}\)|[-•])\s/g,'특수문자·번호 기호 지양','기호 없이 문장으로');
+R('e',/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,'이모지·그림문자 입력 불가','삭제');
+R('e',/(?<!\d)[*^]|[*^](?!\d)/g,'특수문자·번호 기호 지양','기호 없이 문장으로');
 R('c',/ {2,}| (?=[.,])|\.{2,}|,,/g,'불필요한 공백·부호','하나로 정리');
 [['구글|네이버','포털사이트'],['다음(?=\\s?(?:포털|검색|카페|지도))','포털사이트'],['유튜브|티빙|웨이브(?=\\s?(?:에서|영상|를 시청))|넷플릭스|왓챠|디즈니\\s?플러스','동영상 플랫폼'],['유튜버','동영상 크리에이터'],['카카오톡|카톡','메신저'],['인스타그램|페이스북|트위터|틱톡','소셜네트워크 서비스'],['커리어넷|메이저맵','진로 정보망'],['홀랜드(?:\\s?(?:직업|적성|흥미))?\\s?검사','직업선호도 검사'],[en('MBTI','gi'),'성격유형 검사'],[/(?<![A-Za-z])(?:Zoom|ZOOM)|줌(?=\s?(?:수업|화상|회의))/g,'화상 회의'],[en('VR'),'가상 현실'],[en('AR'),'증강 현실'],['아이패드|갤럭시\\s?탭','태블릿PC'],['유엔|유럽\\s?연합|유네스코','국제기구'],[en('UN|WHO|WTO|OECD|IMF|NATO'),'국제기구'],[en('TED'),'온라인 강연회'],[en('OTT'),'동영상 플랫폼'],[en('ESG'),'지속 가능 경영'],['챗\\s?GPT|ChatGPT|제미나이|뤼튼','생성형 AI'],['캔바|미리\\s?캔버스','디자인 도구'],['패들렛|띵커벨|클래스팅|구글\\s?클래스룸','온라인 학습 도구'],['카훗','온라인 퀴즈 도구'],['마인크래프트|로블록스','가상 공간 프로그램'],['파워\\s?포인트','프레젠테이션(PPT)'],['엑셀','표 계산 프로그램']]
 .forEach(([p,to])=>R('e',typeof p=='string'?new RegExp(p,'g'):p,'상호·영문 명칭은 대체 표현 사용',`'${to}'(으)로 수정`));
-[[/됬/g,'됐'],[/지\s?안(?=고|음|았)/g,'않'],[/(?:회장|반장|부장|대표|일원)으로써/g,'~으로서'],[/하므로써/g,'함으로써'],[/몇일/g,'며칠'],[/왠일/g,'웬일'],[/역활/g,'역할'],[/이끔|만듬/g,'이끎·만듦'],[/있슴|없슴/g,'있음·없음'],[/익숙치/g,'익숙지'],[/둘다/g,'둘 다'],[/(?:할|될|볼|낼|쓸|일|울|을)수(?=\s?(?:있|없))/g,'~ㄹ 수 (띄어쓰기)'],[/(?:배운|느낀|알게 된)것/g,'~ 것 (띄어쓰기)'],[/(?:가입|시작|입학)한지/g,'~한 지'],[/(?:수업|활동|토론)중(?![가-힣심요])|(?:학급|모둠|기간)내(?![가-힣])/g,'~ 중, ~ 내 (띄어쓰기)'],[/[가-힣]및/g,"'및' 앞 띄어쓰기"],[/(?:선정|설계|분석|발표|참여|탐구|조사) (?=하[고여며]|함|했)/g,"'~하다' 붙여 쓰기"]]
+[[/됬/g,'됐'],[/지\s?안(?=고|음|았)/g,'않'],[/(?:회장|반장|부장|대표|일원)으로써/g,'~으로서'],[/하므로써/g,'함으로써'],[/몇일/g,'며칠'],[/왠일/g,'웬일'],[/역활/g,'역할'],[/이끔|만듬/g,'이끎·만듦'],[/있슴|없슴/g,'있음·없음'],[/익숙치/g,'익숙지'],[/둘다/g,'둘 다'],[/(?:할|될|볼|낼|쓸|일|울|을)수(?=\s?(?:있|없))/g,'~ㄹ 수 (띄어쓰기)'],[/(?:배운|느낀|알게 된)것/g,'~ 것 (띄어쓰기)'],[/(?:가입|시작|입학)한지/g,'~한 지'],[/(?:수업|활동|토론)중(?![가-힣심요])|(?:학급|모둠|기간)내(?![가-힣])/g,'~ 중, ~ 내 (띄어쓰기)'],[/[가-힣]및(?!사회정서)/g,"'및' 앞 띄어쓰기"],[/(?:선정|설계|분석|발표|참여|탐구|조사) (?=하[고여며]|함|했)/g,"'~하다' 붙여 쓰기"]]
 .forEach(([re,to])=>R('e',re,'맞춤법·띄어쓰기 오류',to));
 R('e',/금새/g,'맞춤법 확인','금세');
+R('c',/바래(?=요|함)|[가-힣]기를\s?바래/g,'맞춤법 확인: 바래','희망 뜻이면 바라며·바람, 색이 옅어짐이면 바래');
 R('e',/보여짐|되어짐|잊혀짐|불리워짐|쓰여짐/g,'피동 표현 중복','보임·됨·잊힘·불림·쓰임 등으로');
 R('e',/(?:참여|발표|수행|노력|협력|탐구|조사|분석|설계|선정|준비|실천|관찰|기록|정리|토론|발휘|기여|성장|발전)\s함(?=[.\s]|$)/g,'맞춤법·띄어쓰기 오류','붙여 쓰기 (예: 참여함)');
-[[/할수\s?(있|없)/g,'할 수 $1'],[/될수/g,'될 수'],[/참여\s함/g,'참여함'],[/발표\s함/g,'발표함'],[/되요/g,'돼요'],[/안되/g,'안 돼'],[/로써(?=\s)/g,'로서/로써 확인'],[/희안/g,'희한'],[/일일히/g,'일일이'],[/갯수/g,'개수'],[/리더쉽/g,'리더십'],[/컨텐츠/g,'콘텐츠'],[/메세지/g,'메시지'],[/되어지/g,'되어'],[/보여지/g,'보여'],[/잊혀지/g,'잊히'],[/  +/g,'공백 하나'],[/\(\s/g,'괄호 뒤 공백 없음'],[/\s\)/g,'괄호 앞 공백 없음'],[/미리\s예습/g,'예습'],[/과반수\s이상/g,'과반수'],[/솔선수법/g,'솔선수범'],[/어의없/g,'어이없'],[/오랫만/g,'오랜만'],[/왠지/g,'왠지 확인'],[/웬지/g,'왠지'],[/베품/g,'베풂'],[/워크샵/g,'워크숍'],[/타겟/g,'타깃'],[/프리젠테이션/g,'프레젠테이션']]
+[[/할수\s?(있|없)/g,'할 수 $1'],[/될수/g,'될 수'],[/참여\s함/g,'참여함'],[/발표\s함/g,'발표함'],[/되요/g,'돼요'],[/안되/g,'안 돼'],[/희안/g,'희한'],[/일일히/g,'일일이'],[/갯수/g,'개수'],[/리더쉽/g,'리더십'],[/컨텐츠/g,'콘텐츠'],[/메세지/g,'메시지'],[/되어지/g,'되어'],[/보여지/g,'보여'],[/잊혀지/g,'잊히'],[/  +/g,'공백 하나'],[/\(\s/g,'괄호 뒤 공백 없음'],[/\s\)/g,'괄호 앞 공백 없음'],[/솔선수법/g,'솔선수범'],[/어의없/g,'어이없'],[/오랫만/g,'오랜만'],[/웬지/g,'왠지'],[/베품/g,'베풂'],[/워크샵/g,'워크숍'],[/타겟/g,'타깃'],[/프리젠테이션/g,'프레젠테이션']]
 .forEach(([re,to])=>R('e',re,'맞춤법·띄어쓰기 오류',to));
 
 
 const SENT=()=>/(?:[^.!?\n]|(?<=\d)[.!?]|\.(?=\d))+/g;
-const OK_EN=['CEO','PD','UCC','IT','POP','CF','TV','PAPS','SNS','PPT','AI','PC','kg','cm','mm','m','km','g','L','ml','mL','AB','AD','DB','DE','BC','CD','AC','BD','CE','AE','BE','EF']; // 도서명·단위·외국인 성명은 확인 필요로 구분
+const OK_EN=['CEO','PD','UCC','IT','POP','CF','TV','PAPS','SNS','PPT','AI','PC','kg','cm','mm','m','km','g','L','ml','mL','AB','AD','DB','DE','BC','CD','AC','BD','CE','AE','BE','EF','DNA','RNA','LED','LCD','USB','GPS','QR','pH','CO','HTML','CSS','WiFi']; // 도서명·단위·외국인 성명은 확인 필요로 구분
 function check(r){
   const t=r.text,h=r.hits=[],book=r.area=='독서활동';
   const add=(s,e,lv,why,fix)=>{if(/맞춤법|공백/.test(why)&&h.some(y=>/맞춤법|공백/.test(y.why)&&s<y.e&&e>y.s))return;h.push({s,e,lv,why,fix})};
@@ -327,13 +330,13 @@ function check(r){
     const spans=[...t.matchAll(PERIOD)].map(m=>[m.index,m.index+m[0].length]);
     for(const m of t.matchAll(DATE))if(!spans.some(([s,e])=>m.index>=s&&m.index<e))
       add(m.index,m.index+m[0].length,'c','연수자료: 자율활동 날짜 미입력','원문(78쪽)은 정량 기록을 허용하므로 학교 기준 확인');
-    const boss=t.match(/회장|반장/);
+    const boss=t.match(/(?:전교|학년|학급)?\s?(?:학생회\s?)?(?:회장|부회장|반장|부반장)(?:으로|으로서|직을|을 맡|역할|활동|임기|재임)|(?:^|[.\n]\s*)(?:전교|학년|학급)?\s?(?:회장|부회장|반장|부반장)(?=[\s(])/);
     if(boss){
       if(!spans.length)add(boss.index,boss.index+2,'c','임원 재임기간 확인','본인이 임원이면 (2026.03.01.-2027.02.28.) 형식으로 병기');
       else if(spans[0][0]>0)add(...spans[0],'c','재임기간 위치 확인','연수자료는 맨 앞, 원문 예시는 임원명 뒤');
-      if(!/전교|학년|학급/.test(t))add(boss.index,boss.index+2,'c','임원 종류 확인',"'전교·학년·학급' 구분 입력");
+      if(!/전교|학년|학급|반장/.test(t))add(boss.index,boss.index+2,'c','임원 종류 확인',"'전교·학년·학급' 구분 입력");
     }
-  }else for(const m of t.matchAll(DATE))add(m.index,m.index+m[0].length,'c','날짜 입력·형식 확인','필요한 날짜면 2026.03.01. 형식');
+  }else if(!r.area.startsWith('행동')&&r.area!='봉사활동')for(const m of t.matchAll(DATE))add(m.index,m.index+m[0].length,'c','날짜 입력·형식 확인','필요한 날짜면 2026.03.01. 형식');
   if(r.area.startsWith('행동'))for(const m of t.matchAll(PERIOD))add(m.index,m.index+m[0].length,'e','행동특성에는 임원 재임기간 미기재','기간 삭제');
   if(r.area=='동아리활동'){let at=0;for(const line of t.split('\n')){
     const own=r.item==6||/자율\s?동아리/.test(line),len=[...line.replace(/:\s*자율\s?동아리/,'').replace(/[()]/g,'').trim()].length;
@@ -351,16 +354,16 @@ function check(r){
 function similar(){
   const all=[];
   list.forEach((r,i)=>{if(r.item<4||r.item==8||r.item==14)return;
-    for(const m of r.text.matchAll(SENT())){const k=m[0].replace(/[^가-힣A-Za-z0-9]/g,'');
+    for(const m of r.text.matchAll(SENT())){if(r.area=='자율활동'&&/학교폭력예방교육|재난안전교육|감염병예방교육|정보통신윤리교육|학생도박예방교육|성매매성폭력예방교육|생명존중및사회정서교육|생명존중교육|환경교육|교통안전교육|심폐소생교육|입학식|졸업식|방학식|종업식|체육한마당|수학여행|구산축제|정서행동특성검사|학생회선거/.test(m[0])&&m[0].length<70)continue;const k=m[0].replace(/[^가-힣A-Za-z0-9]/g,'');
       if(k.length<18)continue;
       const g=new Set();for(let j=0;j<k.length-1;j++)g.add(k.slice(j,j+2));
-      all.push({i,g,s:m.index,e:m.index+m[0].length,seen:false})}});
+      all.push({i,g,k,s:m.index,e:m.index+m[0].length,seen:false})}});
   const flag=(a,b)=>{if(a.seen)return;a.seen=true;
     const same=a.i==b.i||list[a.i].name+list[a.i].num==list[b.i].name+list[b.i].num;
     list[a.i].hits.push({s:a.s,e:a.e,lv:'c',why:same?'같은 학생의 중복 문장':`${show(list[b.i])} 학생과 동일·유사 문장`,fix:same?'한 영역에 한 번만 입력':'개별 관찰 내용이 드러나게 수정'})};
   for(let x=0;x<all.length;x++)for(let y=x+1;y<all.length;y++){
-    const a=all[x],b=all[y];let c=0;a.g.forEach(v=>{if(b.g.has(v))c++});
-    if(2*c/(a.g.size+b.g.size)>=0.8){flag(a,b);flag(b,a)}
+    const a=all[x],b=all[y];if(a.k.replace(/\d/g,'#')===b.k.replace(/\d/g,'#')&&a.k!==b.k)continue;let c=0;a.g.forEach(v=>{if(b.g.has(v))c++});
+    const sim=2*c/(a.g.size+b.g.size);if(a.k===b.k||sim>=0.88||(sim>=0.8&&a.k.length>=45)){flag(a,b);flag(b,a)}
   }
 }
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -521,7 +524,7 @@ function importTable(t,item,m){
       if(item==2&&!text)text='';
     }else if(!text)continue;
     if(prev&&item>3&&item!=8&&(name||num)&&prev.name==name&&prev.num==num&&prev.sub==sub){prev.text+=' '+text;continue}
-    prev={item,name,num,text,f,sub,area:AREA[item],limit:item==6?0:LIM[AREA[item]],src:t.src};
+    prev={item,name,num,text,f,sub,area:AREA[item],limit:item==6?0:LIM[AREA[item]],src:t.src,grade:((t.title||'')+' '+(t.label||'')+' '+(t.file||'')+' '+t.rows.slice(0,6).join(' ')).match(/([123])\s*학년/)?.[1]*1||null};
     if(item==2&&cols)prev.counts=cols.map(k=>parseInt(get(k))||0);
     list.push(prev);count++;
     if(!prev.name)prev.name='학생'+count;
@@ -534,8 +537,62 @@ function importTable(t,item,m){
   }
   return{count,skipped};
 }
+
+/* v41: 문맥 확인(확인 등급 위주) + 오탐 필터 + 중복 제거 */
+function sentAt(t,pos){const a=Math.max(t.lastIndexOf('.',pos-1),t.lastIndexOf('\n',pos-1))+1;let b=t.indexOf('.',pos);if(b<0)b=t.length;return t.slice(a,b+1)}
+function contextCheck(r){
+  const t=r.text,out=[];const push=(s,e,lv,why,fix)=>out.push({s,e,lv,why,fix});
+  for(const m of t.matchAll(/\((\d{4})\.(\d{2})\.(\d{2})\.\s?-\s?(\d{4})\.(\d{2})\.(\d{2})\.\)/g)){
+    if(m[1]+m[2]+m[3]>m[4]+m[5]+m[6])push(m.index,m.index+m[0].length,'e','기간 시작일이 종료일보다 늦음','재임·활동 기간 날짜 확인');}
+  if(!/진로|독서|봉사/.test(r.area))
+    for(const m of t.matchAll(/할 예정|계획임|하려고 함|할 것임|예정임/g))
+      push(m.index,m.index+m[0].length,'c','계획·예정 표현 확인','이미 실행한 활동이면 결과로, 계획이면 영역 확인');
+  for(const m of t.matchAll(/(?:참여|수강|시청|체험)(?:함으로써|하여|해)[^.\n]{0,20}(?:향상|성장|발달|개선)(?:됨|되었|함)/g))
+    push(m.index,m.index+m[0].length,'c','참여만으로 향상 단정 확인','향상을 보인 구체적 행동·결과를 함께 서술');
+  for(const m of t.matchAll(/(?:항상|절대|전혀|매번|언제나)[^.\n]{0,15}(?:하지 않|못함|않음|부족|산만|다툼|갈등)/g))
+    push(m.index,m.index+m[0].length,'c','절대적 일반화 표현 확인','관찰한 날짜·상황을 근거로 서술');
+  for(const w of ['참여함','노력함','열심히','적극적으로','성실히']){
+    const idx=[...t.matchAll(new RegExp(w,'g'))];
+    if(idx.length>=3)push(idx[2].index,idx[2].index+w.length,'c',`'${w}' 표현 ${idx.length}회 반복 확인`,'구체적 행동이 드러나게 표현 다양화');}
+  const vague=[...t.matchAll(/다양한|여러 가지|많은 것/g)];
+  if(vague.length>=3)push(vague[2].index,vague[2].index+vague[2][0].length,'c','막연한 표현 반복 확인','활동명·내용을 구체적으로 서술');
+  for(const m of t.matchAll(SENT()))if(m[0].length>160)
+    push(m.index,m.index+Math.min(m[0].length,20),'c',`한 문장이 ${m[0].length}자로 김`,'문장을 나누어 가독성 확보');
+  if([4,5,9,10,11,12,13,15].includes(r.item)&&t.trim().length>0&&t.trim().length<15)
+    push(0,t.length,'c','기록이 매우 짧음 확인','누락·관찰 내용 부족 여부 확인');
+  for(const m of t.matchAll(/(?:활동|체험|교육) 등에 참여함/g))
+    push(m.index,m.index+m[0].length,'c','활동명이 막연함 확인','참여한 활동명을 구체적으로 서술');
+  for(const m of t.matchAll(/([가-힣]{2,})\s\1(?=[\s.,]|$)/g))
+    push(m.index,m.index+m[0].length,'c','같은 단어 반복 확인','중복 입력 여부 확인');
+  if(r.grade)for(const m of t.matchAll(/(?<![가-힣\d])([123])학년\s?(?:회장|부회장|반장|부반장)/g))
+    if(+m[1]!==r.grade)push(m.index,m.index+m[0].length,'c','학년 표기와 임원 학년 불일치 확인',`${r.grade}학년 기록인지 확인`);
+  return out;
+}
+const GENERIC_TITLE=/^(담당|외부|초청|지도|전문|진로|과학|수학|영어|국어|사회|역사|미술|음악|체육|기술|가정|정보|상담|학교|대학|명예|객원|전임|겸임|소설|동화|시|학습|담임|교과|전공)\s?(강사|교수|박사|작가)/;
+const GENERIC_INST=/^(학교|교내|학생상담|진로상담|상담|학교상담)(도서관|센터)$/;
+function falsePositive(r,h){
+  const seg=r.text.slice(h.s,h.e);
+  if(h.why.includes('강사명')&&GENERIC_TITLE.test(seg))return true;
+  if(h.why.includes('기관명')&&GENERIC_INST.test(seg.replace(/\s/g,'')))return true;
+  if(h.why.includes('과장 표현')&&/실험|측정|온도|수치|계산|도형|방정식|기록|점수|속도|농도/.test(sentAt(r.text,h.s)))return true;
+  if(h.why.includes('참여 사실만')){
+    const sent=sentAt(r.text,h.s);
+    if(/(관찰|보였|보임|드러|성장|변화|향상|이해|협력|배려|책임|주도|적극|성실|노력|발표|토론|질문|해결|완성|제작|설계|분석|정리|기록|설명|도움|모범|리더|갈등|조정|경청|공감|인식|실천|점검|안내|준비|운영|진행)/.test(sent.replace(/참여함\.?$/,'')))return true;
+    if(r.area=='자율활동'&&r.text.split(/[.\n]/).filter(x=>x.trim().length>3).length>=2)return true;}
+  if(/임원|재임기간/.test(h.why)&&!/\(\d{4}\.\d{2}\.\d{2}\./.test(r.text)&&!/(?:회장|부회장|반장|부반장)(?:으로|으로서|직을|을 맡|역할|활동|임기|재임)|(?:^|[.\n]\s*)(?:전교|학년|학급)?\s?(?:회장|부회장|반장|부반장)(?=[\s(])/.test(r.text))return true;
+  if(h.why.includes('산출물 나열')&&/(분석|설명|비교|발표|토론|해결|개선|결과|이해|적용|평가|수정|보완)/.test(sentAt(r.text,h.s)))return true;
+  return false;
+}
+function dedupeHits(hits){
+  const kept=[];
+  for(const h of [...hits].sort((a,b)=>(a.lv=='e'?0:1)-(b.lv=='e'?0:1)||a.s-b.s)){
+    const dup=kept.some(k=>!k.why.includes('글자 수')&&!h.why.includes('글자 수')&&((k.why===h.why&&!/맞춤법|공백/.test(h.why))||(h.s<k.e&&h.e>k.s&&
+      (k.why===h.why||['날짜','재임기간','맞춤법','특수문자','이모지','대회','상 언급','참여 사실'].some(w=>k.why.includes(w)&&h.why.includes(w))))));
+    if(!dup)kept.push(h);}
+  return kept.sort((a,b)=>a.s-b.s);
+}
 const baseCheck=check;
-check=r=>{baseCheck(r);r.hits=r.hits.filter(h=>!(r.text.includes('전교 학생회')&&h.why.includes('1·2학기'))&&!(/선거|후보/.test(r.text.slice(h.s,h.s+12))&&h.why.includes('재임기간 확인')));try{if(window.SGB_V30)for(const x of (r.area.includes('행동특성')?[]:SGB_V30.run([{id:0,student:r.name,grade:r.grade||1,area:r.area,text:r.text}],[])))if(!r.hits.some(y=>(x.start||0)<y.e&&(x.end||0)>y.s))r.hits.push({s:x.start||0,e:x.end||0,lv:x.level=='오류'?'e':'c',why:x.msg||x.rule,fix:'확인'})}catch(e){}try{for(const x of (window.SGB?SGB.check(r.text):[])){if(!String(x.cat||'').includes('문장부호')&&r.hits.some(y=>!y.why.includes('글자 수')&&x.index<y.e&&x.index+(x.found||'').length>y.s))continue;r.hits.push({s:x.index,e:x.index+(x.found||'').length,lv:x.level=='오류'?'e':'c',why:x.msg||x.cat,fix:x.suggest||'확인'})}}catch(e){}(r.extra||[]).forEach(([why,fix])=>r.hits.push({s:0,e:r.text.length,lv:'c',why,fix}))};
+check=r=>{baseCheck(r);r.hits=r.hits.filter(h=>!(h.why.includes('참여 사실만')&&/(?:관찰|보였|보임|드러|성장|변화|향상|이해|협력|배려|책임|주도|적극|성실|노력|발표|토론|질문|해결|완성|제작|설계|분석|정리|기록|설명|도움|모범|리더|갈등|조정|경청|공감)/.test(r.text))&&!(r.text.includes('전교 학생회')&&h.why.includes('1·2학기'))&&!(/선거|후보/.test(r.text.slice(h.s,h.s+12))&&h.why.includes('재임기간 확인')));try{if(window.SGB_V30)for(const x of (r.area.includes('행동특성')?[]:SGB_V30.run([{id:0,student:r.name,grade:r.grade||1,area:r.area,text:r.text}],[])))if(!r.hits.some(y=>(x.start||0)<y.e&&(x.end||0)>y.s))r.hits.push({s:x.start||0,e:x.end||0,lv:x.level=='오류'?'e':'c',why:x.msg||x.rule,fix:'확인'})}catch(e){}try{for(const x of (window.SGB?SGB.check(r.text):[])){if(!String(x.cat||'').includes('문장부호')&&r.hits.some(y=>!y.why.includes('글자 수')&&x.index<y.e&&x.index+(x.found||'').length>y.s))continue;r.hits.push({s:x.index,e:x.index+(x.found||'').length,lv:x.level=='오류'?'e':'c',why:x.msg||x.cat,fix:x.suggest||'확인'})}}catch(e){}(r.extra||[]).forEach(([why,fix])=>r.hits.push({s:0,e:r.text.length,lv:'c',why,fix}));try{contextCheck(r).forEach(x=>{if(!r.hits.some(y=>x.s<y.e&&x.e>y.s&&y.why===x.why))r.hits.push(x)})}catch(e){}r.hits=dedupeHits(r.hits.filter(h=>!falsePositive(r,h)))};
 let seq=0;
 function ask(t,item,d){
   if(item&&d.body>=0&&importTable(t,item,d).count){render();return;}
@@ -1278,7 +1335,7 @@ root.SGB = { check, checkClass, rules: R };
 </script>
 
 <script>
-/* ── 밤이 UI 스킨: v39 검사 로직·규칙·결과 데이터(list/hits)는 그대로 두고, 결과 표현만 다듬습니다 ── */
+/* ── 밤이 UI 스킨: v41 검사 로직·규칙·결과 데이터(list/hits)는 그대로 두고, 결과 표현만 다듬습니다 ── */
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id)};
